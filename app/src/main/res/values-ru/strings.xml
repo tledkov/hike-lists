@@ -1,0 +1,105 @@
+<resources>
+    <string name="app_name">HikeLists</string>
+
+    <!-- Menu -->
+    <string name="menu_lists">Списки</string>
+    <string name="menu_inventory">Инвентарь</string>
+    <string name="menu_settings">Настройки</string>
+
+    <!-- Weight units (oz/lb — международные обозначения, без склонений) -->
+    <string name="weight_gram">%1$d г</string>
+    <string name="weight_oz">%1$.1f oz</string>
+    <string name="weight_lb">%1$.1f lb</string>
+    <string name="weight_kg">%1$.1f кг</string>
+
+    <!-- Predefined categories -->
+    <string name="category_backpack">Рюкзак</string>
+    <string name="category_primary">Основное</string>
+    <string name="category_secondary">Второстепенное</string>
+    <string name="category_to_sleep">Для сна</string>
+    <string name="category_clothing">Одежда</string>
+    <string name="category_all_items">Все предметы</string>
+
+    <string name="edit_item_title_edit">Изменить предмет</string>
+    <string name="edit_item_title_new">Новый предмет</string>
+
+    <string name="edit_item_item_name">Название предмета:</string>
+    <string name="cancel">Отмена</string>
+    <string name="save">Сохранить</string>
+    <string name="saved">Сохранено</string>
+    <string name="delete">Удалить</string>
+    <string name="edit_item_category">Категория:</string>
+    <string name="edit_item_weight">Вес:</string>
+    <string name="edit_item_notes">Заметки:</string>
+
+    <string name="error_item_name_required">Введите название</string>
+    <string name="error_weight_invalid">Введите корректный вес</string>
+    <string name="error_category_required">Выберите категорию</string>
+
+    <string name="list_main_list_name">Название списка:</string>
+    <string name="list_color">Цвет списка</string>
+    <string name="list_name_hint">Введите название списка</string>
+    <string name="edit_list_title">Изменение списка</string>
+    <string name="add_item">Добавить предмет</string>
+    <string name="remove_item">Удалить предмет</string>
+
+    <!-- Item picker -->
+    <string name="picker_title">Выбор предметов</string>
+
+    <!-- Count editor / toggle checked -->
+    <string name="toggle_checked">Переключить отметки</string>
+    <string name="count_increase">Увеличить количество</string>
+    <string name="count_decrease">Уменьшить количество</string>
+    <string name="count_editor">Количество</string>
+
+    <!-- Settings -->
+    <string name="settings_weight_units">Единицы веса</string>
+    <string name="settings_unit_metric">Метрическая (г, кг)</string>
+    <string name="settings_unit_imperial">Имперская (oz, lb)</string>
+    <string name="settings_categories">Категории</string>
+    <string name="settings_edit_categories">Редактировать категории</string>
+    <string name="settings_data">Данные</string>
+    <string name="settings_backup">Резервная копия (ZIP)</string>
+    <string name="settings_restore">Восстановить из копии (ZIP)</string>
+    <string name="settings_import_equipment">Импорт снаряжения (CSV)</string>
+    <string name="restore_confirm_title">Восстановление из копии</string>
+    <string name="restore_confirm_message">Все текущие данные будут заменены содержимым резервной копии. Продолжить?</string>
+    <string name="restore_data">Восстановить</string>
+    <string name="backup_saved">Копия сохранена</string>
+    <string name="data_restored">Данные восстановлены</string>
+    <string name="equipment_imported">Предметов импортировано: %1$d</string>
+    <string name="backup_error_prefix">Ошибка копии: %1$s</string>
+
+    <!-- Share list -->
+    <string name="share">Поделиться</string>
+    <string name="share_via">Поделиться списком через</string>
+    <string name="share_total">Итого: %1$s</string>
+
+    <!-- Inventory search / sort -->
+    <string name="search">Поиск</string>
+    <string name="search_hint">Поиск предметов</string>
+    <string name="sort">Сортировка</string>
+    <string name="sort_name_asc">По имени (А–Я)</string>
+    <string name="sort_name_desc">По имени (Я–А)</string>
+    <string name="sort_weight_asc">По весу (сначала лёгкие)</string>
+    <string name="sort_weight_desc">По весу (сначала тяжёлые)</string>
+    <string name="inventory_empty">Предметы не найдены</string>
+
+    <!-- Categories editor -->
+    <string name="categories_title">Категории</string>
+    <string name="category_new">Новая категория</string>
+    <string name="category_edit">Изменить категорию</string>
+    <string name="category_name_hint">Название категории</string>
+    <string name="category_color">Цвет категории</string>
+    <string name="delete_category_title">Удалить категорию</string>
+    <string name="delete_category_message">Категория «%1$s» будет удалена. Её предметы останутся в инвентаре без категории.</string>
+
+    <!-- Plurals -->
+    <plurals name="items_count_plural">
+        <item quantity="one">%1$d предмет</item>
+        <item quantity="few">%1$d предмета</item>
+        <item quantity="many">%1$d предметов</item>
+        <item quantity="other">%1$d предмета</item>
+    </plurals>
+
+</resources>

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -60,14 +61,14 @@ class CategoryItemsFragment : Fragment(), ItemAdapter.OnItemClickListener {
         val root: View = binding.root
 
         initRecyclerView()
-        inventoryVm.allItemsLd.observe(viewLifecycleOwner) { items ->
-            items.let {
-                val tabs = inventoryVm.tabs
-                if (tabPosition < tabs.size) {
-                    itemAdapter.setItems(tabs[tabPosition].items)
-                }
-            }
+
+        inventoryVm.allItemsLd.observe(viewLifecycleOwner) {
+            refreshItems()
         }
+
+        // Фильтр/сортировка (фаза 5): любое изменение — перерисовка текущей вкладки.
+        inventoryVm.searchQueryLd.observe(viewLifecycleOwner) { refreshItems() }
+        inventoryVm.sortModeLd.observe(viewLifecycleOwner) { refreshItems() }
 
         if (mode == MODE_SELECT) {
             pickerVm.selectedIdsLd.observe(viewLifecycleOwner) { selectedIds ->
@@ -76,6 +77,15 @@ class CategoryItemsFragment : Fragment(), ItemAdapter.OnItemClickListener {
         }
 
         return root
+    }
+
+    private fun refreshItems() {
+        val tabs = inventoryVm.tabs
+        if (tabPosition >= tabs.size) return
+
+        val items = tabs[tabPosition].items
+        itemAdapter.setItems(items)
+        binding.inventoryIdleText.isVisible = items.isEmpty()
     }
 
     override fun onDestroyView() {

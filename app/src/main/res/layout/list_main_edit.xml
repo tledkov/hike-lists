@@ -39,8 +39,8 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:singleLine="true"
-            android:textColor="?attr/colorOnPrimary"
-            android:textColorHint="?attr/colorOnPrimary"
+            android:textColor="?attr/colorOnPrimarySurface"
+            android:textColorHint="?attr/colorOnPrimarySurface"
             android:textCursorDrawable="@null"
             android:textSize="20sp"
             tools:text="Winter packraft solo" />

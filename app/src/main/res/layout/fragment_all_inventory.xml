@@ -7,28 +7,20 @@
     android:layout_height="match_parent"
     tools:context="io.github.tledkov.hikelists.MainActivity">
 
-    <ImageButton
-        android:id="@+id/all_items_toolbar_add_item_btn"
-        android:layout_width="wrap_content"
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/inventory_app_bar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:background="@android:color/transparent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/baseline_add_24" />
+        app:layout_constraintTop_toTopOf="parent">
 
-    <ImageButton
-        android:id="@+id/all_items_toolbar_delete_item_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:background="@android:color/transparent"
-        android:visibility="gone"
-        app:layout_constraintEnd_toStartOf="@id/all_items_toolbar_add_item_btn"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/baseline_delete_24" />
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/inventory_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
+            app:menu="@menu/menu_inventory" />
+
+    </com.google.android.material.appbar.AppBarLayout>
 
     <include
         android:id="@+id/category_tabs"
@@ -37,6 +29,6 @@
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/all_items_toolbar_add_item_btn" />
+        app:layout_constraintTop_toBottomOf="@+id/inventory_app_bar" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -17,6 +17,8 @@
             android:id="@+id/item_picker_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
+            app:menu="@menu/menu_item_picker"
             app:navigationIcon="@drawable/baseline_arrow_back_24"
             app:title="@string/picker_title" />
 

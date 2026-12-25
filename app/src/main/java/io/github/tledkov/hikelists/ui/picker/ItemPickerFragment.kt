@@ -13,6 +13,7 @@ import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentItemPickerBinding
 import io.github.tledkov.hikelists.ui.inventory.CategoryItemsFragment
 import io.github.tledkov.hikelists.ui.inventory.CategoryTabsPagerAdapter
+import io.github.tledkov.hikelists.ui.inventory.InventoryMenus
 import io.github.tledkov.hikelists.ui.inventory.InventoryViewModel
 import io.github.tledkov.hikelists.ui.inventory.InventoryViewModelFactory
 import io.github.tledkov.hikelists.ui.lists.ListsViewModel
@@ -73,6 +74,13 @@ class ItemPickerFragment : Fragment() {
         binding.itemPickerToolbar.setNavigationOnClickListener {
             it.findNavController().popBackStack()
         }
+
+        // Поиск/сортировка каталога (фаза 5.5, Q7) — общие с инвентарём.
+        InventoryMenus.setupSearchAndSort(
+            binding.itemPickerToolbar.menu,
+            binding.itemPickerToolbar,
+            inventoryVm,
+        )
 
         binding.categoryTabs.viewpager.offscreenPageLimit = 5
 

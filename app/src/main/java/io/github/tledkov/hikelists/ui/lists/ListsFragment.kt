@@ -48,9 +48,15 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
             updateIdleMessage(lists)
         }
 
-        binding.listsToolbarAddListBtn.setOnClickListener {
-            val action = ListsFragmentDirections.actionNavigationListsToEditListFragment()
-            it.findNavController().navigate(action)
+        binding.listsToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_add_item -> {
+                    val action = ListsFragmentDirections.actionNavigationListsToEditListFragment()
+                    requireView().findNavController().navigate(action)
+                    true
+                }
+                else -> false
+            }
         }
     }
 

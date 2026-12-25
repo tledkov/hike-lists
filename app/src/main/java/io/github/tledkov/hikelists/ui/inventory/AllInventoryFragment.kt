@@ -40,6 +40,8 @@ class AllInventoryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        setupToolbar()
+
         binding.categoryTabs.viewpager.offscreenPageLimit = 5
 
         pagerAdapter = CategoryTabsPagerAdapter(
@@ -66,10 +68,25 @@ class AllInventoryFragment : Fragment() {
             inventoryVm.updateAllItems(allItems)
             pagerAdapter.notifyDataSetChanged()
         }
+    }
 
-        binding.allItemsToolbarAddItemBtn.setOnClickListener {
-            inventoryVm.editingItem = null
-            it.findNavController().navigate(R.id.action_navigation_inventory_to_editItemFragment)
+    private fun setupToolbar() {
+        InventoryMenus.setupSearchAndSort(
+            binding.inventoryToolbar.menu,
+            binding.inventoryToolbar,
+            inventoryVm,
+        )
+
+        binding.inventoryToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_add -> {
+                    inventoryVm.editingItem = null
+                    view?.findNavController()
+                        ?.navigate(R.id.action_navigation_inventory_to_editItemFragment)
+                    true
+                }
+                else -> false
+            }
         }
     }
 }

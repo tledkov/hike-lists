@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/sort_name_asc"
+            android:checked="true"
+            android:title="@string/sort_name_asc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_name_desc"
+            android:title="@string/sort_name_desc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_weight_asc"
+            android:title="@string/sort_weight_asc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_weight_desc"
+            android:title="@string/sort_weight_desc"
+            app:showAsAction="never" />
+    </group>
+
+</menu>

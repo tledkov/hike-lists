@@ -1,0 +1,104 @@
+<resources>
+    <!-- Deutsch: deckt de-DE/de-AT/de-CH ab (Sprache fällt vor Region zurück) -->
+    <string name="app_name">HikeLists</string>
+
+    <!-- Menu -->
+    <string name="menu_lists">Listen</string>
+    <string name="menu_inventory">Inventar</string>
+    <string name="menu_settings">Einstellungen</string>
+
+    <!-- Weight units -->
+    <string name="weight_gram">%1$d g</string>
+    <string name="weight_oz">%1$.1f oz</string>
+    <string name="weight_lb">%1$.1f lb</string>
+    <string name="weight_kg">%1$.1f kg</string>
+
+    <!-- Predefined categories -->
+    <string name="category_backpack">Rucksack</string>
+    <string name="category_primary">Grundausstattung</string>
+    <string name="category_secondary">Küche &amp; Lager</string>
+    <string name="category_to_sleep">Schlafen</string>
+    <string name="category_clothing">Kleidung</string>
+    <string name="category_all_items">Alle Gegenstände</string>
+
+    <string name="edit_item_title_edit">Gegenstand bearbeiten</string>
+    <string name="edit_item_title_new">Neuer Gegenstand</string>
+
+    <string name="edit_item_item_name">Name des Gegenstands:</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="saved">Gespeichert</string>
+    <string name="delete">Löschen</string>
+    <string name="edit_item_category">Kategorie:</string>
+    <string name="edit_item_weight">Gewicht:</string>
+    <string name="edit_item_notes">Notizen:</string>
+
+    <string name="error_item_name_required">Name ist erforderlich</string>
+    <string name="error_weight_invalid">Gültiges Gewicht eingeben</string>
+    <string name="error_category_required">Kategorie auswählen</string>
+
+    <string name="list_main_list_name">Listenname:</string>
+    <string name="list_color">Listenfarbe</string>
+    <string name="list_name_hint">Listenname eingeben</string>
+    <string name="edit_list_title">Liste bearbeiten</string>
+    <string name="add_item">Gegenstand hinzufügen</string>
+    <string name="remove_item">Gegenstand entfernen</string>
+
+    <!-- Item picker -->
+    <string name="picker_title">Gegenstände auswählen</string>
+
+    <!-- Count editor / toggle checked -->
+    <string name="toggle_checked">Markierungen umschalten</string>
+    <string name="count_increase">Anzahl erhöhen</string>
+    <string name="count_decrease">Anzahl verringern</string>
+    <string name="count_editor">Anzahl</string>
+
+    <!-- Settings -->
+    <string name="settings_weight_units">Gewichtseinheiten</string>
+    <string name="settings_unit_metric">Metrisch (g, kg)</string>
+    <string name="settings_unit_imperial">Imperial (oz, lb)</string>
+    <string name="settings_categories">Kategorien</string>
+    <string name="settings_edit_categories">Kategorien bearbeiten</string>
+    <string name="settings_data">Daten</string>
+    <string name="settings_backup">Backup erstellen (ZIP)</string>
+    <string name="settings_restore">Backup wiederherstellen (ZIP)</string>
+    <string name="settings_import_equipment">Ausrüstung importieren (CSV)</string>
+    <string name="restore_confirm_title">Backup wiederherstellen</string>
+    <string name="restore_confirm_message">Alle aktuellen Daten werden durch den Backup-Inhalt ersetzt. Fortfahren?</string>
+    <string name="restore_data">Wiederherstellen</string>
+    <string name="backup_saved">Backup gespeichert</string>
+    <string name="data_restored">Daten wiederhergestellt</string>
+    <string name="equipment_imported">Gegenstände importiert: %1$d</string>
+    <string name="backup_error_prefix">Backup-Fehler: %1$s</string>
+
+    <!-- Share list -->
+    <string name="share">Teilen</string>
+    <string name="share_via">Liste teilen über</string>
+    <string name="share_total">Gesamt: %1$s</string>
+
+    <!-- Inventory search / sort -->
+    <string name="search">Suchen</string>
+    <string name="search_hint">Gegenstände suchen</string>
+    <string name="sort">Sortieren</string>
+    <string name="sort_name_asc">Nach Name (A–Z)</string>
+    <string name="sort_name_desc">Nach Name (Z–A)</string>
+    <string name="sort_weight_asc">Nach Gewicht (leicht zuerst)</string>
+    <string name="sort_weight_desc">Nach Gewicht (schwer zuerst)</string>
+    <string name="inventory_empty">Keine Gegenstände gefunden</string>
+
+    <!-- Categories editor -->
+    <string name="categories_title">Kategorien</string>
+    <string name="category_new">Neue Kategorie</string>
+    <string name="category_edit">Kategorie bearbeiten</string>
+    <string name="category_name_hint">Kategoriename</string>
+    <string name="category_color">Kategoriefarbe</string>
+    <string name="delete_category_title">Kategorie löschen</string>
+    <string name="delete_category_message">Die Kategorie „%1$s" wird gelöscht. Ihre Gegenstände bleiben ohne Kategorie im Inventar.</string>
+
+    <!-- Plurals -->
+    <plurals name="items_count_plural">
+        <item quantity="one">%1$d Gegenstand</item>
+        <item quantity="other">%1$d Gegenstände</item>
+    </plurals>
+
+</resources>
