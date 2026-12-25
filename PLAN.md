@@ -39,10 +39,10 @@
       с AAB/APK (`app-release.aab`, `app-release.apk`) и `--generate-notes`;
       `permissions: contents: write` для GITHUB_TOKEN. Файл добавлен в git.
       Проверка — пуш тега `v0.1.0` после настройки Secrets (см. C1.2).
-- [ ] C1.4 (опционально) **`.github/workflows/instrumented.yml`** — ручной запуск
-      (workflow_dispatch) + опционально push в main: android-emulator-runner
-      → `connectedDebugAndroidTest`. Отдельно от ci.yml, чтобы не удорожать
-      каждый пуш (эмулятор ~10 мин).
+- [x] C1.4 (опционально) **`.github/workflows/instrumented.yml`** — ручной запуск
+      (workflow_dispatch) на android-emulator-runner (API 34, x86_64):
+      `connectedDebugAndroidTest` + отчёт артефактом. Отдельно от ci.yml, чтобы
+      не удорожать каждый пуш (эмулятор ~10 мин).
 - [ ] C1.5 Проверка: пуш ветки → зелёный CI; изменение VERSION на main →
       автоматический Release (см. C1.6).
 - [x] C1.6 **Автоматический релиз из файла VERSION**:
@@ -84,19 +84,28 @@ Unit (чистый JVM, без Android):
 
 Robolectric (unit с Android-контекстом, добавить `testImplementation robolectric`):
 
-- [ ] C2.4 `SettingsRepositoryTest` — дефолт единиц из локали (en_US → OUNCE,
-      ru_RU → GRAM), сохранённое значение приоритетно, невалидное → дефолт.
-- [ ] C2.5 `BackupRepositoryTest` — экспорт → очистка → импорт round-trip
-      на in-memory Room (seed демо → сравнить снапшоты).
+- [x] C2.4 `SettingsRepositoryTest` (Robolectric, 4 теста) — дефолт единиц из
+      локали (en_US → OUNCE, ru_RU → GRAM), приоритет сохранённого значения,
+      round-trip set/get. Инициализация репозитория в @Before на свежем
+      Robolectric-контексте.
+- [x] C2.5 `BackupRepositoryTest` (Robolectric, 3 теста) — экспорт создаёт ZIP
+      с 4 CSV + manifest; restore после полной очистки возвращает те же данные
+      (включая поля с запятой/кавычками); битый файл → BackupFormatException.
+      In-memory Room + временный файл (file:// URI через ContentResolver).
 
 Instrumented (androidTest, на устройстве/эмуляторе):
 
-- [ ] C2.6 Room DAO smoke: in-memory база на устройстве — вставка/чтение 4 таблиц,
-      `detachCategory`, `deleteByListId`.
-- [ ] C2.7 UI smoke (Espresso, он уже в зависимостях): приложение стартует,
-      3 вкладки переключаются, Lists показывает демо-списки после сида.
-- [ ] C2.8 Включение в CI: unit-тесты — в ci.yml всегда; instrumented —
-      в отдельном workflow по флагу (C1.4).
+- [x] C2.6 `RoomDaoSmokeTest` (androidTest, in-memory Room на эмуляторе) —
+      вставка/чтение 4 таблиц, `detachCategory` (предмет остаётся без категории),
+      `deleteByListId` (связи удалены), count(). Прошло ✓.
+- [x] C2.7 `MainActivitySmokeTest` (Espresso, androidTest) — вкладки
+      переключаются (клики по id пунктов навигации — НЕ по тексту: у пункта
+      BottomNavigationView два TextView подписи, withText находит оба),
+      ключевые элементы экранов видимы. Прошло ✓.
+- [x] C2.8 Включение в CI: unit-тесты (включая Robolectric) — в ci.yml
+      всегда ✓; instrumented — отдельный `.github/workflows/instrumented.yml`
+      (workflow_dispatch, android-emulator-runner API 34, отчёт артефактом;
+      первый запуск — вручную из UI Actions после пуша).
 
 ---
 
@@ -123,12 +132,12 @@ RuStore + GitHub Releases). При необходимости вернуться
 
 ## Фаза C4. Settings → «О приложении» — `приоритет: средний`
 
-- [ ] C4.1 Секция «About» в `fragment_settings.xml` (после Data):
-      название + версия приложения (через PackageManager — флаг buildConfig
-      в gradle выключен, BuildConfig не используем) + строка-ссылка на
-      `https://github.com/tledkov/hike-lists` (ACTION_VIEW, иконка внешней ссылки).
-- [ ] C4.2 Строки `settings_about*` в `values/` + переводы во все 6 локалей
-      (ru/es/de/fr/it/zh) — не забыть все 7 файлов строк.
+- [x] C4.1 Секция «About» в `fragment_settings.xml` (после Data):
+      строка версии «Version 0.1.0» (PackageManager; версия — из файла VERSION)
+      + строка-ссылка «Source code on GitHub» → ACTION_VIEW на репозиторий.
+      Проверено на эмуляторе (скриншот Settings).
+- [x] C4.2 Строки `settings_about`/`about_version`/`about_github` в `values/`
+      + переводы во все 6 локалей (ru/es/de/fr/it/zh).
 
 ---
 

@@ -103,4 +103,8 @@
     <string name="duplicate_list">复制列表</string>
     <string name="list_copy_name">%1$s（副本）</string>
 
+    <string name="settings_about">关于</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_github">源代码在 GitHub</string>
+
 </resources>
