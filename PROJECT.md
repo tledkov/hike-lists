@@ -39,6 +39,15 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     (`~/hikelists-release/`), в GitHub — 4 Secrets (настроены: APK v0.1.0 подписан
     сертификатом `CN=HikeLists`). Локальный `assembleRelease` без этих env-переменных
     уходит на debug-подпись — фоллбэк.
+  - **RuStore (AAB)** — модель как у Play App Signing, но ключ подписи приложения
+    загружает сам разработчик (через PEPK; RuStore его не генерирует), а AAB
+    подписывается «ключом загрузки». Решение (2026-12-25): ключ подписи приложения =
+    ключ загрузки = релизный ключ `CN=HikeLists` — `applicationId` один в GitHub
+    Releases и RuStore, обновление из одного канала поверх другого работает.
+    Файлы для консоли лежат вне репо: `~/hikelists-release/rustore/pepk_out.zip`
+    (приватный ключ, зашифрованный открытым ключом RuStore) и `upload_cert.pem`
+    (сертификат, публичный). AAB для загрузки — из GitHub Release (уже подписан тем
+    же ключом). Команда PEPK с `--encryptionkey` из консоли — в локальном файле `q`.
   - `instrumented.yml` — ручной запуск, эмулятор API 34.
 - **Грабли KSP**: при правках DAO/`HikeListsDatabase` каскад ложных ошибок
   `Unresolved reference: entity` — транзиентный кэш (повторился 2026-12-25 при
@@ -171,23 +180,35 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     удаляя предмет или список, удаляй и их строки в
     `relation_item_to_items_list` (`deleteByItemId` / `deleteByListId`). Список
     сирот не показывает (mapNotNull), но `restore` такого бэкапа падал с
-    `BackupFormatException: unknown itemId` (исправлено, есть регрессионные тесты
-    в `BackupRepositoryTest`; при экспорте сироты отфильтровываются).
+  `BackupFormatException: unknown itemId` (исправлено, есть регрессионные тесты
+  в `BackupRepositoryTest`; при экспорте сироты отфильтровываются).
+15. **PEPK (`pepk.jar`) требует настоящий терминал**: пароли читает через
+    `System.console()` (без TTY падает), а флаги `--keystore-pass`/`--key-pass`
+    светили бы пароль в списке процессов. Запускать скриптом
+    `~/hikelists-release/tools/run_pepk.exp` (expect подставляет пароль из
+    `keystore.password` через псевдотерминал, не печатая его) под
+    `sandbox-exec -f ~/hikelists-release/tools/pepk.sb` (сеть запрещена, запись
+    только в `rustore/`). Аргументы скрипта: jar, keystore, alias, output,
+    encryptionkey-hex, файл пароля, профиль; существующий `--output` не
+    перезаписывает — удалить вручную. Сверить хеш `pepk.jar` с официальным не с чем
+    (старые хосты Google недоступны) — поэтому только в песочнице. Совет инструкции
+    RuStore «конвертировать `.jks` → `.keystore`» не нужен: это лишь расширение,
+    реальный тип хранилища PKCS12, PEPK читает его напрямую.
 
 ## Состояние (2026-12-25)
 
-- **Опубликовано**: `main` = `b6da83b` (PR #3–#7: интерфейс и демо-данные, настройки
-  и Share, сортировка/поиск/локализация, CI, тесты, About, Duplicate). CI зелёный.
-  Релиз `v0.1.0` создан воркфлоу Release автоматически; его APK подписан релизным
-  ключом (`CN=HikeLists`), ассеты ещё названы `app-release.*`.
-- **Ветка `feature/prepare-to-release`, НЕ закоммичено** (коммитит пользователь
-  вручную): `README.md`, `docs/screenshots/` (5 PNG, светлая тема, метрика),
-  правило про README в AGENTS.md, переименование артефактов в `release.yml`,
-  фикс «осиротевших» связей (DAO + `InventoryItemRepositoryImpl` + App.kt +
-  `BackupRepository` + 2 теста), обновления PLAN.md/PROJECT.md. Проверено локально:
-  29 unit-тестов, `assembleDebug`, `lintDebug` — зелёные.
-- **Фазы плана**: C1, C2, C4–C6 выполнены; открыто C3.2 (RuStore) и первый ручной
-  запуск `instrumented.yml`.
+- **`main`** = `b6da83b` (PR #3–#7: интерфейс и демо-данные, настройки и Share,
+  сортировка/поиск/локализация, CI, тесты, About, Duplicate). CI зелёный.
+- **Ветка `feature/prepare-to-release` закоммичена и запушена** (`23bc1f2`, `c216ed2`
+  «Introduce readme, bugfix»; +2 коммита к `main`): `README.md`, `docs/screenshots/`
+  (5 PNG, светлая тема, метрика), правило про README в AGENTS.md, переименование
+  артефактов в `release.yml`, фикс «осиротевших» связей (DAO +
+  `InventoryItemRepositoryImpl` + App.kt + `BackupRepository` + 2 теста), `VERSION`
+  0.1.0 → **0.2.0**. На GitHub сейчас нет ни релизов, ни тегов (v0.1.0 удалён) —
+  после слияния в `main` воркфлоу Release опубликует v0.2.0 (`hikelists-0.2.0.aab/.apk`).
+- **RuStore**: файлы подписи магазина сгенерированы (см. «CI/релиз»), в консоль ещё
+  НЕ загружены — это делает пользователь вручную. Дальнейшие шаги — PLAN.md, фаза R.
+- Открыто: первый ручной запуск `instrumented.yml`.
 - Локальные файлы пользователя в корне репо — НЕ добавлять в git: `pepk.jar`, `q`.
 - **Локализация**: `values-ru`, `values-es`, `values-de`, `values-fr`,
   `values-it`, `values-zh` (упрощённый китайский) — полный перевод UI + plurals
