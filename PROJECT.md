@@ -48,6 +48,13 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     (приватный ключ, зашифрованный открытым ключом RuStore) и `upload_cert.pem`
     (сертификат, публичный). AAB для загрузки — из GitHub Release (уже подписан тем
     же ключом). Команда PEPK с `--encryptionkey` из консоли — в локальном файле `q`.
+    Тексты карточки витрины — `docs/rustore/card.md` (править вместе с README).
+    Иконка витрины — `docs/rustore/icon-512.png`: центральные 72 из 108 dp адаптивной
+    иконки на фоне `#26A69A`, без альфа-канала (требование RuStore). Получена так:
+    VectorDrawable → `docs/rustore/icon.svg` (viewBox 18 18 72 72, `pathData` =
+    SVG `d`) → headless Chrome (`--screenshot --window-size=512,512
+    --user-data-dir=<временный каталог>`; процесс не выходит сам — остановить).
+    Сверена с «App info» на эмуляторе. При смене иконки приложения перерисовать.
   - `instrumented.yml` — ручной запуск, эмулятор API 34.
 - **Грабли KSP**: при правках DAO/`HikeListsDatabase` каскад ложных ошибок
   `Unresolved reference: entity` — транзиентный кэш (повторился 2026-12-25 при
@@ -56,6 +63,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **Эмулятор** (adb: `~/Library/Android/sdk/platform-tools/adb`, устройство emulator-5554):
   - установка+сброс базы: `adb install -r ...apk && adb shell pm clear io.github.tledkov.hikelists.debug`
   - запуск: `adb shell am start -n io.github.tledkov.hikelists.debug/io.github.tledkov.hikelists.MainActivity`
+  - иконка приложения крупно (сверка с витриной): `adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:io.github.tledkov.hikelists.debug`
   - скриншот: `adb exec-out screencap -p > /tmp/x.png` (экран 1080x2220; слепые adb-тапы
     легко промахиваются). Надёжный способ тапнуть по виджету — взять центр его
     `bounds` из `adb shell uiautomator dump /sdcard/ui.xml` по resource-id.
@@ -194,6 +202,10 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     (старые хосты Google недоступны) — поэтому только в песочнице. Совет инструкции
     RuStore «конвертировать `.jks` → `.keystore`» не нужен: это лишь расширение,
     реальный тип хранилища PKCS12, PEPK читает его напрямую.
+16. **На эмуляторе может стоять старая сборка.** Снапшот сохраняет давно
+    установленную версию (2026-12-25 там была сборка 1.0 со стандартной иконкой
+    Android). Перед любой сверкой интерфейса или иконки — `./gradlew :app:installDebug`
+    и проверить `adb shell dumpsys package <pkg> | grep versionName`.
 
 ## Состояние (2026-12-25)
 
