@@ -12,6 +12,10 @@
     <string name="weight_oz">%1$.1f oz</string>
     <string name="weight_lb">%1$.1f lb</string>
     <string name="weight_kg">%1$.1f kg</string>
+    <!-- Unité dans le champ de poids de l’éditeur d’article -->
+    <string name="weight_unit_gram">g</string>
+    <string name="weight_unit_ounce">oz</string>
+    <string name="weight_unit_pound">lb</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Sac à dos</string>
@@ -108,5 +112,10 @@
     <string name="settings_about">À propos</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_github">Code source sur GitHub</string>
+
+    <!-- List editor: summary row above the items -->
+    <string name="list_stats_total_weight">Total : %1$s</string>
+    <string name="list_stats_checked_progress">%1$d/%2$d</string>
+    <string name="list_stats_checked_progress_a11y">Cochés : %1$d sur %2$d</string>
 
 </resources>

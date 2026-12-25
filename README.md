@@ -51,7 +51,8 @@ a weight and optional notes.
 - Swipe through the tabs above the list to browse categories. **All items** shows
   everything, including items without a category.
 - The magnifier searches items by name; the arrows button sorts by name or by weight.
-- **+** adds an item. Tap an item to edit or delete it.
+- **+** adds an item. Tap an item to edit or delete it. The weight is entered in the
+  units selected in the settings: whole grams, or ounces to one decimal place (`12.5`).
 - A deleted item disappears from all lists that contained it.
 
 ### Lists
@@ -71,6 +72,15 @@ The colored stripe on the left is the list color.
 - Tap **×N** to change the quantity: use the − / + buttons or type a number.
 - The trash icon removes an item from the list. The item itself stays in the inventory.
 - **+** opens the [item picker](#item-picker).
+
+Between the header and the items, a summary row shows the **total weight** of the list.
+It is updated as you edit — no need to save first. Once you start checking items off,
+the row also shows how many are packed, for example `2/12`:
+
+- While some items are still unpacked, the counter is highlighted. Tap it to scroll the
+  list to the first unpacked item.
+- When everything is packed, the counter turns green and no longer reacts to taps.
+- With nothing checked the counter is hidden. An empty list has no summary row.
 
 Toolbar buttons, left to right:
 
@@ -109,7 +119,8 @@ and renders as a real checklist where Markdown is supported:
 ### Settings
 
 - **Weight units** — metric (g, kg) or imperial (oz, lb). The default is picked from
-  your device locale; the weight of an item is always entered in grams.
+  your device locale. Items are shown and entered in g or oz, list totals in kg or lb.
+  The weight itself is always stored in grams, so switching the units never loses data.
 - **Edit categories** — add, rename, recolor and delete categories. When a category is
   deleted, its items stay in the inventory under **All items** without a category —
   open an item to assign it to another one.

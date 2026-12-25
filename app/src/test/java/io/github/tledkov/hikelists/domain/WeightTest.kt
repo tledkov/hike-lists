@@ -33,4 +33,17 @@ class WeightTest {
     fun `negative input is normalized by from`() {
         assertEquals(1500, Weight.from(-1500, WeightUnit.GRAM).weightGr)
     }
+
+    @Test
+    fun `inUnit keeps the fractional part`() {
+        assertEquals(91.712, Weight(2600).inUnit(WeightUnit.OUNCE), 0.001)
+        assertEquals(2600.0, Weight(2600).inUnit(WeightUnit.GRAM), 0.0)
+    }
+
+    @Test
+    fun `fromFractional converts a fractional value to whole grams`() {
+        assertEquals(2600, Weight.fromFractional(91.7, WeightUnit.OUNCE).weightGr)  // 2599.6
+        assertEquals(2600, Weight.fromFractional(5.732, WeightUnit.POUND).weightGr)  // 2599.99
+        assertEquals(2600, Weight.fromFractional(2600.0, WeightUnit.GRAM).weightGr)
+    }
 }

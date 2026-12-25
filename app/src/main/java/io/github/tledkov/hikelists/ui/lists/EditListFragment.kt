@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -19,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListMainEditBinding
+import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.ui.common.SwatchRow
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
@@ -57,6 +60,7 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         setupNameField()
         setupRecyclerView()
         setupColorRow()
+        setupStatsRow()
         setupCountEditingDismiss()
 
         binding.listMainEditToolbar.menu.findItem(R.id.action_delete).isVisible = args.listId != -1
@@ -72,6 +76,7 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
             }
             itemsAdapter.setItems(draft.items)
             updateColorSelection(draft.color)
+            updateStats(draft)
             binding.listMainEditToolbar.menu.findItem(R.id.action_save)
                 .isEnabled = draft.name.isNotBlank()
         }
@@ -104,6 +109,59 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
 
     private fun hideColorRow() {
         binding.listMainEditColorRow.visibility = View.GONE
+    }
+
+    /**
+     * Строка краткой статистики над списком: общий вес и «отмечено/всего».
+     * Счётчик появляется с первой отметкой. Пока отмечены не все — яркая плашка,
+     * по тапу прокручивает список к первой неотмеченной позиции; когда отмечены
+     * все — спокойный зелёный текст без действия.
+     */
+    private fun updateStats(draft: InventoryList) {
+        val context = requireContext()
+        val total = draft.items.size
+        val checked = draft.checkedCount()
+        val inProgress = checked in 1 until total
+
+        binding.listMainEditStatsRow.isVisible = total > 0
+        binding.listMainEditStatsTotalWeight.text = context.getString(
+            R.string.list_stats_total_weight,
+            WeightFormatter.formatListWeight(context, draft.weight())
+        )
+
+        binding.listMainEditStatsChecked.apply {
+            isVisible = checked > 0
+            text = context.getString(R.string.list_stats_checked_progress, checked, total)
+            contentDescription = context.getString(
+                R.string.list_stats_checked_progress_a11y, checked, total
+            )
+
+            val tint = ContextCompat.getColorStateList(
+                context,
+                if (inProgress) android.R.color.white else R.color.stats_done_text
+            )
+            // 0 = убрать фон: когда всё отмечено, остаётся только цветной текст.
+            setBackgroundResource(if (inProgress) R.drawable.bg_stats_pill else 0)
+            setTextColor(tint)
+            TextViewCompat.setCompoundDrawableTintList(this, tint)
+            isClickable = inProgress
+        }
+    }
+
+    /** Тап по счётчику «отмечено/всего»: прокрутить список к первой неотмеченной позиции. */
+    private fun setupStatsRow() {
+        binding.listMainEditStatsChecked.setOnClickListener {
+            // Незакрытый редактор количества применяем — черновик станет актуальным.
+            itemsAdapter.collapseCountEditing()
+            val position = listsVm.draftLd.value?.firstUncheckedIndex()
+                ?: return@setOnClickListener
+            if (position == -1) return@setOnClickListener
+
+            val layoutManager = binding.listMainEditItemsRecyclerView.layoutManager as? LinearLayoutManager
+                ?: return@setOnClickListener
+            // Первая неотмеченная позиция оказывается вверху списка: всё выше уже собрано.
+            layoutManager.scrollToPositionWithOffset(position, 0)
+        }
     }
 
     private fun focusNameInput() {

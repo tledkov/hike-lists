@@ -12,6 +12,12 @@ data class InventoryList(
         return items.sumOf { it.item.weight.value() * it.count }
     }
 
+    /** Число отмеченных позиций (строк списка); количество ×N не учитывается. */
+    fun checkedCount(): Int = items.count { it.checked }
+
+    /** Индекс первой неотмеченной позиции или -1, если отмечлены все (или список пуст). */
+    fun firstUncheckedIndex(): Int = items.indexOfFirst { !it.checked }
+
     data class UsedItem (
         val item: InventoryItem,
         val count: Int,
