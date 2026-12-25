@@ -97,5 +97,33 @@
             android:text="@string/settings_import_equipment"
             android:textSize="16sp" />
 
+        <!-- About -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_about"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/row_about_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:textSize="16sp"
+            tools:text="Version 0.1.0" />
+
+        <TextView
+            android:id="@+id/row_about_github"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:text="@string/about_github"
+            android:textSize="16sp" />
+
     </LinearLayout>
 </ScrollView>

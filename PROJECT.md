@@ -91,6 +91,51 @@ HikePack, Hikt). Пакет `io.github.tledkov.hikelists`, debug-суффикс 
 
 ## Известные грабли (уже обожглись, не повторять)
 
+- **Android-классы в JVM-тестах** (`android.icu.MeasureUnit` в `Weight`) — юнит-тесты
+  падают на заглушке android.jar. Правило: никаких `android.*` импортов в `domain/`;
+  для Android-контекста в тестах — Robolectric (в `build.gradle.kts` для него
+  добавлены `--add-opens java.base/java.io=ALL-UNNAMED`, иначе FileDescriptor-интерцептор
+  падает с InaccessibleObjectException).
+- **Пробелы в backtick-именах методов androidTest** — D8 не дексирует («Space
+  characters in SimpleName»): в androidTest имена методов — только camelCase
+  (в JVM unit-тестах пробелы допустимы).
+- **AGP сносит приложение после connectedDebugAndroidTest** — после прогона APK
+  деинсталлируется; для ручной проверки переустановить (`installDebug`/adb install).
+- **BottomNavigationView** — у пункта ДВА TextView подписи (selected/unselected):
+  Espresso `withText` находит оба (AmbiguousViewMatcher) → кликать по id пункта
+  меню (`R.id.navigation_inventory` и т.п.).
+- **pm clear стирает и per-app locale override** — локаль приложения
+  (`cmd locale set-app-locales`) выставлять ПОСЛЕ pm clear.
+- **RecyclerView с `wrap_content` + `setHasFixedSize(true)`** — RV не делает
+  requestLayout при приходе данных → пустой экран (баг Lists после рестарта);
+  правило: высота RV — `0dp` с констрейнтами, флаг не ставить.
+- **RecyclerView «съедает» касания** — тапы по строкам не доходят до
+  root-обработчика фрагмента; dismiss-логику вешать на корень строки.
+- **Чекбокс/листенер при рецикле ViewHolder** — классическая ловушка; сейчас
+  используется tap-логика — ок.
+- **Изменение схемы БД без смены version** = рантайм-падение; меняя entities —
+  поднимай версию (пока destructive-миграция = потеря данных на устройствах).
+- **Room-сущности**: `@Entity(tableName = TABLE_NAME)` требует явного импорта
+  Companion-константы, иначе KSP падает с малопонятным `ClassCastException
+  ... KSErrorType`.
+- **Транзиентный сбой KSP** при правках `HikeListsDatabase`/DAO — каскад ложных
+  ошибок в DAO; лечится `gradle --stop` + `--rerun-tasks`.
+
+8. **Android-классы в JVM-тестах** (`android.icu.MeasureUnit` в `Weight`) —
+   юнит-тесты падают на заглушке android.jar. Правило: никаких `android.*`
+   импортов в `domain/`; для Android-контекста в тестах — Robolectric
+   (в `build.gradle.kts` для unit-тестов добавлены
+   `--add-opens java.base/java.io=ALL-UNNAMED` и `java.base/java.util`).
+9. **Пробелы в backtick-именах методов androidTest** — D8 не дексирует
+   («Space characters in SimpleName»): в androidTest имена методов — camelCase.
+10. **AGP сносит приложение после connectedDebugAndroidTest** — для ручной
+    проверки переустановить (`installDebug` или adb install).
+11. **BottomNavigationView** — у пункта два TextView подписи (selected/unselected):
+    Espresso `withText` находит оба → кликать по id пункта меню
+    (`R.id.navigation_*`).
+12. **pm clear стирает и per-app locale override** — локаль приложения
+    (`cmd locale set-app-locales`) выставлять ПОСЛЕ pm clear.
+
 1. **Цвет как строка** — `Color.toString()` не парсится `Color.parseColor`: списки
    всегда становились серыми. Теперь ARGB Int на всех уровнях.
 2. **`RoomDatabase.Callback#onCreate`** не вызывается после destructive-миграции —

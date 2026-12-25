@@ -1,6 +1,7 @@
 package io.github.tledkov.hikelists.ui.settings
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -21,6 +22,10 @@ import java.util.Date
 import java.util.Locale
 
 class SettingsFragment : Fragment() {
+
+    companion object {
+        private const val GITHUB_URL = "https://github.com/tledkov/hike-lists"
+    }
 
     private val vm: SettingsViewModel by activityViewModels {
         SettingsViewModelFactory(
@@ -100,6 +105,21 @@ class SettingsFragment : Fragment() {
         binding.rowImportEquipment.setOnClickListener {
             equipmentLauncher.launch(arrayOf("*/*"))
         }
+
+        // About (C4): версия приложения + ссылка на репозиторий
+        binding.rowAboutVersion.text = getString(R.string.about_version, appVersion())
+        binding.rowAboutGithub.setOnClickListener {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))
+            )
+        }
+    }
+
+    private fun appVersion(): String = try {
+        requireContext().packageManager
+            .getPackageInfo(requireContext().packageName, 0).versionName ?: "?"
+    } catch (e: Exception) {
+        "?"
     }
 
     private fun confirmRestore(uri: Uri) {
