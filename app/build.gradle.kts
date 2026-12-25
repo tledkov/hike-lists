@@ -8,6 +8,20 @@ plugins {
     id("androidx.navigation.safeargs.kotlin")
 }
 
+// Версия приложения — из файла VERSION в корне репо (фаза C1.6).
+// Формат: major.minor.patch. versionCode выводится автоматически.
+val appVersionName: String = rootProject.file("VERSION")
+    .readText()
+    .trim()
+
+val appVersionParts: List<Int> = run {
+    val parts = appVersionName.split(".")
+    require(parts.size == 3) { "VERSION must be major.minor.patch, got: $appVersionName" }
+    parts.map { it.toInt() }
+}
+val appVersionCode: Int =
+    appVersionParts[0] * 10000 + appVersionParts[1] * 100 + appVersionParts[2]
+
 android {
     namespace = "io.github.tledkov.hikelists"
     compileSdk = 34
@@ -16,8 +30,8 @@ android {
         applicationId = "io.github.tledkov.hikelists"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
