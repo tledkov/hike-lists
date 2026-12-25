@@ -1,30 +1,33 @@
 package io.github.tledkov.hikelists.ui.inventory
 
-import android.content.res.ColorStateList
+import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ItemBinding
 import io.github.tledkov.hikelists.domain.InventoryItem
+import io.github.tledkov.hikelists.ui.common.CheckCircleBinder
 
 class ItemViewHolder(
     private val itemClickListener: ItemAdapter.OnItemClickListener,
     private val binding: ItemBinding
 ) : RecyclerView.ViewHolder(binding.root) {
 
-    fun bind(item: InventoryItem) {
+    fun bind(item: InventoryItem, checked: Boolean) {
         item.run {
             binding.itemNameText.text = name
             binding.itemDescriptionText.text = description
             binding.itemWeightText.text =
                 itemView.context.resources.getString(R.string.weight_gram, weight.value())
 
-            binding.root.setOnClickListener {
-                itemClickListener.onItemClicked(it, item)
-            }
+            CheckCircleBinder.bind(binding.itemSelectBtn, checked, category?.color)
 
-            item.category?.let {
-                binding.itemSelectBtn.backgroundTintList = ColorStateList.valueOf(it.color)
+            // Кружок кликабелен и "съедает" касание — вешаем тот же обработчик,
+            // чтобы тап по любой области строки (включая кружок) работал одинаково.
+            val onRowClick = View.OnClickListener { view ->
+                itemClickListener.onItemClicked(view, item)
             }
+            binding.root.setOnClickListener(onRowClick)
+            binding.itemSelectBtn.setOnClickListener(onRowClick)
         }
     }
 }

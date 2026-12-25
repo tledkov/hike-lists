@@ -60,7 +60,9 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         with(binding.listsList) {
             layoutManager = LinearLayoutManager(context)
             adapter = listsAdapter
-            setHasFixedSize(true)
+            // ВАЖНО: setHasFixedSize(true) здесь нельзя — высота списка зависит
+            // от содержимого, и с флагом RecyclerView перестаёт переразмечаться
+            // при приходе данных (пустой экран после рестарта).
         }
     }
 

@@ -1,13 +1,11 @@
 package io.github.tledkov.hikelists.ui.inventory
 
-import android.app.AlertDialog
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import androidx.core.view.isInvisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
@@ -17,7 +15,6 @@ import io.github.tledkov.hikelists.databinding.FragmentItemEditBinding
 import io.github.tledkov.hikelists.domain.Category
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.Weight
-import java.lang.Exception
 
 class EditItemFragment : Fragment() {
 
@@ -35,101 +32,120 @@ class EditItemFragment : Fragment() {
     // onDestroyView.
     private val binding get() = _binding!!
 
+    private var selectedCategory: Category? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentItemEditBinding.inflate(inflater, container, false)
-        val root: View = binding.root
-
-        val adapter: ArrayAdapter<Category> = ArrayAdapter(
-            this.requireContext(),
-            androidx.transition.R.layout.support_simple_spinner_dropdown_item,
-            inventoryVm.categories
-        )
-
-        adapter.setDropDownViewResource(androidx.appcompat.R.layout.support_simple_spinner_dropdown_item);
-        binding.editItemCategorySpin.adapter = adapter
-
-        fillFormWithItem(this.requireContext(), inventoryVm.editingItem)
-
-        val popStack: (View) -> Unit = { it.findNavController().popBackStack() }
-        binding.itemEditBackBtn.setOnClickListener(popStack)
-        binding.itemEditCancelBtn.setOnClickListener(popStack)
-
-        binding.editItemSaveBtn.setOnClickListener(::save)
-        binding.editItemDeleteBtn.setOnClickListener(::delete)
-
-        return root
+        return binding.root
     }
 
-    fun delete(v: View) {
-        val id = inventoryVm.editingItem!!.id
-        inventoryVm.deleteItem(id)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
-        val popStack: (View) -> Unit = { it.findNavController().popBackStack() }
-        popStack(v)
+        setupToolbar()
+        setupCategoryDropdown()
+        setupFieldErrorReset()
+        fillFormWithItem(inventoryVm.editingItem)
     }
 
-    fun save(v: View) {
-        val popStack: (View) -> Unit = { it.findNavController().popBackStack() }
-        val weight: Weight?
-
-        try {
-            weight = Weight.from(Integer.parseInt(binding.editItemEditWeight.text.toString()))
-        } catch (ex: Exception) {
-            val builder = AlertDialog.Builder(v.context)
-            val message: String =
-                if (binding.editItemEditWeight.text.isNullOrEmpty()) {
-                    requireContext().resources.getString(R.string.alert_invalid_weight_empty)
-                } else {
-                    requireContext().resources.getString(R.string.alert_invalid_weight_invalid) + binding.editItemEditWeight.text.toString()
-                }
-            builder.setTitle(R.string.alert_invalid_weight_title)
-                .setMessage(message)
-                .setIcon(R.drawable.baseline_announcement_24)
-                .setPositiveButton("ОК") { dialog, id ->
-                    dialog.cancel()
-                }
-            val alert = builder.create()
-
-            alert.show()
-
-            return
+    private fun setupToolbar() {
+        binding.itemEditToolbar.setNavigationOnClickListener { view ->
+            view.findNavController().popBackStack()
         }
+
+        binding.itemEditToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_save -> {
+                    save()
+                    true
+                }
+                R.id.action_delete -> {
+                    delete()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun setupCategoryDropdown() {
+        val categories = inventoryVm.categories
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, categories)
+        binding.editItemCategorySpin.setAdapter(adapter)
+        binding.editItemCategorySpin.setOnItemClickListener { _, _, position, _ ->
+            selectedCategory = categories.getOrNull(position)
+            binding.editItemCategoryLayout.error = null
+        }
+    }
+
+    private fun setupFieldErrorReset() {
+        binding.editItemEditItemName.doAfterTextChanged {
+            binding.editItemNameLayout.error = null
+        }
+        binding.editItemEditWeight.doAfterTextChanged {
+            binding.editItemWeightLayout.error = null
+        }
+    }
+
+    private fun fillFormWithItem(item: InventoryItem?) {
+        if (item == null) {
+            binding.itemEditToolbar.title = requireContext().resources.getString(R.string.edit_item_title_new)
+            binding.itemEditToolbar.menu.findItem(R.id.action_delete).isVisible = false
+        } else {
+            binding.itemEditToolbar.title = requireContext().resources.getString(R.string.edit_item_title_edit)
+            binding.itemEditToolbar.menu.findItem(R.id.action_delete).isVisible = true
+
+            binding.editItemEditItemName.setText(item.name)
+            binding.editItemEditNotes.setText(item.description)
+            binding.editItemEditWeight.setText(item.weight.value().toString())
+
+            selectedCategory = item.category
+            if (item.category != null) {
+                binding.editItemCategorySpin.setText(item.category.name, false)
+            }
+        }
+    }
+
+    private fun delete() {
+        val item = inventoryVm.editingItem ?: return
+        inventoryVm.deleteItem(item.id)
+        requireView().findNavController().popBackStack()
+    }
+
+    private fun save() {
+        val name = binding.editItemEditItemName.text?.toString()?.trim().orEmpty()
+        val notes = binding.editItemEditNotes.text?.toString()?.trim().orEmpty()
+        val weightGr = binding.editItemEditWeight.text?.toString()?.trim()?.toIntOrNull()
+
+        var valid = true
+        if (name.isBlank()) {
+            binding.editItemNameLayout.error = requireContext().resources.getString(R.string.error_item_name_required)
+            valid = false
+        }
+        if (weightGr == null) {
+            binding.editItemWeightLayout.error = requireContext().resources.getString(R.string.error_weight_invalid)
+            valid = false
+        }
+        if (selectedCategory == null) {
+            binding.editItemCategoryLayout.error = requireContext().resources.getString(R.string.error_category_required)
+            valid = false
+        }
+        if (!valid || weightGr == null) return
 
         val item = InventoryItem(
             id = inventoryVm.editingItem?.id ?: 0,
-            category = binding.editItemCategorySpin.selectedItem as Category,
-            weight = weight,
-            name = binding.editItemEditItemName.text.toString(),
-            description = binding.editItemEditNotes.text.toString(),
+            category = selectedCategory,
+            weight = Weight.from(weightGr),
+            name = name,
+            description = notes,
             img = ""
         )
         inventoryVm.upsertItem(item)
-        popStack(v)
-    }
-
-    private fun fillFormWithItem(context: Context, item: InventoryItem?) {
-        binding.editItemEditItemName.text.clear()
-        binding.editItemEditNotes.text.clear()
-        binding.editItemEditWeight.text.clear()
-
-        if (item == null) {
-            binding.itemEditTextTitle.text =
-                context.resources.getString(R.string.edit_item_title_new)
-            binding.editItemDeleteBtn.visibility = View.INVISIBLE
-        } else {
-            binding.itemEditTextTitle.text =
-                context.resources.getString(R.string.edit_item_title_edit)
-            binding.editItemDeleteBtn.visibility = View.VISIBLE
-
-            binding.editItemEditItemName.text.append(item.name)
-            binding.editItemEditNotes.text.append(item.description)
-            binding.editItemEditWeight.text.append(item.weight.value().toString())
-            binding.editItemCategorySpin.setSelection(inventoryVm.categories.indexOf(item.category))
-        }
+        requireView().findNavController().popBackStack()
     }
 
     override fun onDestroyView() {
