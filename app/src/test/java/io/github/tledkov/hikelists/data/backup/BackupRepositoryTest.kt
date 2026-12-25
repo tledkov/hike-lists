@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
+import io.github.tledkov.hikelists.data.CategoryRepositoryImpl
 import io.github.tledkov.hikelists.data.HikeListsDatabase
+import io.github.tledkov.hikelists.data.InventoryItemRepositoryImpl
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
@@ -110,6 +112,49 @@ class BackupRepositoryTest {
         val relations = db.relationItemToItemListsDao().getAllSnapshot()
         assertEquals(2, relations.size)
         assertTrue(relations.any { it.itemId == 1 && it.count == 2 && it.checked })
+    }
+
+    /** Полная очистка всех таблиц (то же делает restore перед вставкой). */
+    private suspend fun wipe() {
+        db.withTransaction {
+            db.relationItemToItemListsDao().deleteAll()
+            db.itemListsDao().deleteAll()
+            db.itemDao().deleteAll()
+            db.categoryDao().deleteAll()
+        }
+    }
+
+    @Test
+    fun `backup stays restorable after an item was deleted from inventory`() = runBlocking {
+        seedDemo()
+        // В БД пользователя могла остаться связь с уже удалённым предметом.
+        db.itemDao().deleteById(1)
+
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        wipe()
+        repo.restore(Uri.fromFile(file)) // не должен упасть с BackupFormatException
+
+        val relations = db.relationItemToItemListsDao().getAllSnapshot()
+        assertEquals(1, relations.size)
+        assertEquals(2, relations[0].itemId)
+    }
+
+    @Test
+    fun `deleting an item through the repository removes its list relations`() = runBlocking {
+        seedDemo()
+        val itemRepo = InventoryItemRepositoryImpl(
+            db.itemDao(),
+            CategoryRepositoryImpl(db.categoryDao()),
+            db.relationItemToItemListsDao(),
+        )
+
+        itemRepo.delete(1)
+
+        assertEquals(0, db.itemDao().getAllSnapshot().count { it.id == 1 })
+        val relations = db.relationItemToItemListsDao().getAllSnapshot()
+        assertEquals(1, relations.size) // осталась только связь предмета 2
+        assertEquals(2, relations[0].itemId)
     }
 
     @Test

@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 
 class InventoryItemRepositoryImpl(
     private val itemDao: ItemDao,
-    private val categoryRepository: CategoryRepository
+    private val categoryRepository: CategoryRepository,
+    private val relationItemToItemListsDao: RelationItemToItemListsDao,
 ) : InventoryItemRepository {
 
     // Категории читаем реактивно: карта id->Category обновляется при любом
@@ -32,6 +33,10 @@ class InventoryItemRepositoryImpl(
     }
 
     override suspend fun delete(id: Int) {
+        // Удаляем и предмет, и его связи со списками, иначе в таблице
+        // relation_item_to_items_list остаются "сироты": список их не показывает,
+        // но бэкап с такой связью не проходит валидацию при restore.
+        relationItemToItemListsDao.deleteByItemId(id)
         itemDao.deleteById(id)
     }
 

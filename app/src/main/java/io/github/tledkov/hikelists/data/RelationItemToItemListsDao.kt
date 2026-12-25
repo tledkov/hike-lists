@@ -22,6 +22,9 @@ interface RelationItemToItemListsDao {
     @Query("DELETE FROM $TABLE_NAME WHERE listId = :listId")
     suspend fun deleteByListId(listId: Int)
 
+    @Query("DELETE FROM $TABLE_NAME WHERE itemId = :itemId")
+    suspend fun deleteByItemId(itemId: Int)
+
     @Query("SELECT * FROM $TABLE_NAME")
     suspend fun getAllSnapshot(): List<RelationItemToItemsListEntity>
 

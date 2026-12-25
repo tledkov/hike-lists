@@ -69,17 +69,23 @@ class BackupRepository(
                     zip, FILE_ITEMS_LIST, listOf("id", "name", "description", "color"),
                     snapshot.lists.map { listOf(it.id.toString(), it.name, it.description, it.color.toString()) }
                 )
+                // «Сироты» (связь с уже удалённым предметом или списком) не экспортируем:
+                // иначе такой бэкап не пройдёт валидацию при restore.
+                val itemIds = snapshot.items.map { it.id }.toSet()
+                val listIds = snapshot.lists.map { it.id }.toSet()
                 writeCsv(
                     zip, FILE_RELATION, listOf("id", "itemId", "listId", "count", "checked"),
-                    snapshot.relations.map {
-                        listOf(
-                            it.id.toString(),
-                            it.itemId.toString(),
-                            it.listId.toString(),
-                            it.count.toString(),
-                            it.checked.toString()
-                        )
-                    }
+                    snapshot.relations
+                        .filter { it.itemId in itemIds && it.listId in listIds }
+                        .map {
+                            listOf(
+                                it.id.toString(),
+                                it.itemId.toString(),
+                                it.listId.toString(),
+                                it.count.toString(),
+                                it.checked.toString()
+                            )
+                        }
                 )
 
                 zip.putNextEntry(java.util.zip.ZipEntry("manifest.txt"))
