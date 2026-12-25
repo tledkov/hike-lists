@@ -23,15 +23,22 @@
       - публикация APK как артефакта (actions/upload-artifact) + lint-отчёт
         при падении; файл добавлен в git (правило AGENTS.md);
       - проверка зелёного прогона — после первого пуша (см. C1.5).
-- [ ] C1.2 **Подпись релизов**: сгенерировать release-keystore локально (keytool),
-      положить в GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
-      `KEY_ALIAS`, `KEY_PASSWORD`); в `build.gradle.kts` — signingConfig, читающий
-      env с фоллбэком на debug-подпись (локальные сборки не ломаются).
-      Инструкция по генерации keystore — в описании шага.
-- [ ] C1.3 **`.github/workflows/release.yml`** — на пуш тега `v*`:
-      `bundleRelease` + `assembleRelease` → создать GitHub Release с AAB/APK
-      и заметками (из тега). Это же даёт самый простой канал дистрибуции
-      (см. «Анализ магазинов»).
+- [x] C1.2 **Подпись релизов**: `signingConfigs.create("release")` в
+      `build.gradle.kts` читает env (`KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`/
+      `KEY_ALIAS`/`KEY_PASSWORD`) и декодирует keystore во временный файл;
+      `buildTypes.release.signingConfig` — release-конфиг при наличии env,
+      иначе фоллбэк на debug-подпись (локальный `assembleRelease` проверен —
+      BUILD SUCCESSFUL). Release-keystore сгенерирован локально (keytool,
+      alias `hikelists`, validity 10000 дней) в `~/hikelists-release/`
+      (jks + base64 + password, вне репо; `*.jks` в .gitignore).
+      **Остаток — действие пользователя**: создать 4 GitHub Secrets
+      (`KEYSTORE_BASE64` ← содержимое keystore.base64, `KEYSTORE_PASSWORD`
+      и `KEY_PASSWORD` ← содержимое keystore.password, `KEY_ALIAS` = `hikelists`).
+- [x] C1.3 **`.github/workflows/release.yml`** — на пуш тега `v*`:
+      `bundleRelease` + `assembleRelease` (с секретами) → `gh release create`
+      с AAB/APK (`app-release.aab`, `app-release.apk`) и `--generate-notes`;
+      `permissions: contents: write` для GITHUB_TOKEN. Файл добавлен в git.
+      Проверка — пуш тега `v0.1.0` после настройки Secrets (см. C1.2).
 - [ ] C1.4 (опционально) **`.github/workflows/instrumented.yml`** — ручной запуск
       (workflow_dispatch) + опционально push в main: android-emulator-runner
       → `connectedDebugAndroidTest`. Отдельно от ci.yml, чтобы не удорожать

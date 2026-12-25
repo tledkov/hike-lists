@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,6 +22,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            // Значения приходят из env в CI (GitHub Secrets, фаза C1.2).
+            // Локальные сборки без env — без signingConfig (фоллбэк на debug-подпись).
+            val ksBase64 = System.getenv("KEYSTORE_BASE64")
+            val ksPassword = System.getenv("KEYSTORE_PASSWORD")
+            val alias = System.getenv("KEY_ALIAS")
+            val keyPass = System.getenv("KEY_PASSWORD")
+            if (ksBase64 != null && ksPassword != null && alias != null && keyPass != null) {
+                val keystoreFile = File.createTempFile("hikelists-release", ".jks")
+                keystoreFile.writeBytes(Base64.getDecoder().decode(ksBase64))
+                storeFile = keystoreFile
+                storePassword = ksPassword
+                this.keyAlias = alias
+                this.keyPassword = keyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -27,6 +48,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // В CI (env заданы) — релизная подпись; локально — debug-подпись,
+            // чтобы assembleRelease всегда собирался.
+            signingConfig = if (System.getenv("KEYSTORE_BASE64") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
