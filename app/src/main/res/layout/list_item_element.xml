@@ -46,30 +46,91 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="8dp"
         android:textStyle="bold"
-        app:layout_constraintEnd_toStartOf="@+id/item_element_remove_btn"
+        app:layout_constraintEnd_toStartOf="@+id/item_element_right_zone"
         app:layout_constraintTop_toTopOf="@id/item_element_name"
         tools:text="1500 g" />
 
-    <TextView
-        android:id="@+id/item_element_count"
+    <FrameLayout
+        android:id="@+id/item_element_right_zone"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintEnd_toEndOf="@id/item_element_weight"
-        app:layout_constraintTop_toBottomOf="@id/item_element_weight"
-        tools:text="×1" />
-
-    <ImageButton
-        android:id="@+id/item_element_remove_btn"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/remove_item"
-        android:src="@drawable/baseline_delete_24"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="?android:attr/textColorSecondary" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- Обычный вид: количество + удаление -->
+        <LinearLayout
+            android:id="@+id/item_element_normal_cluster"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/item_element_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
+                android:textSize="16sp"
+                tools:text="×1" />
+
+            <ImageButton
+                android:id="@+id/item_element_remove_btn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/remove_item"
+                android:src="@drawable/baseline_delete_24"
+                app:tint="?android:attr/textColorSecondary" />
+        </LinearLayout>
+
+        <!-- Редактирование количества: [-] [ввод] [+] -->
+        <LinearLayout
+            android:id="@+id/item_element_edit_cluster"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/item_element_count_minus_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_count_minus"
+                android:contentDescription="@string/count_decrease"
+                android:src="@drawable/baseline_remove_24"
+                app:tint="@android:color/white" />
+
+            <EditText
+                android:id="@+id/item_element_count_input"
+                android:layout_width="44dp"
+                android:layout_height="wrap_content"
+                android:layout_margin="4dp"
+                android:background="@null"
+                android:contentDescription="@string/count_editor"
+                android:gravity="center"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:maxLength="4"
+                android:singleLine="true"
+                android:textSize="16sp" />
+
+            <ImageButton
+                android:id="@+id/item_element_count_plus_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_count_plus"
+                android:contentDescription="@string/count_increase"
+                android:src="@drawable/baseline_add_24"
+                app:tint="@android:color/white" />
+        </LinearLayout>
+    </FrameLayout>
 
     <View
         android:id="@+id/item_element_separator"

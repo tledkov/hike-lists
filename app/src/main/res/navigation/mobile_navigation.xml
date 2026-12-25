@@ -44,5 +44,13 @@
             android:name="listId"
             app:argType="integer"
             android:defaultValue="-1" />
+        <action
+            android:id="@+id/action_editListFragment_to_itemPickerFragment"
+            app:destination="@id/itemPickerFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/itemPickerFragment"
+        android:name="io.github.tledkov.hikelists.ui.picker.ItemPickerFragment"
+        android:label="ItemPickerFragment" />
 </navigation>

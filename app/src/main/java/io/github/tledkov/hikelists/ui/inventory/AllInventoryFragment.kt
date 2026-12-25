@@ -7,7 +7,6 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
-import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayoutMediator
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
@@ -27,7 +26,7 @@ class AllInventoryFragment : Fragment() {
 
     private val binding get() = _binding!!
 
-    private lateinit var dynamicFragmentAdapter: DynamicFragmentAdapter
+    private lateinit var pagerAdapter: CategoryTabsPagerAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,23 +40,31 @@ class AllInventoryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.viewpager.offscreenPageLimit = 5
+        binding.categoryTabs.viewpager.offscreenPageLimit = 5
 
-        dynamicFragmentAdapter = DynamicFragmentAdapter(this, inventoryVm)
+        pagerAdapter = CategoryTabsPagerAdapter(
+            this,
+            inventoryVm,
+            CategoryItemsFragment.MODE_EDIT,
+        )
 
-        binding.viewpager.setAdapter(dynamicFragmentAdapter)
-        TabLayoutMediator(binding.tabs, binding.viewpager, true) { tab, position ->
+        binding.categoryTabs.viewpager.setAdapter(pagerAdapter)
+        TabLayoutMediator(
+            binding.categoryTabs.tabs,
+            binding.categoryTabs.viewpager,
+            true
+        ) { tab, position ->
             tab.text = inventoryVm.tabs[position].name()
         }.attach()
 
         inventoryVm.categoriesLd.observe(viewLifecycleOwner) { categories ->
             inventoryVm.updateCategories(categories)
-            dynamicFragmentAdapter.notifyDataSetChanged()
+            pagerAdapter.notifyDataSetChanged()
         }
 
         inventoryVm.allItemsLd.observe(viewLifecycleOwner) { allItems ->
             inventoryVm.updateAllItems(allItems)
-            dynamicFragmentAdapter.notifyDataSetChanged()
+            pagerAdapter.notifyDataSetChanged()
         }
 
         binding.allItemsToolbarAddItemBtn.setOnClickListener {

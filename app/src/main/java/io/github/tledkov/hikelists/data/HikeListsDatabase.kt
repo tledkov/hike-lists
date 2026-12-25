@@ -5,7 +5,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import io.github.tledkov.hikelists.BuildConfig
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
@@ -58,11 +57,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                         super.onOpen(db)
                         ioThread {
                             runBlocking {
-                                val database = getInstance(context)
-                                seedCategoriesIfEmpty(database, context)
-                                if (BuildConfig.DEBUG) {
-                                    seedTestDataIfEmpty(database)
-                                }
+                                seedInitialDataIfEmpty(getInstance(context), context)
                             }
                         }
                     }
@@ -70,9 +65,20 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 .build()
         }
 
-        suspend fun seedCategoriesIfEmpty(db: HikeListsDatabase, context: Context) {
-            if (db.categoryDao().count() > 0) return
+        /**
+         * Начальный демо-пресет для всех сборок: категории, предметы инвентаря
+         * (4-7 на категорию) и два готовых списка — чтобы при старте было понятно,
+         * как устроено приложение. Только на полностью пустой БД.
+         */
+        suspend fun seedInitialDataIfEmpty(db: HikeListsDatabase, context: Context) {
+            if (db.categoryDao().count() > 0 ||
+                db.itemDao().count() > 0 ||
+                db.itemListsDao().count() > 0
+            ) {
+                return
+            }
 
+            // --- Категории
             db.categoryDao().upsert(
                 CategoryEntity(
                     1,
@@ -113,126 +119,98 @@ abstract class HikeListsDatabase : RoomDatabase() {
                     context.resources.getColor(R.color.category_clothing)
                 )
             )
+
+            // --- Предметы инвентаря (демо)
+            // Backpack
+            insertItem(db, 1, 1, 1800, "Hiking backpack 60 L")
+            insertItem(db, 2, 1, 180, "Backpack rain cover")
+            insertItem(db, 3, 1, 450, "Daypack 20 L")
+            insertItem(db, 4, 1, 95, "Dry bag 10 L")
+            insertItem(db, 5, 1, 180, "Hydration bladder 2 L")
+            // To Sleep
+            insertItem(db, 6, 2, 2600, "Tent 2 person")
+            insertItem(db, 7, 2, 300, "Tent footprint")
+            insertItem(db, 8, 2, 1500, "Sleeping bag comfort 0 °C")
+            insertItem(db, 9, 2, 550, "Sleeping mat inflatable")
+            insertItem(db, 10, 2, 90, "Inflatable pillow")
+            insertItem(db, 11, 2, 60, "Emergency blanket")
+            // Primary (essentials)
+            insertItem(db, 12, 3, 120, "Headlamp")
+            insertItem(db, 13, 3, 250, "First aid kit")
+            insertItem(db, 14, 3, 120, "Multitool knife")
+            insertItem(db, 15, 3, 210, "Power bank 10000 mAh")
+            insertItem(db, 16, 3, 100, "Map and compass")
+            insertItem(db, 17, 3, 40, "Fire starter")
+            // Secondary (camp / kitchen)
+            insertItem(db, 18, 4, 330, "Gas stove")
+            insertItem(db, 19, 4, 380, "Gas canister 230 g")
+            insertItem(db, 20, 4, 140, "Titanium pot 0.9 L")
+            insertItem(db, 21, 4, 20, "Spork")
+            insertItem(db, 22, 4, 310, "Water filter")
+            insertItem(db, 23, 4, 85, "Mug 450 ml")
+            insertItem(db, 24, 4, 30, "Repair tape")
+            // Clothing
+            insertItem(db, 25, 5, 350, "Rain jacket")
+            insertItem(db, 26, 5, 220, "Rain pants")
+            insertItem(db, 27, 5, 380, "Fleece jacket")
+            insertItem(db, 28, 5, 280, "Merino base layer")
+            insertItem(db, 29, 5, 70, "Hiking socks pair")
+            insertItem(db, 30, 5, 60, "Warm hat")
+            insertItem(db, 31, 5, 90, "Sun cap")
+
+            // --- Демо-списки
+            db.itemListsDao().upsert(
+                ItemsListEntity(1, "Weekend hike", "Two-day hike checklist", 0xFF4DB6AC.toInt())
+            )
+            db.itemListsDao().upsert(
+                ItemsListEntity(2, "Day hike", "One-day hike checklist", 0xFF7986CB.toInt())
+            )
+
+            // Weekend hike
+            insertRelation(db, itemId = 6, listId = 1)
+            insertRelation(db, itemId = 8, listId = 1)
+            insertRelation(db, itemId = 9, listId = 1)
+            insertRelation(db, itemId = 10, listId = 1)
+            insertRelation(db, itemId = 1, listId = 1)
+            insertRelation(db, itemId = 18, listId = 1)
+            insertRelation(db, itemId = 19, listId = 1)
+            insertRelation(db, itemId = 20, listId = 1)
+            insertRelation(db, itemId = 21, listId = 1)
+            insertRelation(db, itemId = 22, listId = 1)
+            insertRelation(db, itemId = 12, listId = 1, checked = true)
+            insertRelation(db, itemId = 29, listId = 1, count = 2, checked = true)
+            // Day hike
+            insertRelation(db, itemId = 3, listId = 2)
+            insertRelation(db, itemId = 25, listId = 2)
+            insertRelation(db, itemId = 27, listId = 2)
+            insertRelation(db, itemId = 30, listId = 2)
+            insertRelation(db, itemId = 13, listId = 2)
+            insertRelation(db, itemId = 12, listId = 2)
+            insertRelation(db, itemId = 16, listId = 2)
+            insertRelation(db, itemId = 15, listId = 2)
+            insertRelation(db, itemId = 5, listId = 2)
+            insertRelation(db, itemId = 24, listId = 2)
         }
 
-        suspend fun seedTestDataIfEmpty(db: HikeListsDatabase) {
-            if (db.itemDao().count() > 0 || db.itemListsDao().count() > 0) return
+        private suspend fun insertItem(
+            db: HikeListsDatabase,
+            id: Int,
+            categoryId: Int,
+            weightGr: Int,
+            name: String
+        ) {
+            db.itemDao().upsert(ItemEntity(id, categoryId, weightGr, name, "", ""))
+        }
 
-            db.itemDao().upsert(
-                ItemEntity(
-                    1,
-                    null,
-                    1010,
-                    "Backpack KVN",
-                    "Backpack KVN without top",
-                    ""
-                )
-            )
-
-            db.itemDao().upsert(
-                ItemEntity(
-                    2,
-                    1,
-                    1150,
-                    "Backpack KVN with top",
-                    "Backpack KVN with top",
-                    ""
-                )
-            )
-
-            db.itemDao().upsert(
-                ItemEntity(
-                    3,
-                    1,
-                    450,
-                    "Waterpack (green)",
-                    "Splav",
-                    ""
-                )
-            )
-
-            db.itemDao().upsert(
-                ItemEntity(
-                    4,
-                    2,
-                    1450,
-                    "Sleeping back (orange)",
-                    "Redfox",
-                    ""
-                )
-            )
-
-            db.itemDao().upsert(
-                ItemEntity(
-                    5,
-                    2,
-                    535,
-                    "AegisMax nano",
-                    "Redfox",
-                    ""
-                )
-            )
-
-            db.itemDao().upsert(
-                ItemEntity(
-                    6,
-                    2,
-                    1935,
-                    "Sleeping bag King",
-                    "",
-                    ""
-                )
-            )
-
-            for (i in 0..20) {
-                db.itemDao().upsert(
-                    ItemEntity(
-                        0,
-                        1,
-                        1000 + i,
-                        "Test item $i",
-                        "",
-                        ""
-                    )
-                )
-            }
-
-            db.itemListsDao().upsert(
-                ItemsListEntity(1, "Winter staff", "WInter trip staff", 0xFF888888.toInt())
-            )
-
-            db.itemListsDao().upsert(
-                ItemsListEntity(2, "Summer packraft solo", "Summer packraft solo trip staff", 0xFF4DB6AC.toInt())
-            )
-
+        private suspend fun insertRelation(
+            db: HikeListsDatabase,
+            itemId: Int,
+            listId: Int,
+            count: Int = 1,
+            checked: Boolean = false
+        ) {
             db.relationItemToItemListsDao().upsert(
-                RelationItemToItemsListEntity(
-                    1, 1, 1, 1, false,
-                )
-            )
-
-            db.relationItemToItemListsDao().upsert(
-                RelationItemToItemsListEntity(
-                    2, 2, 1, 2, false,
-                )
-            )
-
-            db.relationItemToItemListsDao().upsert(
-                RelationItemToItemsListEntity(
-                    3, 3, 1, 1, false,
-                )
-            )
-
-            db.relationItemToItemListsDao().upsert(
-                RelationItemToItemsListEntity(
-                    4, 4, 2, 1, false,
-                )
-            )
-
-            db.relationItemToItemListsDao().upsert(
-                RelationItemToItemsListEntity(
-                    5, 1, 2, 1, true,
-                )
+                RelationItemToItemsListEntity(id = 0, itemId = itemId, listId = listId, count = count, checked = checked)
             )
         }
     }

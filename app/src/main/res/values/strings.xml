@@ -23,6 +23,7 @@
     <string name="edit_item_item_name">Item name:</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
+    <string name="saved">Saved</string>
     <string name="delete">Delete</string>
     <string name="edit_item_category">Category:</string>
     <string name="edit_item_weight">Weight:</string>
@@ -31,11 +32,23 @@
     <string name="alert_invalid_weight_title">Invalid weight</string>
     <string name="alert_invalid_weight_empty">Please specify the weight</string>
     <string name="alert_invalid_weight_invalid">Invalid weight input:</string>
+    <string name="error_item_name_required">Name is required</string>
+    <string name="error_weight_invalid">Enter a valid weight</string>
+    <string name="error_category_required">Select a category</string>
     <string name="list_main_list_name">List name:</string>
+    <string name="list_color">List color</string>
     <string name="list_name_hint">Enter list name</string>
     <string name="edit_list_title">Edit List</string>
-    <string name="list_items_title">Items</string>
     <string name="add_item">Add item</string>
     <string name="remove_item">Remove item</string>
+
+    <!-- Item picker -->
+    <string name="picker_title">Select items</string>
+
+    <!-- Count editor / reset checked -->
+    <string name="toggle_checked">Toggle checked</string>
+    <string name="count_increase">Increase count</string>
+    <string name="count_decrease">Decrease count</string>
+    <string name="count_editor">Item count</string>
 
 </resources>

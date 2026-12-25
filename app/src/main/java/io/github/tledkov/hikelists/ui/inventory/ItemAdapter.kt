@@ -8,10 +8,17 @@ import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.databinding.ItemBinding
 import io.github.tledkov.hikelists.domain.InventoryItem
 
-class ItemAdapter(private val itemClickListener: OnItemClickListener) :
-    RecyclerView.Adapter<ItemViewHolder>() {
+/**
+ * @param mode [CategoryItemsFragment.MODE_EDIT] или [CategoryItemsFragment.MODE_SELECT];
+ * в режиме SELECT кружок предмета отражает факт выбора.
+ */
+class ItemAdapter(
+    private val mode: Int,
+    private val itemClickListener: OnItemClickListener
+) : RecyclerView.Adapter<ItemViewHolder>() {
 
     private var items: List<InventoryItem> = emptyList()
+    private var selectedIds: Set<Int> = emptySet()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemViewHolder {
         val binding: ItemBinding = ItemBinding.inflate(
@@ -28,8 +35,15 @@ class ItemAdapter(private val itemClickListener: OnItemClickListener) :
             .dispatchUpdatesTo(this)
     }
 
+    fun setSelectedIds(newSelectedIds: Set<Int>) {
+        selectedIds = newSelectedIds
+        notifyDataSetChanged()
+    }
+
     override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
-        holder.bind(items[position])
+        val item = items[position]
+        val checked = mode == CategoryItemsFragment.MODE_SELECT && item.id in selectedIds
+        holder.bind(item, checked)
     }
 
     override fun getItemCount() = items.size
