@@ -100,4 +100,7 @@
         <item quantity="other">%1$d 件</item>
     </plurals>
 
+    <string name="duplicate_list">复制列表</string>
+    <string name="list_copy_name">%1$s（副本）</string>
+
 </resources>

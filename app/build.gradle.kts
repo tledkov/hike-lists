@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +7,20 @@ plugins {
     kotlin("kapt")
     id("androidx.navigation.safeargs.kotlin")
 }
+
+// Версия приложения — из файла VERSION в корне репо (фаза C1.6).
+// Формат: major.minor.patch. versionCode выводится автоматически.
+val appVersionName: String = rootProject.file("VERSION")
+    .readText()
+    .trim()
+
+val appVersionParts: List<Int> = run {
+    val parts = appVersionName.split(".")
+    require(parts.size == 3) { "VERSION must be major.minor.patch, got: $appVersionName" }
+    parts.map { it.toInt() }
+}
+val appVersionCode: Int =
+    appVersionParts[0] * 10000 + appVersionParts[1] * 100 + appVersionParts[2]
 
 android {
     namespace = "io.github.tledkov.hikelists"
@@ -14,10 +30,29 @@ android {
         applicationId = "io.github.tledkov.hikelists"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            // Значения приходят из env в CI (GitHub Secrets, фаза C1.2).
+            // Локальные сборки без env — без signingConfig (фоллбэк на debug-подпись).
+            val ksBase64 = System.getenv("KEYSTORE_BASE64")
+            val ksPassword = System.getenv("KEYSTORE_PASSWORD")
+            val alias = System.getenv("KEY_ALIAS")
+            val keyPass = System.getenv("KEY_PASSWORD")
+            if (ksBase64 != null && ksPassword != null && alias != null && keyPass != null) {
+                val keystoreFile = File.createTempFile("hikelists-release", ".jks")
+                keystoreFile.writeBytes(Base64.getDecoder().decode(ksBase64))
+                storeFile = keystoreFile
+                storePassword = ksPassword
+                this.keyAlias = alias
+                this.keyPassword = keyPass
+            }
+        }
     }
 
     buildTypes {
@@ -27,6 +62,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // В CI (env заданы) — релизная подпись; локально — debug-подпись,
+            // чтобы assembleRelease всегда собирался.
+            signingConfig = if (System.getenv("KEYSTORE_BASE64") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
