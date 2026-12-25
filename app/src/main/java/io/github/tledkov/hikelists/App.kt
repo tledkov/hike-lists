@@ -31,6 +31,7 @@ class App : Application() {
         inventoryItemRepository = InventoryItemRepositoryImpl(
             database.itemDao(),
             categoryRepository,
+            database.relationItemToItemListsDao(),
         )
 
         inventoryListRepository = InventoryListRepositoryImpl(

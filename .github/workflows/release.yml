@@ -71,12 +71,20 @@ jobs:
             -m "Release v${{ steps.version.outputs.version }}"
           git push origin "v${{ steps.version.outputs.version }}"
 
+      - name: Rename release artifacts
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          cp app/build/outputs/bundle/release/app-release.aab "hikelists-${VERSION}.aab"
+          cp app/build/outputs/apk/release/app-release.apk "hikelists-${VERSION}.apk"
+          ls -la hikelists-*
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ steps.version.outputs.version }}" \
-            app/build/outputs/bundle/release/app-release.aab \
-            app/build/outputs/apk/release/app-release.apk \
-            --title "Release v${{ steps.version.outputs.version }}" \
-            --notes "Version ${{ steps.version.outputs.version }} — see commit history for changes."
+          VERSION="${{ steps.version.outputs.version }}"
+          gh release create "v${VERSION}" \
+            "hikelists-${VERSION}.aab" \
+            "hikelists-${VERSION}.apk" \
+            --title "Release v${VERSION}" \
+            --notes "Version ${VERSION} — see commit history for changes."
