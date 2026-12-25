@@ -9,4 +9,11 @@
         app:iconTint="@android:color/white"
         app:showAsAction="always" />
 
+    <item
+        android:id="@+id/action_duplicate_list"
+        android:icon="@drawable/baseline_content_copy_24"
+        android:title="@string/duplicate_list"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
 </menu>

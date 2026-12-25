@@ -1,10 +1,11 @@
 package io.github.tledkov.hikelists.ui.lists
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
@@ -48,6 +49,12 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
             updateIdleMessage(lists)
         }
 
+        listsVm.duplicateCreatedLd.observe(viewLifecycleOwner) { event ->
+            event.getIfNotHandled()?.let { newId ->
+                openEditor(newId)
+            }
+        }
+
         binding.listsToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_add_item -> {
@@ -55,9 +62,32 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
                     requireView().findNavController().navigate(action)
                     true
                 }
+                R.id.action_duplicate_list -> {
+                    showDuplicateDialog()
+                    true
+                }
                 else -> false
             }
         }
+    }
+
+    private fun showDuplicateDialog() {
+        val lists = listsVm.listLd.value.orEmpty()
+        if (lists.isEmpty()) return
+
+        val names = lists.map { it.name }.toTypedArray()
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.duplicate_list)
+            .setItems(names) { _, which ->
+                listsVm.duplicateList(lists[which])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun openEditor(listId: Int) {
+        val action = ListsFragmentDirections.actionNavigationListsToEditListFragment(listId)
+        requireView().findNavController().navigate(action)
     }
 
     private fun initRecyclerView() {
@@ -73,16 +103,13 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     }
 
     private fun updateIdleMessage(lists: List<InventoryList>) {
-        binding.listsIdleMessageText.visibility = if (lists.isEmpty()) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
+        binding.listsIdleMessageText.isVisible = lists.isEmpty()
+        // Дублировать нечего — прячем пункт меню.
+        binding.listsToolbar.menu.findItem(R.id.action_duplicate_list).isVisible = lists.isNotEmpty()
     }
 
     override fun onItemClicked(view: View, item: InventoryList) {
-        val action = ListsFragmentDirections.actionNavigationListsToEditListFragment(item.id)
-        view.findNavController().navigate(action)
+        openEditor(item.id)
     }
 
     override fun onDestroyView() {

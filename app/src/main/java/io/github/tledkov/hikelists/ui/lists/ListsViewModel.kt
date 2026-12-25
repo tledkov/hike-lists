@@ -4,12 +4,13 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.data.InventoryListRepository
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.InventoryList
+import io.github.tledkov.hikelists.ui.common.Event
 import io.github.tledkov.hikelists.ui.common.ListColorPalette
 import kotlinx.coroutines.launch
 
@@ -19,6 +20,10 @@ class ListsViewModel(
 ) : AndroidViewModel(app) {
 
     val listLd: LiveData<List<InventoryList>> = inventoryListRepository.getAllInventoryLists().asLiveData()
+
+    /** Одноразовое событие: создан дубликат → id нового списка (фаза C5). */
+    private val _duplicateCreatedLd = MutableLiveData<Event<Int>>()
+    val duplicateCreatedLd: LiveData<Event<Int>> = _duplicateCreatedLd
 
     /**
      * Черновик списка, который сейчас редактируется в EditListFragment.
@@ -129,6 +134,19 @@ class ListsViewModel(
             .map { InventoryList.UsedItem(item = it, count = 1, checked = false) }
 
         _draftLd.value = draft.copy(items = keptItems + addedItems)
+    }
+
+    fun duplicateList(source: InventoryList) {
+        viewModelScope.launch {
+            // Копия: новый id, имя с суффиксом; все UsedItem (count/checked)
+            // переносятся как есть; предметы инвентаря — общие ссылки (не клонируются).
+            val copy = source.copy(
+                id = 0,
+                name = app.getString(R.string.list_copy_name, source.name),
+            )
+            val newId = inventoryListRepository.upsert(copy)
+            _duplicateCreatedLd.value = Event(newId.toInt())
+        }
     }
 
     fun saveDraft(name: String) {

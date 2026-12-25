@@ -101,4 +101,7 @@
         <item quantity="other">%1$d artículos</item>
     </plurals>
 
+    <string name="duplicate_list">Duplicar lista</string>
+    <string name="list_copy_name">%1$s (copia)</string>
+
 </resources>
