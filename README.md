@@ -29,7 +29,7 @@ you leave home — and check things off as you pack.
 ### Installation
 
 1. Download the APK from the [Releases page](https://github.com/tledkov/hike-lists/releases/latest).
-   The file is named `hikelists-<version>.apk` (in v0.1.0 — `app-release.apk`).
+   The file is named `hikelists-<version>.apk`.
 2. Open the downloaded file. Android will ask you to let the app you downloaded it with
    (browser or file manager) install unknown apps — allow it.
 3. Follow the installation prompts.
