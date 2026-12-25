@@ -13,19 +13,16 @@ import kotlin.math.roundToInt
  */
 object WeightFormatter {
 
-    private const val GRAMS_PER_OUNCE = 28.3495
-    private const val GRAMS_PER_POUND = 453.592
-
     fun formatItemWeight(context: Context, weightGr: Int): String =
         when (SettingsRepository.weightUnit) {
             WeightUnit.GRAM -> context.getString(R.string.weight_gram, weightGr)
             WeightUnit.OUNCE -> context.getString(
                 R.string.weight_oz,
-                (weightGr / GRAMS_PER_OUNCE * 10).roundToInt() / 10.0
+                (weightGr / WeightUnit.OUNCE.gramsPerUnit * 10).roundToInt() / 10.0
             )
             WeightUnit.POUND -> context.getString(
                 R.string.weight_lb,
-                (weightGr / GRAMS_PER_POUND * 10).roundToInt() / 10.0
+                (weightGr / WeightUnit.POUND.gramsPerUnit * 10).roundToInt() / 10.0
             )
         }
 
@@ -36,7 +33,7 @@ object WeightFormatter {
             WeightUnit.POUND,
             -> context.getString(
                 R.string.weight_lb,
-                (weightGr / GRAMS_PER_POUND * 10).roundToInt() / 10.0
+                (weightGr / WeightUnit.POUND.gramsPerUnit * 10).roundToInt() / 10.0
             )
         }
 }

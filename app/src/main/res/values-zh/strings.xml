@@ -12,6 +12,10 @@
     <string name="weight_oz">%1$.1f 盎司</string>
     <string name="weight_lb">%1$.1f 磅</string>
     <string name="weight_kg">%1$.1f 公斤</string>
+    <!-- 物品编辑器重量字段的单位 -->
+    <string name="weight_unit_gram">克</string>
+    <string name="weight_unit_ounce">盎司</string>
+    <string name="weight_unit_pound">磅</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">背包</string>
@@ -106,5 +110,10 @@
     <string name="settings_about">关于</string>
     <string name="about_version">版本 %1$s</string>
     <string name="about_github">源代码在 GitHub</string>
+
+    <!-- List editor: summary row above the items -->
+    <string name="list_stats_total_weight">合计：%1$s</string>
+    <string name="list_stats_checked_progress">%1$d/%2$d</string>
+    <string name="list_stats_checked_progress_a11y">已勾选 %1$d/%2$d</string>
 
 </resources>

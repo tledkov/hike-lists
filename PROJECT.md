@@ -21,9 +21,9 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **Gradle wrapper восстановлен** (версия 8.2) — собирать
   `./gradlew :app:assembleDebug`; APK: `app/build/outputs/apk/debug/app-debug.apk`.
   Локальный Gradle 8.5 (sdkman) тоже работает; JDK 21.
-- **Тесты** (29 unit-тестов в 6 классах + 3 класса androidTest, все зелёные):
+- **Тесты** (47 unit-тестов в 7 классах + 3 класса androidTest, все зелёные):
   - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.11.1:
-    `WeightTest`, `InventoryListTest`, `CatalogFilterTest`, `CsvUtilTest`
+    `WeightTest`, `WeightInputTest`, `InventoryListTest`, `CatalogFilterTest`, `CsvUtilTest`
     (чистый JVM), `SettingsRepositoryTest`, `BackupRepositoryTest` (Robolectric).
     В `build.gradle.kts`: `isIncludeAndroidResources = true` и
     `--add-opens java.base/java.io=ALL-UNNAMED` (+ `java.util`) для юнит-тестов.
@@ -48,6 +48,13 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     (приватный ключ, зашифрованный открытым ключом RuStore) и `upload_cert.pem`
     (сертификат, публичный). AAB для загрузки — из GitHub Release (уже подписан тем
     же ключом). Команда PEPK с `--encryptionkey` из консоли — в локальном файле `q`.
+    Тексты карточки витрины — `docs/rustore/card.md` (править вместе с README).
+    Иконка витрины — `docs/rustore/icon-512.png`: центральные 72 из 108 dp адаптивной
+    иконки на фоне `#26A69A`, без альфа-канала (требование RuStore). Получена так:
+    VectorDrawable → `docs/rustore/icon.svg` (viewBox 18 18 72 72, `pathData` =
+    SVG `d`) → headless Chrome (`--screenshot --window-size=512,512
+    --user-data-dir=<временный каталог>`; процесс не выходит сам — остановить).
+    Сверена с «App info» на эмуляторе. При смене иконки приложения перерисовать.
   - `instrumented.yml` — ручной запуск, эмулятор API 34.
 - **Грабли KSP**: при правках DAO/`HikeListsDatabase` каскад ложных ошибок
   `Unresolved reference: entity` — транзиентный кэш (повторился 2026-12-25 при
@@ -56,9 +63,13 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **Эмулятор** (adb: `~/Library/Android/sdk/platform-tools/adb`, устройство emulator-5554):
   - установка+сброс базы: `adb install -r ...apk && adb shell pm clear io.github.tledkov.hikelists.debug`
   - запуск: `adb shell am start -n io.github.tledkov.hikelists.debug/io.github.tledkov.hikelists.MainActivity`
+  - иконка приложения крупно (сверка с витриной): `adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:io.github.tledkov.hikelists.debug`
   - скриншот: `adb exec-out screencap -p > /tmp/x.png` (экран 1080x2220; слепые adb-тапы
     легко промахиваются). Надёжный способ тапнуть по виджету — взять центр его
     `bounds` из `adb shell uiautomator dump /sdcard/ui.xml` по resource-id.
+  Исключение — выпадающий список категорий в редакторе предмета: в дампе его не видно,
+  и от дампа он закрывается; там тапать по координатам со скриншота. Какой `inputType`
+  реально получила клавиатура: `adb shell dumpsys input_method | grep inputType`.
   - тема эмулятора: `adb shell cmd uimode night no|yes`.
 - git user (локально): Taras Ledkov <tledkov@apache.org>.
 
@@ -68,10 +79,13 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 
 ### domain/
 - `InventoryItem(id, category?, Weight(weightGr), name, description, img)`
-- `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }`
+- `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
+  источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
+  дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
 - `Category(id, name, description, color)` — `toString()` = name (для spinner/dropdown)
-- `InventoryList(id, name, description, items: List<UsedItem>, color)` + `weight()`;
-  `UsedItem(item, count, checked)`
+- `InventoryList(id, name, description, items: List<UsedItem>, color)` + `weight()`
+  (вес с учётом ×count), `checkedCount()` (число отмеченных строк), `firstUncheckedIndex()`
+  (индекс первой неотмеченной или -1); `UsedItem(item, count, checked)`
 - **Конвенции домена**: цвет — ARGB `Int` (НЕ android.graphics.Color, НЕ строка);
   коллекции иммутабельные (`List`); Serializable не используется; никаких
   импортов `android.*` (юнит-тесты падают на заглушке android.jar).
@@ -104,7 +118,9 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `ui/lists/`: `ListsFragment` (вкладка Lists; меню: add + duplicate) +
   `InventoryListsAdapter` (НЕ называть ListAdapter — конфликт с androidx) +
   `ListsViewModel` (черновик, `duplicateList`, `Event`) + `EditListFragment`
-  (меню Save / toggle-checked / palette / Delete / + / Share) +
+  (меню Save / toggle-checked / palette / Delete / + / Share; строка краткой
+  статистики над списком — `updateStats(draft)`: общий вес и «отмечено/всего»,
+  тап по счётчику = `scrollToFirstUnchecked()`) +
   `ListItemsAdapter` (строки `list_item_element.xml`, инлайн-редактор количества).
 - `ui/inventory/`: `AllInventoryFragment` (вкладка Inventory, табы+ViewPager),
   `CategoryItemsFragment` (общая вкладка каталога, режимы `MODE_EDIT`/`MODE_SELECT`
@@ -118,7 +134,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   + `EditCategoriesViewModel` + `CategoriesAdapter`.
 - `ui/common/`: `CheckCircleBinder` (кружок: цвет категории ↔ зелёная галочка — общий
   для редактора списка, инвентаря и пикера), `ListColorPalette` (10 пастельных цветов +
-  random()), `SwatchRow`, `WeightFormatter`, `Event` (одноразовое LiveData-событие).
+  random()), `SwatchRow`, `WeightFormatter` (отображение по настройкам), `WeightInput`
+  (поле ввода веса ⇄ `Weight`: чистый Kotlin, без Android), `Event` (одноразовое LiveData-событие).
 - Навигация: `res/navigation/mobile_navigation.xml`; destinations: navigation_lists,
   navigation_inventory, navigation_settings, editItemFragment, editListFragment (arg
   listId, -1 = новый), itemPickerFragment (action из editListFragment).
@@ -194,20 +211,35 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     (старые хосты Google недоступны) — поэтому только в песочнице. Совет инструкции
     RuStore «конвертировать `.jks` → `.keystore`» не нужен: это лишь расширение,
     реальный тип хранилища PKCS12, PEPK читает его напрямую.
+16. **На эмуляторе может стоять старая сборка.** Снапшот сохраняет давно
+    установленную версию (2026-12-25 там была сборка 1.0 со стандартной иконкой
+    Android). Перед любой сверкой интерфейса или иконки — `./gradlew :app:installDebug`
+    и проверить `adb shell dumpsys package <pkg> | grep versionName`.
+17. **Дробный ввод числа с локальным разделителем.** `editText.inputType = …numberDecimal`
+    создаёт фильтр цифр, принимающий только «.» (на русской клавиатуре разделитель «,» —
+    он молча отбрасывается). Явный `keyListener = DigitsKeyListener.getInstance(locale, false, true)`
+    принимает локальный разделитель, но сбрасывает тип поля в текст — клавиатура
+    становится буквенной. Задавать оба, по порядку: сначала `keyListener`, затем
+    `setRawInputType(number[|decimal])` (`EditItemFragment.setupWeightField`).
 
-## Состояние (2026-12-25)
+## Состояние (2026-12-26)
 
-- **`main`** = `b6da83b` (PR #3–#7: интерфейс и демо-данные, настройки и Share,
-  сортировка/поиск/локализация, CI, тесты, About, Duplicate). CI зелёный.
-- **Ветка `feature/prepare-to-release` закоммичена и запушена** (`23bc1f2`, `c216ed2`
-  «Introduce readme, bugfix»; +2 коммита к `main`): `README.md`, `docs/screenshots/`
-  (5 PNG, светлая тема, метрика), правило про README в AGENTS.md, переименование
-  артефактов в `release.yml`, фикс «осиротевших» связей (DAO +
-  `InventoryItemRepositoryImpl` + App.kt + `BackupRepository` + 2 теста), `VERSION`
-  0.1.0 → **0.2.0**. На GitHub сейчас нет ни релизов, ни тегов (v0.1.0 удалён) —
-  после слияния в `main` воркфлоу Release опубликует v0.2.0 (`hikelists-0.2.0.aab/.apk`).
-- **RuStore**: файлы подписи магазина сгенерированы (см. «CI/релиз»), в консоль ещё
-  НЕ загружены — это делает пользователь вручную. Дальнейшие шаги — PLAN.md, фаза R.
+- **`main`** = `303d52c` = тег **v0.2.0** (PR #3–#8: интерфейс и демо-данные, настройки
+  и Share, сортировка/поиск/локализация, CI, тесты, About, Duplicate; #8 — README,
+  скриншоты, фикс «осиротевших» связей). Релиз v0.2.0 опубликован на GitHub
+  2026-12-25 (`hikelists-0.2.0.aab/.apk`).
+- **Ветка `feature/stats`** (запушена в `4920fad` — то же, что `feature/prepare-to-release`;
+  относительно `main` там только `docs/rustore/` и правки PLAN/PROJECT) — в ней
+  **незакоммиченная работа 2026-12-26: краткая статистика списка** (план и решения —
+  PLAN.md, раздел «Краткая статистика списка»). Готово и проверено на эмуляторе,
+  новые файлы добавлены в индекс (`git add`), коммитит пользователь. Для релиза
+  нужно поднять `VERSION`.
+- **В той же ветке, незакоммичено (2026-12-26): ввод веса предмета в выбранных
+  единицах** — исправление «в имперских единицах поле веса остаётся в граммах»
+  (план, решения и известное ограничение — PLAN.md, раздел «Ввод веса предмета»).
+  Готово, проверено на эмуляторе (en и ru, имперские и метрика).
+- **RuStore**: все работы завершены успешно (со слов пользователя, 2026-12-26);
+  прежние шаги фазы R — в истории PLAN.md.
 - Открыто: первый ручной запуск `instrumented.yml`.
 - Локальные файлы пользователя в корне репо — НЕ добавлять в git: `pepk.jar`, `q`.
 - **Локализация**: `values-ru`, `values-es`, `values-de`, `values-fr`,
@@ -219,13 +251,19 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   международные обозначения.
 - Единицы веса: `WeightUnit` + `SettingsRepository` (если не задано — дефолт из
   локали устройства: US/LR/MM → имперская, остальные — метрическая; явный выбор
-  приоритетен). Ввод веса в редакторе предмета — всегда целые граммы.
+  приоритетен). Ввод веса в редакторе предмета — в единицах из настроек: целые граммы
+  либо унции с точностью 0.1 (`WeightInput`; суффикс и клавиатура —
+  `EditItemFragment.setupWeightField`); в доме и БД всегда граммы. Точность — одна
+  десятая, как и при отображении веса (сотые не нужны). Поле показывает унции
+  округлённо: шаг 0.1 oz ≈ 2.83 г, и 330 г показываются как «11.6», хотя «11.6» —
+  это 329 г. Поэтому **текст поля, который пользователь не менял, при сохранении не
+  пересчитывается** (`EditItemFragment.readWeight`) — иначе вес молча сдвигался бы.
 - **Тёмная тема** (DayNight) проверена. В **светлой** теме осталась косметика
   (видно на скриншотах README, решение за пользователем): заголовок «Lists» и
   стрелка «назад» в редакторе/пикере тёмные на фиолетовом тулбаре, тогда как
   иконки меню заданы белыми (`app:iconTint`).
-- Отложенные мелочи: кружок цвета категории в ExposedDropdownMenu, suffixText
-  единицы веса в редакторе предмета, динамическая иконка toggle-checked,
+- Отложенные мелочи: кружок цвета категории в ExposedDropdownMenu,
+  динамическая иконка toggle-checked,
   `editingItem`/tabs-by-position в инвентаре (хрупко — переделать при ревизии
   inventory).
 

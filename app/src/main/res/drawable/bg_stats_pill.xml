@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Плашка «отмечено/всего» в строке статистики редактора списка: оранжевая
+     «таблетка» с рябью от тапа (маска повторяет скругление углов).
+     Прозрачные поля сверху и снизу расширяют зону касания до 48dp при высоте
+     самой плашки 32dp. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetTop="8dp"
+    android:insetBottom="8dp">
+
+    <ripple
+        android:color="?android:attr/colorControlHighlight">
+
+        <item>
+            <shape android:shape="rectangle">
+                <solid android:color="@color/stats_pill_active" />
+                <corners android:radius="16dp" />
+            </shape>
+        </item>
+
+        <item android:id="@android:id/mask">
+            <shape android:shape="rectangle">
+                <solid android:color="@android:color/white" />
+                <corners android:radius="16dp" />
+            </shape>
+        </item>
+    </ripple>
+</inset>

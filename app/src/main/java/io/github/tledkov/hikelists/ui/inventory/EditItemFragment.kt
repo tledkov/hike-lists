@@ -1,6 +1,8 @@
 package io.github.tledkov.hikelists.ui.inventory
 
 import android.os.Bundle
+import android.text.InputType
+import android.text.method.DigitsKeyListener
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,10 +13,13 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.FragmentItemEditBinding
 import io.github.tledkov.hikelists.domain.Category
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.Weight
+import io.github.tledkov.hikelists.domain.WeightUnit
+import io.github.tledkov.hikelists.ui.common.WeightInput
 
 class EditItemFragment : Fragment() {
 
@@ -34,6 +39,12 @@ class EditItemFragment : Fragment() {
 
     private var selectedCategory: Category? = null
 
+    /** Единицы поля веса — из настроек на момент открытия редактора. */
+    private var weightUnit = WeightUnit.GRAM
+
+    /** Локаль приложения: по ней пишется и читается разделитель дробной части. */
+    private val appLocale get() = binding.root.resources.configuration.locales[0]
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -47,6 +58,7 @@ class EditItemFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupToolbar()
+        setupWeightField()
         setupCategoryDropdown()
         setupFieldErrorReset()
         fillFormWithItem(inventoryVm.editingItem)
@@ -70,6 +82,33 @@ class EditItemFragment : Fragment() {
                 else -> false
             }
         }
+    }
+
+    /**
+     * Поле веса работает в единицах из настроек: граммы (целые) или унции с дробной
+     * частью. Пересчёт в граммы и обратно — [WeightInput]; хранение всегда в граммах.
+     */
+    private fun setupWeightField() {
+        weightUnit = SettingsRepository.weightUnit
+        binding.editItemWeightLayout.suffixText = getString(
+            when (weightUnit) {
+                WeightUnit.GRAM -> R.string.weight_unit_gram
+                WeightUnit.OUNCE -> R.string.weight_unit_ounce
+                WeightUnit.POUND -> R.string.weight_unit_pound
+            }
+        )
+        // Два независимых свойства поля, и задавать их надо по отдельности:
+        // 1) какие символы принимает поле — фильтр цифр с локалью принимает её
+        //    разделитель («,» в русском), а созданный через setInputType — только «.»;
+        // 2) какая клавиатура покажется — тип поля. setKeyListener сбрасывает его
+        //    в «текст» (клавиатура становится буквенной), поэтому тип задаём следом.
+        val decimal = WeightInput.isDecimal(weightUnit)
+        binding.editItemEditWeight.keyListener =
+            DigitsKeyListener.getInstance(appLocale, false, decimal)
+        binding.editItemEditWeight.setRawInputType(
+            InputType.TYPE_CLASS_NUMBER or
+                if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0
+        )
     }
 
     private fun setupCategoryDropdown() {
@@ -101,7 +140,7 @@ class EditItemFragment : Fragment() {
 
             binding.editItemEditItemName.setText(item.name)
             binding.editItemEditNotes.setText(item.description)
-            binding.editItemEditWeight.setText(item.weight.value().toString())
+            binding.editItemEditWeight.setText(WeightInput.format(item.weight, weightUnit, appLocale))
 
             selectedCategory = item.category
             if (item.category != null) {
@@ -119,14 +158,14 @@ class EditItemFragment : Fragment() {
     private fun save() {
         val name = binding.editItemEditItemName.text?.toString()?.trim().orEmpty()
         val notes = binding.editItemEditNotes.text?.toString()?.trim().orEmpty()
-        val weightGr = binding.editItemEditWeight.text?.toString()?.trim()?.toIntOrNull()
+        val weight = readWeight()
 
         var valid = true
         if (name.isBlank()) {
             binding.editItemNameLayout.error = requireContext().resources.getString(R.string.error_item_name_required)
             valid = false
         }
-        if (weightGr == null) {
+        if (weight == null) {
             binding.editItemWeightLayout.error = requireContext().resources.getString(R.string.error_weight_invalid)
             valid = false
         }
@@ -134,18 +173,32 @@ class EditItemFragment : Fragment() {
             binding.editItemCategoryLayout.error = requireContext().resources.getString(R.string.error_category_required)
             valid = false
         }
-        if (!valid || weightGr == null) return
+        if (!valid || weight == null) return
 
         val item = InventoryItem(
             id = inventoryVm.editingItem?.id ?: 0,
             category = selectedCategory,
-            weight = Weight.from(weightGr),
+            weight = weight,
             name = name,
             description = notes,
             img = ""
         )
         inventoryVm.upsertItem(item)
         requireView().findNavController().popBackStack()
+    }
+
+    /**
+     * Вес из поля. Если текст в поле тот же, что подставили при открытии, вес берётся
+     * из предмета как есть: при имперских единицах поле показывает унции, округлённые
+     * до 0.1, и повторный пересчёт сдвигал бы вес (330 г → «11.6» → 329 г).
+     */
+    private fun readWeight(): Weight? {
+        val text = binding.editItemEditWeight.text?.toString() ?: return null
+        val original = inventoryVm.editingItem?.weight
+        if (original != null && text == WeightInput.format(original, weightUnit, appLocale)) {
+            return original
+        }
+        return WeightInput.parse(text, weightUnit)
     }
 
     override fun onDestroyView() {
