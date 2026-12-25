@@ -7,10 +7,10 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListItemElementBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.ui.common.CheckCircleBinder
+import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 /**
  * Только отображение: состояние черновика хранится в ListsViewModel,
@@ -125,8 +125,8 @@ class ListItemsAdapter(
 
             binding.itemElementName.text = usedItem.item.name
             binding.itemElementCategory.text = usedItem.item.category?.name ?: ""
-            binding.itemElementWeight.text = context.getString(
-                R.string.weight_gram,
+            binding.itemElementWeight.text = WeightFormatter.formatItemWeight(
+                context,
                 usedItem.item.weight.weightGr
             )
 

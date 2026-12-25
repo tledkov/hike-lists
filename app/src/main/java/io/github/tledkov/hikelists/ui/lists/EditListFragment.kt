@@ -1,16 +1,14 @@
 package io.github.tledkov.hikelists.ui.lists
 
 import android.content.Context
-import android.content.res.ColorStateList
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -21,7 +19,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListMainEditBinding
-import io.github.tledkov.hikelists.ui.common.ListColorPalette
+import io.github.tledkov.hikelists.ui.common.SwatchRow
+import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
 
@@ -84,35 +83,17 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
     }
 
     private fun setupColorRow() {
-        binding.listMainEditColorRow.removeAllViews()
         colorSwatches.clear()
-
-        val swatchSize = (28 * resources.displayMetrics.density).toInt()
-        val swatchMargin = (4 * resources.displayMetrics.density).toInt()
-
-        ListColorPalette.colors.forEach { color ->
-            val swatch = View(requireContext())
-            val params = LinearLayout.LayoutParams(swatchSize, swatchSize)
-            params.marginStart = swatchMargin
-            params.marginEnd = swatchMargin
-            swatch.layoutParams = params
-            swatch.background = AppCompatResources.getDrawable(requireContext(), R.drawable.bg_swatch)
-            swatch.backgroundTintList = ColorStateList.valueOf(color)
-            swatch.contentDescription = getString(R.string.list_color)
-            swatch.setOnClickListener {
-                listsVm.setDraftColor(color)
-                hideColorRow()
-            }
-            binding.listMainEditColorRow.addView(swatch)
-            colorSwatches.add(swatch to color)
-        }
+        colorSwatches.addAll(
+            SwatchRow.populate(
+                binding.listMainEditColorRow,
+                listsVm.draftLd.value?.color,
+            ) { color -> listsVm.setDraftColor(color) }
+        )
     }
 
     private fun updateColorSelection(color: Int) {
-        val ring = AppCompatResources.getDrawable(requireContext(), R.drawable.bg_swatch_ring)
-        colorSwatches.forEach { (view, swatchColor) ->
-            view.foreground = if (swatchColor == color) ring else null
-        }
+        SwatchRow.highlight(colorSwatches, color)
     }
 
     /** Панель цвета показывается/скрывается кнопкой «палитра» в меню. */
@@ -132,6 +113,43 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
                 requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(binding.listMainEditNameInput, InputMethodManager.SHOW_IMPLICIT)
         }
+    }
+
+    /**
+     * Делится списком текстом в Markdown (чек-лист `- [x]`, итог жирным) —
+     * читается как plain text и красиво рендерится в Telegram/мессенджерах.
+     */
+    private fun shareDraft() {
+        val draft = listsVm.draftLd.value ?: return
+        val context = requireContext()
+
+        val text = buildString {
+            append("# ").append(draft.name.ifBlank { context.getString(R.string.edit_list_title) })
+            append("\n\n")
+            append(
+                context.getString(
+                    R.string.share_total,
+                    WeightFormatter.formatListWeight(context, draft.weight()),
+                    draft.items.size
+                )
+            )
+            append("\n\n")
+            draft.items.forEach { item ->
+                append("- ").append(if (item.checked) "[x]" else "[ ]").append(" ")
+                append(item.item.name)
+                if (item.count > 1) append(" ×").append(item.count)
+                append(" — ")
+                append(WeightFormatter.formatItemWeight(context, item.item.weight.weightGr))
+                append("\n")
+            }
+        }
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, draft.name)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.share_via)))
     }
 
     private fun setupToolbar() {
@@ -165,6 +183,11 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
                 }
                 R.id.action_change_color -> {
                     toggleColorRow()
+                    true
+                }
+                R.id.action_share -> {
+                    itemsAdapter.collapseCountEditing()
+                    shareDraft()
                     true
                 }
                 R.id.action_delete -> {

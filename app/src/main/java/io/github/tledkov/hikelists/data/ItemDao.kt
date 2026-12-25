@@ -24,6 +24,15 @@ interface ItemDao {
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME}")
     fun getAllItems(): Flow<List<ItemEntity>>
 
+    @Query("SELECT * FROM ${ItemEntity.TABLE_NAME}")
+    suspend fun getAllSnapshot(): List<ItemEntity>
+
+    @Query("UPDATE ${ItemEntity.TABLE_NAME} SET categoryId = NULL WHERE categoryId = :categoryId")
+    suspend fun detachCategory(categoryId: Int)
+
+    @Query("DELETE FROM ${ItemEntity.TABLE_NAME}")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME} as i WHERE i.categoryId = :categoryId")
     fun getItems(categoryId: Int): Flow<List<ItemEntity>>
 

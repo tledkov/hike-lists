@@ -16,8 +16,8 @@ data class Weight (val weightGr: Int) {
     fun value(unit: MeasureUnit = MeasureUnit.GRAM) : Int {
         return when (unit) {
             MeasureUnit.GRAM -> weightGr
-            MeasureUnit.POUND -> (weightGr / 453.592).toInt()
-            MeasureUnit.OUNCE -> (weightGr / 28.3495).toInt()
+            MeasureUnit.POUND -> Math.round(weightGr / 453.592).toInt()
+            MeasureUnit.OUNCE -> Math.round(weightGr / 28.3495).toInt()
             else -> {throw RuntimeException("Invalid weight unit $unit")}
         }
     }

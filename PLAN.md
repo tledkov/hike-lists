@@ -84,27 +84,50 @@
 
 ### Шаги
 
-- [ ] 2.1 Единицы веса: ключ в SharedPreferences (`weight_unit`: GRAM/OUNCE/POUND).
-      `WeightFormatter.format(context, weightGr)` — единая точка отображения веса;
-      подключить в строках предметов/списков (сейчас `weight_gram` и хардкод «%.1f kg»).
-      Внимание: `Weight.value(OUNCE/POUND)` сейчас усекает `toInt()` — перейти на округление;
-      решить точность (см. Q5).
-- [ ] 2.2 Редактор категорий: `EditCategoriesFragment` + layout:
-      RecyclerView (кружок цвета + имя), FAB «добавить», тап → диалог «имя + цвет».
-      Выбор цвета без зависимостей: диалог-сетка преднастроенных свотчей
-      (`category_palette` массив в colors.xml, 12–16 Material-цветов).
-      Удаление категории — см. Q4 (правило для предметов этой категории).
-      Репозиторий `CategoryRepository` готов (insert/upsert/delete/getById/getAll).
-- [ ] 2.3 Экспорт: SAF `ActivityResultContracts.CreateDocument("application/zip")`;
-      файл `hikelists-backup-YYYY-MM-DD.zip`: `category.csv`, `item.csv`,
-      `items_list.csv`, `relation_item_to_items_list.csv` (+ `manifest.txt`: дата/версия схемы).
-      Переиспользовать готовые `data/csv/CSVReader`/`CSVWriter` (сейчас не используются).
-- [ ] 2.4 Импорт: SAF `OpenDocument` → распаковка → подтверждение («данные будут заменены»)
-      → транзакция (`db.withTransaction`, room-ktx уже подключён): очистка 4 таблиц → вставка.
-      Валидация: заголовки CSV, ссылки itemId/listId/categoryId существуют.
-- [ ] 2.5 `data/backup/BackupRepository.kt` (export(uri), import(uri) через ContentResolver).
-      Права на storage не нужны (SAF).
-- [ ] 2.6 `SettingsFragment`/`SettingsViewModel` (уже есть заготовки) — расширить.
+- [x] 2.1 Единицы веса: `domain/WeightUnit` (GRAM/OUNCE/POUND) + `data/SettingsRepository`
+      (SharedPreferences `settings`/`weight_unit`, init в App.onCreate, синхронный доступ).
+      `ui/common/WeightFormatter` — единая точка отображения: предмет — g / oz (0.1),
+      итог списка — kg (0.1) / lb (0.1); подключён в ItemViewHolder, ListItemsAdapter,
+      ListViewHolder (хардкод «%.1f kg» убран). `Weight.value()` — округление вместо
+      усечения. Ввод веса — по-прежнему целые граммы (Q5); FLOAT в БД не нужен:
+      погрешность Int-граммов (≤0.5 г = 0.018 oz) несопоставимо меньше десятой доли
+      унции (2.8 г). Проверено: imperial → 63.5 oz в инвентаре, 17.6 lb в списках.
+      Настройки не реактивны (синхронный store): экраны перечитывают при пересоздании.
+      **Дефолт из локали устройства** (по предложению пользователя): если в приложении
+      единицы не заданы — страна локали US/LR/MM → Imperial (OUNCE), остальные → Metric;
+      явный выбор пользователя сохраняется и имеет приоритет. Проверено: чистая
+      установка при en_US → Imperial выбрана; явный Metric → переживает рестарт.
+- [x] 2.2 Редактор категорий: `EditCategoriesFragment` + `EditCategoriesViewModel` +
+      `CategoriesAdapter` (DiffUtil) + `fragment_edit_categories.xml` / `item_category.xml`
+      / `dialog_edit_category.xml`. FAB «+», тап по строке → диалог «имя + свотчи»
+      (переиспользуют `ui/common/SwatchRow` + `ListColorPalette`, Save неактивен при
+      пустом имени). Удаление — иконка корзины → подтверждение → отвязка предметов
+      (Q4 вариант b): `ItemDao.detachCategory` + `InventoryItemRepository.clearCategory`
+      + `CategoryRepository.deleteById`. Проверено: добавление, редактирование,
+      удаление Clothing — предметы остались «без категории» (светлые кружки).
+- [x] 2.3 Экспорт: SAF `CreateDocument("application/zip")`, имя
+      `hikelists-backup-YYYY-MM-DD.zip`; ZIP: `category.csv`, `item.csv`,
+      `items_list.csv`, `relation_item_to_items_list.csv` + `manifest.txt` (версия/дата).
+      Экспорт пишет CSV собственным минимальным райтером с квотингом
+      (CSVWriter.close закрывает нижележащий zip-поток — не пригодился).
+- [x] 2.4 Импорт: SAF `OpenDocument` → подтверждение замены (Q3: полная замена) →
+      `db.withTransaction`: deleteAll 4 таблиц → вставка. Валидация: заголовки CSV,
+      itemId/listId/categoryId существуют (`BackupFormatException`). Zip-записи
+      читаются целиком в память (BufferedReader мог бы переехать в следующую запись).
+      Импорт через CSVReader (у него close() есть, но нет Closeable — try/finally).
+- [x] 2.5 `data/backup/BackupRepository(context, db)` — export/import через
+      ContentResolver, без storage-разрешений; добавлен в App (`backupRepository`).
+- [x] 2.6 `SettingsFragment` — секции: Weight units (RadioGroup metric/imperial,
+      хранится GRAM/OUNCE), Categories → `EditCategoriesFragment` (новая destination +
+      action), Data → Backup/Restore (SAF-лаунчеры, подтверждение restore, тосты
+      «Backup saved»/«Data restored»/ошибка). `SettingsViewModel` — backup-операции.
+- [x] 2.7 Правки по пользователю: Export/Import переименованы в **Backup/Restore**
+      (строки «Backup data (ZIP)» / «Restore data (ZIP)», методы `backup()`/`restore()`,
+      тост «Data restored»). Новая функция **Import equipment (CSV)**:
+      один CSV со схемой `name,description,weightGr` (заголовок валидируется),
+      строки **добавляются** в таблицу item (новые id, без категории),
+      тост «Items imported: N». Проверено на эмуляторе: push CSV → импорт (3 предмета
+      появились) → restore из бэкапа → CSV-предметы исчезли (полная замена).
 
 ---
 
@@ -196,6 +219,12 @@
       - сохраняется в БД и отображается полоской на вкладке Lists.
       Проверено на эмуляторе: случайный цвет у нового списка, выбор свотча,
       сохранение, полоска на Lists.
+- [x] 4.12 **Share** в меню редактора списка (`action_share`, иконка
+      `baseline_share_24`): формирует текст списка в Markdown — заголовок `# имя`,
+      жирный итог (`WeightFormatter` — учитывает выбранные единицы), чек-лист
+      `- [x]/[ ] имя ×count — вес`; отправка через `ACTION_SEND` chooser
+      (Telegram/email/соцсети — что установлено). Проверено на эмуляторе: chooser
+      открылся, превью текста корректное.
 
 ---
 
@@ -300,17 +329,15 @@ Merino base layer (280), Hiking socks pair (70), Warm hat (60), Sun cap (90)
 - **Q2 (фаза 3):** ЗАКРЫТО — реализовано буквально по ТЗ: плюс — красный фон, минус —
   зелёный. Если хотелось классику (плюс зелёный / минус красный) — поменять цвета
   в `drawable/bg_count_plus.xml` и `drawable/bg_count_minus.xml`.
-- **Q3 (фаза 2):** импорт = полная замена данных (рекомендую) или merge с существующими?
-Ответ: полная замена
-
-- **Q4 (фаза 2):** удаление категории, к которой привязаны предметы:
-  (a) запрещать; (b) отвязывать (предметы становятся «без категории»). Рекомендация: (b).
-Ответ: вариант (b)
-
-- **Q5 (фазы 2.1/4.2):** имперские единицы: целые oz/lb (с округлением вместо усечения)
-  или oz с десятыми? Вес поля ввода — оставляем целые граммы?
-Ответ: oz с десятыми. Граммы - ввод без десятых. В базе, наверное вес придется сделать FLOAT чтобы пользователь не 
-терял точность в oz с десятыми.
+- **Q3 (фаза 2):** ЗАКРЫТО — импорт = полная замена данных (реализовано, подтверждено
+  на эмуляторе: созданный после экспорта Temp-список исчез после импорта).
+- **Q4 (фаза 2):** ЗАКРЫТО — вариант (b): предметы отвязываются и остаются «без
+  категории» (реализовано, подтверждено на эмуляторе).
+- **Q5 (фазы 2.1/4.2):** ЗАКРЫТО — oz с десятыми, lb с десятыми; ввод веса — целые
+  граммы. Предложение про FLOAT в БД отклонено по расчёту: хранение в целых граммах
+  даёт погрешность ≤0.5 г (= 0.018 oz), тогда как шаг отображения 0.1 oz = 2.8 г —
+  точность хранения заведомо выше точности отображения, FLOAT ничего не добавит.
+  Если когда-нибудь понадобится ввод в oz с десятыми — тогда вернуться к этому вопросу.
  
 - **Q6 (фаза 3):** ЗАКРЫТО — пункт «сбросить отмеченные» показывается всегда
   (простейший вариант; если захочется показывать только при наличии отмеченных —

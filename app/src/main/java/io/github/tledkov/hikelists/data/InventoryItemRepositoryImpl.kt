@@ -35,6 +35,10 @@ class InventoryItemRepositoryImpl(
         itemDao.deleteById(id)
     }
 
+    override suspend fun clearCategory(categoryId: Int) {
+        itemDao.detachCategory(categoryId)
+    }
+
     override fun getAllItems(): Flow<List<InventoryItem>> {
         return combine(itemDao.getAllItems(), categoriesById) { items, categoriesById ->
             items.map { convert(it, categoriesById) }

@@ -25,6 +25,12 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM ${CategoryEntity.TABLE_NAME}")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME}")
+    suspend fun getAllSnapshot(): List<CategoryEntity>
+
+    @Query("DELETE FROM ${CategoryEntity.TABLE_NAME}")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM ${CategoryEntity.TABLE_NAME} WHERE ${CategoryEntity.ID} = :id")
     suspend fun deleteById(id: Int)
 }

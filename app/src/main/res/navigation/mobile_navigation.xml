@@ -29,7 +29,16 @@
         android:id="@+id/navigation_settings"
         android:name="io.github.tledkov.hikelists.ui.settings.SettingsFragment"
         android:label="@string/menu_settings"
-        tools:layout="@layout/fragment_settings" />
+        tools:layout="@layout/fragment_settings">
+        <action
+            android:id="@+id/action_navigation_settings_to_editCategoriesFragment"
+            app:destination="@id/editCategoriesFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editCategoriesFragment"
+        android:name="io.github.tledkov.hikelists.ui.settings.EditCategoriesFragment"
+        android:label="EditCategoriesFragment" />
 
     <fragment
         android:id="@+id/editItemFragment"
