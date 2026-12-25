@@ -126,13 +126,15 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         val text = buildString {
             append("# ").append(draft.name.ifBlank { context.getString(R.string.edit_list_title) })
             append("\n\n")
+            append("**")
+            append(context.getString(R.string.share_total, WeightFormatter.formatListWeight(context, draft.weight())))
+            append(" — ")
             append(
-                context.getString(
-                    R.string.share_total,
-                    WeightFormatter.formatListWeight(context, draft.weight()),
-                    draft.items.size
+                context.resources.getQuantityString(
+                    R.plurals.items_count_plural, draft.items.size, draft.items.size
                 )
             )
+            append("**")
             append("\n\n")
             draft.items.forEach { item ->
                 append("- ").append(if (item.checked) "[x]" else "[ ]").append(" ")

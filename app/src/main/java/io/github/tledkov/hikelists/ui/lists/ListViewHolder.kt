@@ -1,6 +1,7 @@
 package io.github.tledkov.hikelists.ui.lists
 
 import androidx.recyclerview.widget.RecyclerView
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListItemBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
@@ -18,7 +19,9 @@ class ListViewHolder(
             binding.listItemWeight.text =
                 WeightFormatter.formatListWeight(itemView.context, weight())
 
-            binding.listItemCount.text = "${items.size} items"
+            binding.listItemCount.text = itemView.context.resources.getQuantityString(
+                R.plurals.items_count_plural, items.size, items.size
+            )
 
             binding.listItemColor.setBackgroundColor(color)
 
