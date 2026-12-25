@@ -1,5 +1,6 @@
 package io.github.tledkov.hikelists.ui.inventory
 
+import android.content.res.ColorStateList
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ItemBinding
@@ -12,12 +13,17 @@ class ItemViewHolder(
 
     fun bind(item: InventoryItem) {
         item.run {
-            binding.nameTextView.text = name
-            binding.descriptionTextView.text = description
-            binding.weightTextView.text = itemView.context.resources.getString(R.string.weight_gram, weightGr)
+            binding.itemNameText.text = name
+            binding.itemDescriptionText.text = description
+            binding.itemWeightText.text =
+                itemView.context.resources.getString(R.string.weight_gram, weight.value())
 
             binding.root.setOnClickListener {
-                itemClickListener.onItemClicked(item)
+                itemClickListener.onItemClicked(it, item)
+            }
+
+            item.category?.let {
+                binding.itemSelectBtn.backgroundTintList = ColorStateList.valueOf(it.color)
             }
         }
     }

@@ -12,7 +12,8 @@ data class CategoryEntity(
     val id: Int,
     val name: String,
     val description: String,
-    val color: String
+    /** ARGB int */
+    val color: Int
 ) {
     companion object {
         const val TABLE_NAME = "category"

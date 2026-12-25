@@ -3,7 +3,6 @@ package io.github.tledkov.hikelists.data.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import io.github.tledkov.hikelists.data.entity.ItemEntity.Companion.TABLE_NAME
-import java.io.Serializable
 
 typealias ItemId = Int
 
@@ -18,7 +17,7 @@ data class ItemEntity(
     val name: String,
     val description: String = "",
     val img: String = ""
-) : Serializable {
+) {
 
     companion object {
         const val TABLE_NAME = "item"

@@ -1,11 +1,9 @@
 package io.github.tledkov.hikelists.data
 
-import android.graphics.Color
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
-import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.domain.Category
-import io.github.tledkov.hikelists.domain.InventoryItem
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class CategoryRepositoryImpl(
     private val categoryDao: CategoryDao
@@ -23,31 +21,27 @@ class CategoryRepositoryImpl(
         categoryDao.deleteById(category.id)
     }
 
-    override suspend fun getAllCategories(): List<Category> {
-        return categoryDao.getAllCategoris().map(this::convert)
+    override suspend fun getById(id: Int): Category? {
+        return categoryDao.getById(id)?.let { convert(it) }
     }
 
-    private fun convert(cat: CategoryEntity): Category {
-        val color = try {
-            Color.valueOf(Color.parseColor(cat.color))
-        } catch (e: Exception) {
-            Color.valueOf(Color.GRAY)
-        }
+    override fun getAllCategories(): Flow<List<Category>> {
+        return categoryDao.getAllCategories().map { it.map { convert(it) } }
+    }
 
-        return Category(
+    private fun convert(cat: CategoryEntity): Category =
+        Category(
             cat.id,
             cat.name,
             cat.description,
-            color
+            cat.color
         )
-    }
-
 
     private fun convert(cat: Category): CategoryEntity =
         CategoryEntity(
             cat.id,
             cat.name,
             cat.description,
-            cat.color.toString()
+            cat.color
         )
 }

@@ -4,35 +4,77 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
+import androidx.fragment.app.activityViewModels
+import androidx.navigation.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import io.github.tledkov.hikelists.App
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentListsBinding
+import io.github.tledkov.hikelists.domain.InventoryList
 
-class ListsFragment : Fragment() {
+class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
+
+    private val listsVm: ListsViewModel by activityViewModels {
+        ListsViewModelFactory(
+            requireActivity().application,
+            (requireActivity().application as App).inventoryListRepository,
+        )
+    }
 
     private var _binding: FragmentListsBinding? = null
 
-    // This property is only valid between onCreateView and
-    // onDestroyView.
     private val binding get() = _binding!!
+
+    private lateinit var listsAdapter: InventoryListsAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val homeViewModel =
-            ViewModelProvider(this).get(ListsViewModel::class.java)
-
         _binding = FragmentListsBinding.inflate(inflater, container, false)
-        val root: View = binding.root
+        return binding.root
+    }
 
-        val textView: TextView = binding.menuLists
-        homeViewModel.text.observe(viewLifecycleOwner) {
-            textView.text = it
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        initRecyclerView()
+
+        listsVm.listLd.observe(viewLifecycleOwner) { lists ->
+            listsAdapter.setLists(lists)
+            updateIdleMessage(lists)
         }
-        return root
+
+        binding.listsToolbarAddListBtn.setOnClickListener {
+            val action = ListsFragmentDirections.actionNavigationListsToEditListFragment()
+            it.findNavController().navigate(action)
+        }
+    }
+
+    private fun initRecyclerView() {
+        listsAdapter = InventoryListsAdapter(this)
+
+        with(binding.listsList) {
+            layoutManager = LinearLayoutManager(context)
+            adapter = listsAdapter
+            setHasFixedSize(true)
+        }
+    }
+
+    private fun updateIdleMessage(lists: List<InventoryList>) {
+        binding.listsIdleMessageText.visibility = if (lists.isEmpty()) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+    }
+
+    override fun onItemClicked(view: View, item: InventoryList) {
+        val action = ListsFragmentDirections.actionNavigationListsToEditListFragment(item.id)
+        view.findNavController().navigate(action)
     }
 
     override fun onDestroyView() {

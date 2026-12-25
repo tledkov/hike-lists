@@ -1,37 +1,32 @@
 package io.github.tledkov.hikelists.data
 
 import androidx.room.Dao
-import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Update
 import androidx.room.Upsert
 import io.github.tledkov.hikelists.data.entity.ItemEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ItemDao {
-    @Query("SELECT 1")
-    suspend fun init() : Int
-
-    @Insert
-    suspend fun insert(itemEntity: ItemEntity): Long
-
-    @Update
-    suspend fun update(itemEntity: ItemEntity)
 
     @Upsert
     suspend fun upsert(itemEntity: ItemEntity)
 
+    @Query("SELECT * FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} = :id")
+    suspend fun getById(id: Int): ItemEntity?
+
+    @Query("SELECT COUNT(*) FROM ${ItemEntity.TABLE_NAME}")
+    suspend fun count(): Int
+
     @Query("DELETE FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} = :id")
     suspend fun deleteById(id: Int)
 
-
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME}")
-    suspend fun getAllItems(): List<ItemEntity>
-
+    fun getAllItems(): Flow<List<ItemEntity>>
 
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME} as i WHERE i.categoryId = :categoryId")
-    suspend fun getItems(categoryId: Int): List<ItemEntity>
+    fun getItems(categoryId: Int): Flow<List<ItemEntity>>
 
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME} as i WHERE i.categoryId IS NULL")
-    suspend fun getItemsWithoutCategory(): List<ItemEntity>
+    fun getItemsWithoutCategory(): Flow<List<ItemEntity>>
 }
