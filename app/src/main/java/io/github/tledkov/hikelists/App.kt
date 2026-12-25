@@ -8,9 +8,6 @@ import io.github.tledkov.hikelists.data.InventoryItemRepositoryImpl
 import io.github.tledkov.hikelists.data.HikeListsDatabase
 import io.github.tledkov.hikelists.data.InventoryListRepository
 import io.github.tledkov.hikelists.data.InventoryListRepositoryImpl
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 class App : Application() {
     private lateinit var database: HikeListsDatabase
@@ -22,17 +19,14 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        database = HikeListsDatabase.buildDatabase(applicationContext)
+        database = HikeListsDatabase.getInstance(applicationContext)
 
         categoryRepository = CategoryRepositoryImpl(database.categoryDao())
 
-        runBlocking (Dispatchers.IO) {
-            val categories = categoryRepository.getAllCategories().first().toSet()
-            inventoryItemRepository = InventoryItemRepositoryImpl(
-                database.itemDao(),
-                categories
-            )
-        }
+        inventoryItemRepository = InventoryItemRepositoryImpl(
+            database.itemDao(),
+            categoryRepository,
+        )
 
         inventoryListRepository = InventoryListRepositoryImpl(
             database.itemListsDao(),

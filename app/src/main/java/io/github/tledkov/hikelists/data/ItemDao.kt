@@ -13,7 +13,10 @@ interface ItemDao {
     suspend fun upsert(itemEntity: ItemEntity)
 
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} = :id")
-    suspend fun getById(id: Int): ItemEntity
+    suspend fun getById(id: Int): ItemEntity?
+
+    @Query("SELECT COUNT(*) FROM ${ItemEntity.TABLE_NAME}")
+    suspend fun count(): Int
 
     @Query("DELETE FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} = :id")
     suspend fun deleteById(id: Int)

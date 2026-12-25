@@ -3,15 +3,15 @@ package io.github.tledkov.hikelists.ui.inventory
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.databinding.ItemBinding
 import io.github.tledkov.hikelists.domain.InventoryItem
 
 class ItemAdapter(private val itemClickListener: OnItemClickListener) :
     RecyclerView.Adapter<ItemViewHolder>() {
 
-    private val itemsList = mutableListOf<InventoryItem>()
+    private var items: List<InventoryItem> = emptyList()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemViewHolder {
         val binding: ItemBinding = ItemBinding.inflate(
@@ -21,30 +21,34 @@ class ItemAdapter(private val itemClickListener: OnItemClickListener) :
         return ItemViewHolder(itemClickListener, binding)
     }
 
-    fun addItem(itemEntity: InventoryItem) {
-        itemsList.add(itemEntity)
-        notifyDataSetChanged()
-    }
-
-    fun setItems(itemEntities: List<InventoryItem>) {
-        itemsList.clear()
-        itemsList.addAll(itemEntities)
-        notifyDataSetChanged()
-    }
-
-    fun removeItem(id: Int) {
-        val personToRemove = itemsList.find { it.id == id }
-        personToRemove?.let {
-            itemsList.remove(it)
-            notifyDataSetChanged()
-        }
+    fun setItems(newItems: List<InventoryItem>) {
+        val oldItems = items
+        items = newItems
+        DiffUtil.calculateDiff(ItemsDiffCallback(oldItems, newItems))
+            .dispatchUpdatesTo(this)
     }
 
     override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
-        holder.bind(itemsList[position])
+        holder.bind(items[position])
     }
 
-    override fun getItemCount() = itemsList.size
+    override fun getItemCount() = items.size
+
+    private class ItemsDiffCallback(
+        private val oldItems: List<InventoryItem>,
+        private val newItems: List<InventoryItem>
+    ) : DiffUtil.Callback() {
+
+        override fun getOldListSize() = oldItems.size
+
+        override fun getNewListSize() = newItems.size
+
+        override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+            oldItems[oldPos].id == newItems[newPos].id
+
+        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+            oldItems[oldPos] == newItems[newPos]
+    }
 
     interface OnItemClickListener {
         fun onItemClicked(view: View, item: InventoryItem)

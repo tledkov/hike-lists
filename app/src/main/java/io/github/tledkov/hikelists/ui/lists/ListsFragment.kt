@@ -27,7 +27,7 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
 
     private val binding get() = _binding!!
 
-    private lateinit var listAdapter: ListAdapter
+    private lateinit var listsAdapter: InventoryListsAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -44,7 +44,7 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         initRecyclerView()
 
         listsVm.listLd.observe(viewLifecycleOwner) { lists ->
-            listAdapter.setLists(lists)
+            listsAdapter.setLists(lists)
             updateIdleMessage(lists)
         }
 
@@ -55,11 +55,11 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     }
 
     private fun initRecyclerView() {
-        listAdapter = ListAdapter(this)
+        listsAdapter = InventoryListsAdapter(this)
 
         with(binding.listsList) {
             layoutManager = LinearLayoutManager(context)
-            adapter = listAdapter
+            adapter = listsAdapter
             setHasFixedSize(true)
         }
     }

@@ -1,15 +1,13 @@
 package io.github.tledkov.hikelists.domain
 
-import android.graphics.Color
-import java.io.Serializable
-
 data class InventoryList(
     val id: Int = 0,
     val name: String,
     val description: String,
-    val items: MutableList<UsedItem>,
-    val color: Color,
-) : Serializable {
+    val items: List<UsedItem>,
+    /** ARGB int, e.g. 0xFF888888.toInt() */
+    val color: Int,
+) {
     fun weight(): Int {
         return items.sumOf { it.item.weight.value() * it.count }
     }
@@ -20,6 +18,3 @@ data class InventoryList(
         val checked: Boolean,
     )
 }
-
-
-

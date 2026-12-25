@@ -22,8 +22,8 @@ class ItemViewHolder(
                 itemClickListener.onItemClicked(it, item)
             }
 
-            item.category?.color?.let {
-                binding.itemSelectBtn.backgroundTintList = ColorStateList.valueOf(it.toArgb())
+            item.category?.let {
+                binding.itemSelectBtn.backgroundTintList = ColorStateList.valueOf(it.color)
             }
         }
     }

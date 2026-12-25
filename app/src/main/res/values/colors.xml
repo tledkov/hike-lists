@@ -16,4 +16,7 @@
     <color name="category_to_sleep">#AED581</color>
     <color name="category_clothing">#FFD54F</color>
 
+    <!-- Launcher icon -->
+    <color name="ic_launcher_background">#26A69A</color>
+
 </resources>

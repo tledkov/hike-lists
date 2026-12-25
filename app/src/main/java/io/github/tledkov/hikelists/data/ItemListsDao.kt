@@ -17,4 +17,7 @@ interface ItemListsDao {
 
     @Query("DELETE FROM ${ItemsListEntity.TABLE_NAME} WHERE ${ItemsListEntity.ID} = :id")
     suspend fun deleteById(id: Int)
+
+    @Query("SELECT COUNT(*) FROM ${ItemsListEntity.TABLE_NAME}")
+    suspend fun count(): Int
 }

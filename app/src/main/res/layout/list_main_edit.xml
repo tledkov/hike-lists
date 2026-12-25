@@ -13,45 +13,37 @@
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Имя списка редактируется прямо в тулбаре: тап по заголовку ->
+             фокус и клавиатура, без отдельных диалогов/экранов. -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/list_main_edit_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/baseline_arrow_back_24"
-            app:title="@string/edit_list_title"
-            app:menu="@menu/menu_edit_list" />
+            app:menu="@menu/menu_edit_list">
+
+            <EditText
+                android:id="@+id/list_main_edit_name_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|start"
+                android:layout_marginEnd="100dp"
+                android:background="@null"
+                android:contentDescription="@string/list_main_list_name"
+                android:hint="@string/list_name_hint"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textCursorDrawable="@null"
+                android:textSize="20sp"
+                tools:text="Winter packraft solo" />
+
+        </com.google.android.material.appbar.MaterialToolbar>
 
     </com.google.android.material.appbar.AppBarLayout>
-
-    <LinearLayout
-        android:id="@+id/list_main_list_main_edit_name_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="16dp"
-        app:layout_constraintTop_toBottomOf="@id/list_main_edit_app_bar">
-
-        <TextView
-            android:id="@+id/list_main_edit_text_item_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:text="@string/list_main_list_name"
-            android:textSize="16sp" />
-
-        <EditText
-            android:id="@+id/edit_list_main_list_main_edit_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:ems="12"
-            android:hint="@string/list_name_hint"
-            android:inputType="text" />
-    </LinearLayout>
 
     <TextView
         android:id="@+id/list_main_edit_items_title"
@@ -63,7 +55,7 @@
         android:text="@string/list_items_title"
         android:textSize="18sp"
         android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@id/list_main_list_main_edit_name_layout" />
+        app:layout_constraintTop_toBottomOf="@id/list_main_edit_app_bar" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/list_main_edit_items_recycler_view"

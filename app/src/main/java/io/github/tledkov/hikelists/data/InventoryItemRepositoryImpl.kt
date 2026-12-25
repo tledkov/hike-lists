@@ -5,21 +5,30 @@ import io.github.tledkov.hikelists.domain.Category
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.Weight
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class InventoryItemRepositoryImpl(
     private val itemDao: ItemDao,
-    categories: Set<Category>
+    private val categoryRepository: CategoryRepository
 ) : InventoryItemRepository {
 
-    private val categoryIdMap: Map<Int, Category> = categories.associateBy { it.id }
+    // Категории читаем реактивно: карта id->Category обновляется при любом
+    // изменении справочника категорий, поэтому "заморозки" на старте нет.
+    private val categoriesById: Flow<Map<Int, Category>> =
+        categoryRepository.getAllCategories().map { categories ->
+            categories.associateBy { it.id }
+        }
 
     override suspend fun upsert(item: InventoryItem) {
         itemDao.upsert(convert(item))
     }
 
-    override suspend fun getById(id: Int): InventoryItem {
-        return convert(itemDao.getById(id))
+    override suspend fun getById(id: Int): InventoryItem? {
+        val entity = itemDao.getById(id) ?: return null
+        val categoryId = entity.categoryId ?: return convert(entity, emptyMap())
+        val category = categoryRepository.getById(categoryId) ?: return convert(entity, emptyMap())
+        return convert(entity, mapOf(categoryId to category))
     }
 
     override suspend fun delete(id: Int) {
@@ -27,23 +36,15 @@ class InventoryItemRepositoryImpl(
     }
 
     override fun getAllItems(): Flow<List<InventoryItem>> {
-        return itemDao.getAllItems().map { it.map(this::convert) }
+        return combine(itemDao.getAllItems(), categoriesById) { items, categoriesById ->
+            items.map { convert(it, categoriesById) }
+        }
     }
 
-    override suspend fun getItems(category: Category): Flow<List<InventoryItem>> {
-        return itemDao.getItems(category.id).map { it.map(this::convert) }
-    }
-
-    override suspend fun getItemsWithoutCategory(): Flow<List<InventoryItem>> {
-        return itemDao.getItemsWithoutCategory().map { it.map(this::convert) }
-    }
-
-    private fun convert(item: ItemEntity): InventoryItem =
+    private fun convert(item: ItemEntity, categoriesById: Map<Int, Category>): InventoryItem =
         InventoryItem(
             item.id,
-            category = item.categoryId?.let {
-                categoryIdMap[it]
-            },
+            category = item.categoryId?.let(categoriesById::get),
             Weight.from(item.weightGr),
             item.name,
             item.description,

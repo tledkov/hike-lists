@@ -11,7 +11,6 @@ import io.github.tledkov.hikelists.data.InventoryItemRepository
 import io.github.tledkov.hikelists.domain.Category
 import io.github.tledkov.hikelists.domain.InventoryItem
 import kotlinx.coroutines.launch
-import java.io.Serializable
 
 class InventoryViewModel(
     private val app: Application,
@@ -86,7 +85,7 @@ class InventoryViewModel(
         val category: Category?,
         val name: String?,
         val items: MutableList<InventoryItem> = mutableListOf()
-    ) : Serializable {
+    ) {
         constructor(category: Category) : this(
             category,
             null

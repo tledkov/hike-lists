@@ -1,16 +1,11 @@
 package io.github.tledkov.hikelists.data
 
-import android.graphics.Color
-import androidx.room.Dao
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
-import io.github.tledkov.hikelists.domain.Category
-import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.InventoryList
-import io.github.tledkov.hikelists.domain.Weight
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 class InventoryListRepositoryImpl(
     private val itemListsDao: ItemListsDao,
@@ -24,7 +19,7 @@ class InventoryListRepositoryImpl(
                 id = inventoryList.id,
                 name = inventoryList.name,
                 description = inventoryList.description,
-                color = inventoryList.color.toString(),
+                color = inventoryList.color,
             )
         )
 
@@ -50,45 +45,49 @@ class InventoryListRepositoryImpl(
     }
 
     override suspend fun delete(inventoryList: InventoryList) {
-        itemListsDao.deleteById(inventoryList.id)
+        deleteById(inventoryList.id)
+    }
+
+    override suspend fun deleteById(id: Int) {
+        // Удаляем и сам список, и его связи с предметами, иначе в таблице
+        // relation_item_to_items_list остаются "сироты".
+        relationItemToItemListsDao.deleteByListId(id)
+        itemListsDao.deleteById(id)
+    }
+
+    override suspend fun getById(id: Int): InventoryList? {
+        return getAllInventoryLists().first().find { it.id == id }
     }
 
     override fun getAllInventoryLists(): Flow<List<InventoryList>> {
-        return itemListsDao.getAllItemsLists()
-            .combine(
-                relationItemToItemListsDao.getAllItemsLists()
-            ) { list, items ->
-                val lstMap: Map<Int, InventoryList> = list
-                    .map {
-                        val color = try {
-                            Color.valueOf(Color.parseColor(it.color))
-                        } catch (e: Exception) {
-                            Color.valueOf(Color.GRAY)
-                        }
+        return combine(
+            itemListsDao.getAllItemsLists(),
+            relationItemToItemListsDao.getAllItemsLists(),
+            inventoryItemRepository.getAllItems(),
+        ) { lists, relations, items ->
+            val itemsById = items.associateBy { it.id }
 
-                        InventoryList(
-                            id = it.id,
-                            name = it.name,
-                            description = it.description,
-                            items = mutableListOf(),
-                            color = color,
+            val usedItemsByListId: Map<Int, List<InventoryList.UsedItem>> = relations
+                .mapNotNull { relation ->
+                    itemsById[relation.itemId]?.let { item ->
+                        relation.listId to InventoryList.UsedItem(
+                            item = item,
+                            count = relation.count,
+                            checked = relation.checked,
                         )
                     }
-                    .associateBy { it.id }
-
-                items.forEach {
-                    val item = inventoryItemRepository.getById(it.itemId)
-
-                    lstMap[it.listId]?.items?.add(
-                        InventoryList.UsedItem(
-                            item = item,
-                            count = it.count,
-                            checked = it.checked,
-                        )
-                    )
                 }
+                .groupBy({ (listId, _) -> listId }, { (_, usedItem) -> usedItem })
 
-                return@combine lstMap.values.toList()
+            lists.map { listEntity ->
+                InventoryList(
+                    id = listEntity.id,
+                    name = listEntity.name,
+                    description = listEntity.description,
+                    items = usedItemsByListId[listEntity.id].orEmpty(),
+                    color = listEntity.color,
+                )
             }
+        }
     }
 }

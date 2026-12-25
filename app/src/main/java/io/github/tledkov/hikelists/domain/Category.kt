@@ -1,14 +1,12 @@
 package io.github.tledkov.hikelists.domain
 
-import android.graphics.Color
-import java.io.Serializable
-
 data class Category(
     val id: Int,
     val name: String,
     val description: String,
-    val color: Color
-) : Serializable {
+    /** ARGB int, e.g. 0xFFE57373.toInt() */
+    val color: Int
+) {
     override fun toString(): String {
         return name
     }

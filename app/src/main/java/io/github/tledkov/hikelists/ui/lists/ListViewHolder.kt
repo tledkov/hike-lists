@@ -1,6 +1,5 @@
 package io.github.tledkov.hikelists.ui.lists
 
-import android.graphics.Color
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.databinding.ListItemBinding
 import io.github.tledkov.hikelists.domain.InventoryList
@@ -21,7 +20,7 @@ class ListViewHolder(
 
             binding.listItemCount.text = "${items.size} items"
 
-            binding.listItemColor.setBackgroundColor(color.toArgb())
+            binding.listItemColor.setBackgroundColor(color)
 
             binding.root.setOnClickListener {
                 itemClickListener.onItemClicked(it, inventoryList)

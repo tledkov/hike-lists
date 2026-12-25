@@ -12,4 +12,6 @@ interface CategoryRepository {
     suspend fun delete(category: Category)
 
     fun getAllCategories() : Flow<List<Category>>
+
+    suspend fun getById(id: Int): Category?
 }

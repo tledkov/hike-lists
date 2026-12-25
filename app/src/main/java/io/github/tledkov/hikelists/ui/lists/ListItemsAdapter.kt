@@ -1,16 +1,24 @@
 package io.github.tledkov.hikelists.ui.lists
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListItemElementBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 
+/**
+ * Только отображение: состояние черновика хранится в ListsViewModel,
+ * адаптер получает новые снимки через setItems.
+ */
 class ListItemsAdapter(
     private val itemClickListener: OnItemClickListener
 ) : RecyclerView.Adapter<ListItemsAdapter.ListItemViewHolder>() {
 
-    private val itemsList = mutableListOf<InventoryList.UsedItem>()
+    private var items: List<InventoryList.UsedItem> = emptyList()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListItemViewHolder {
         val binding: ListItemElementBinding = ListItemElementBinding.inflate(
@@ -19,33 +27,34 @@ class ListItemsAdapter(
         return ListItemViewHolder(binding, itemClickListener)
     }
 
-    fun setItems(items: List<InventoryList.UsedItem>) {
-        itemsList.clear()
-        itemsList.addAll(items)
-        notifyDataSetChanged()
-    }
-
-    fun updateItemChecked(position: Int, isChecked: Boolean) {
-        itemsList[position] = itemsList[position].copy(checked = isChecked)
-    }
-
-    fun removeItemAt(position: Int) {
-        itemsList.removeAt(position)
-        notifyItemRemoved(position)
-    }
-
-    fun addItem(item: InventoryList.UsedItem) {
-        itemsList.add(item)
-        notifyItemInserted(itemsList.size - 1)
+    fun setItems(newItems: List<InventoryList.UsedItem>) {
+        val oldItems = items
+        items = newItems
+        DiffUtil.calculateDiff(UsedItemDiffCallback(oldItems, newItems))
+            .dispatchUpdatesTo(this)
     }
 
     override fun onBindViewHolder(holder: ListItemViewHolder, position: Int) {
-        holder.bind(itemsList[position])
+        holder.bind(items[position])
     }
 
-    override fun getItemCount() = itemsList.size
+    override fun getItemCount() = items.size
 
-    fun getItemAt(position: Int): InventoryList.UsedItem = itemsList[position]
+    private class UsedItemDiffCallback(
+        private val oldItems: List<InventoryList.UsedItem>,
+        private val newItems: List<InventoryList.UsedItem>
+    ) : DiffUtil.Callback() {
+
+        override fun getOldListSize() = oldItems.size
+
+        override fun getNewListSize() = newItems.size
+
+        override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+            oldItems[oldPos].item.id == newItems[newPos].item.id
+
+        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+            oldItems[oldPos] == newItems[newPos]
+    }
 
     class ListItemViewHolder(
         private val binding: ListItemElementBinding,
@@ -60,14 +69,40 @@ class ListItemsAdapter(
                 usedItem.item.weight.weightGr
             )
             binding.itemElementCount.text = "×${usedItem.count}"
-            binding.itemElementCheckbox.isChecked = usedItem.checked
 
-            binding.itemElementCheckbox.setOnCheckedChangeListener { _, isChecked ->
-                itemClickListener.onItemChecked(adapterPosition, isChecked)
+            updateCheckCircle(usedItem)
+
+            binding.itemElementCheckBtn.setOnClickListener {
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    itemClickListener.onItemChecked(position, !usedItem.checked)
+                }
             }
 
             binding.itemElementRemoveBtn.setOnClickListener {
-                itemClickListener.onItemRemoveClicked(adapterPosition)
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    itemClickListener.onItemRemoveClicked(position)
+                }
+            }
+        }
+
+        private fun updateCheckCircle(usedItem: InventoryList.UsedItem) {
+            val context = binding.root.context
+
+            if (usedItem.checked) {
+                binding.itemElementCheckBtn.setImageDrawable(
+                    ContextCompat.getDrawable(context, R.drawable.baseline_green_check_24)
+                )
+                binding.itemElementCheckBtn.backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(context, android.R.color.background_light)
+                )
+            } else {
+                binding.itemElementCheckBtn.setImageDrawable(null)
+                binding.itemElementCheckBtn.backgroundTintList = ColorStateList.valueOf(
+                    usedItem.item.category?.color
+                        ?: ContextCompat.getColor(context, android.R.color.background_light)
+                )
             }
         }
     }

@@ -1,7 +1,6 @@
 package io.github.tledkov.hikelists.domain
 
 import android.icu.util.MeasureUnit
-import java.io.Serializable
 import java.lang.RuntimeException
 
 data class InventoryItem(
@@ -11,7 +10,7 @@ data class InventoryItem(
     val name: String,
     val description: String = "",
     val img: String = ""
-) : Serializable
+)
 
 data class Weight (val weightGr: Int) {
     fun value(unit: MeasureUnit = MeasureUnit.GRAM) : Int {
