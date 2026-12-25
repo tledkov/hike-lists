@@ -20,4 +20,10 @@ interface ItemListsDao {
 
     @Query("SELECT COUNT(*) FROM ${ItemsListEntity.TABLE_NAME}")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM ${ItemsListEntity.TABLE_NAME}")
+    suspend fun getAllSnapshot(): List<ItemsListEntity>
+
+    @Query("DELETE FROM ${ItemsListEntity.TABLE_NAME}")
+    suspend fun deleteAll()
 }

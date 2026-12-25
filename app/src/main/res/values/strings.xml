@@ -8,6 +8,10 @@
 
     <!--  -->
     <string name="weight_gram">%1$d g</string>
+    <string name="weight_oz">%1$.1f oz</string>
+    <string name="weight_lb">%1$.1f lb</string>
+    <string name="weight_kg">%1$.1f kg</string>
+    <string name="items_count">%1$d items</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Backpack</string>
@@ -46,9 +50,42 @@
     <string name="picker_title">Select items</string>
 
     <!-- Count editor / reset checked -->
+    <string name="reset_checked">Reset checked</string>
     <string name="toggle_checked">Toggle checked</string>
     <string name="count_increase">Increase count</string>
     <string name="count_decrease">Decrease count</string>
     <string name="count_editor">Item count</string>
+
+    <!-- Settings -->
+    <string name="settings_weight_units">Weight units</string>
+    <string name="settings_unit_metric">Metric (g, kg)</string>
+    <string name="settings_unit_imperial">Imperial (oz, lb)</string>
+    <string name="settings_categories">Categories</string>
+    <string name="settings_edit_categories">Edit categories</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_backup">Backup data (ZIP)</string>
+    <string name="settings_restore">Restore data (ZIP)</string>
+    <string name="settings_import_equipment">Import equipment (CSV)</string>
+    <string name="restore_confirm_title">Restore backup</string>
+    <string name="restore_confirm_message">All current data will be replaced by the backup content. Continue?</string>
+    <string name="restore_data">Restore</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="data_restored">Data restored</string>
+    <string name="equipment_imported">Items imported: %1$d</string>
+    <string name="backup_error_prefix">Backup error: %1$s</string>
+
+    <!-- Share list -->
+    <string name="share">Share</string>
+    <string name="share_via">Share list via</string>
+    <string name="share_total">**Total: %1$s — %2$d items**</string>
+
+    <!-- Categories editor -->
+    <string name="categories_title">Categories</string>
+    <string name="category_new">New category</string>
+    <string name="category_edit">Edit category</string>
+    <string name="category_name_hint">Category name</string>
+    <string name="category_color">Category color</string>
+    <string name="delete_category_title">Delete category</string>
+    <string name="delete_category_message">Category "%1$s" will be deleted. Its items will stay in inventory without a category.</string>
 
 </resources>

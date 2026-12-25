@@ -8,6 +8,8 @@ import io.github.tledkov.hikelists.data.InventoryItemRepositoryImpl
 import io.github.tledkov.hikelists.data.HikeListsDatabase
 import io.github.tledkov.hikelists.data.InventoryListRepository
 import io.github.tledkov.hikelists.data.InventoryListRepositoryImpl
+import io.github.tledkov.hikelists.data.SettingsRepository
+import io.github.tledkov.hikelists.data.backup.BackupRepository
 
 class App : Application() {
     private lateinit var database: HikeListsDatabase
@@ -15,11 +17,14 @@ class App : Application() {
     lateinit var inventoryItemRepository: InventoryItemRepository
     lateinit var categoryRepository: CategoryRepository
     lateinit var inventoryListRepository: InventoryListRepository
+    lateinit var backupRepository: BackupRepository
 
     override fun onCreate() {
         super.onCreate()
 
         database = HikeListsDatabase.getInstance(applicationContext)
+
+        SettingsRepository.init(applicationContext)
 
         categoryRepository = CategoryRepositoryImpl(database.categoryDao())
 
@@ -33,5 +38,7 @@ class App : Application() {
             database.relationItemToItemListsDao(),
             inventoryItemRepository,
         )
+
+        backupRepository = BackupRepository(applicationContext, database)
     }
 }

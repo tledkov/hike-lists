@@ -11,5 +11,8 @@ interface InventoryItemRepository {
 
     suspend fun delete(id: Int)
 
+    /** Отвязывает предметы от категории (Q4: предметы остаются «без категории»). */
+    suspend fun clearCategory(categoryId: Int)
+
     fun getAllItems(): Flow<List<InventoryItem>>
 }

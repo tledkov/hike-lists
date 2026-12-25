@@ -3,6 +3,7 @@ package io.github.tledkov.hikelists.ui.lists
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.databinding.ListItemBinding
 import io.github.tledkov.hikelists.domain.InventoryList
+import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 class ListViewHolder(
     private val itemClickListener: OnItemClickListener,
@@ -14,9 +15,8 @@ class ListViewHolder(
             binding.listItemName.text = name
             binding.listItemDescription.text = description
 
-            val totalWeightGrams = weight()
-            val weightKg = totalWeightGrams / 1000.0
-            binding.listItemWeight.text = String.format("%.1f kg", weightKg)
+            binding.listItemWeight.text =
+                WeightFormatter.formatListWeight(itemView.context, weight())
 
             binding.listItemCount.text = "${items.size} items"
 

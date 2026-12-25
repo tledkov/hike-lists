@@ -21,6 +21,10 @@ class CategoryRepositoryImpl(
         categoryDao.deleteById(category.id)
     }
 
+    override suspend fun deleteById(id: Int) {
+        categoryDao.deleteById(id)
+    }
+
     override suspend fun getById(id: Int): Category? {
         return categoryDao.getById(id)?.let { convert(it) }
     }
