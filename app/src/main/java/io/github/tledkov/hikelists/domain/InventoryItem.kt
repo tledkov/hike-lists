@@ -1,7 +1,27 @@
 package io.github.tledkov.hikelists.domain
 
-import android.icu.util.MeasureUnit
-import java.lang.RuntimeException
+/**
+ * Вес предмета в граммах (каноничное хранение). Пересчёт в другие единицы —
+ * по нашему доменному [WeightUnit] (не android.icu — домен чист от framework).
+ */
+data class Weight(val weightGr: Int) {
+
+    fun value(unit: WeightUnit = WeightUnit.GRAM): Int = when (unit) {
+        WeightUnit.GRAM -> weightGr
+        WeightUnit.POUND -> Math.round(weightGr / 453.592).toInt()
+        WeightUnit.OUNCE -> Math.round(weightGr / 28.3495).toInt()
+    }
+
+    companion object {
+        fun from(value: Int, unit: WeightUnit = WeightUnit.GRAM): Weight = Weight(
+            when (unit) {
+                WeightUnit.GRAM -> Math.abs(value)
+                WeightUnit.POUND -> Math.round(Math.abs(value) * 453.592).toInt()
+                WeightUnit.OUNCE -> Math.round(Math.abs(value) * 28.3495).toInt()
+            }
+        )
+    }
+}
 
 data class InventoryItem(
     val id: Int = 0,
@@ -11,26 +31,3 @@ data class InventoryItem(
     val description: String = "",
     val img: String = ""
 )
-
-data class Weight (val weightGr: Int) {
-    fun value(unit: MeasureUnit = MeasureUnit.GRAM) : Int {
-        return when (unit) {
-            MeasureUnit.GRAM -> weightGr
-            MeasureUnit.POUND -> Math.round(weightGr / 453.592).toInt()
-            MeasureUnit.OUNCE -> Math.round(weightGr / 28.3495).toInt()
-            else -> {throw RuntimeException("Invalid weight unit $unit")}
-        }
-    }
-
-    companion object {
-        fun from(value: Int, unit: MeasureUnit = MeasureUnit.GRAM) : Weight {
-            val w: Int = Math.abs(value)
-            return when (unit) {
-                MeasureUnit.GRAM -> Weight(w)
-                MeasureUnit.POUND -> Weight((w * 453.592).toInt())
-                MeasureUnit.OUNCE -> Weight((w * 28.3495).toInt())
-                else -> {throw RuntimeException("Invalid weight unit $unit")}
-            }
-        }
-    }
-}

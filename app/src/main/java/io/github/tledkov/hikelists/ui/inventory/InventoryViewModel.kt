@@ -68,14 +68,7 @@ class InventoryViewModel(
     }
 
     private fun updateTabs() {
-        val query = searchQuery
-        val mode = sortMode
-
-        val visible = allItems
-            .asSequence()
-            .filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }
-            .sortedWith(sortComparator(mode))
-            .toMutableList()
+        val visible = CatalogFilter.apply(allItems, searchQuery, sortMode)
 
         tabs.clear()
         tabsByCategoryId.clear()
@@ -92,13 +85,6 @@ class InventoryViewModel(
             tabs.add(tab)
             tabsByCategoryId[category.id] = tab
         }
-    }
-
-    private fun sortComparator(mode: SortMode): Comparator<InventoryItem> = when (mode) {
-        SortMode.NAME_ASC -> compareBy { it.name.lowercase() }
-        SortMode.NAME_DESC -> compareByDescending { it.name.lowercase() }
-        SortMode.WEIGHT_ASC -> compareBy { it.weight.weightGr }
-        SortMode.WEIGHT_DESC -> compareByDescending { it.weight.weightGr }
     }
 
     fun updateAllItems(items: List<InventoryItem>) {

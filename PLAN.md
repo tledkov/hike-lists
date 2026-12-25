@@ -45,13 +45,19 @@
 
 Unit (чистый JVM, без Android):
 
-- [ ] C2.1 `WeightTest` — конвертации и округление (g/oz/lb/kg; 1800 g → 63.5 oz),
-      `InventoryList.weight()` с count > 1.
-- [ ] C2.2 Вынести фильтрацию/сортировку каталога из `InventoryViewModel.updateTabs()`
-      в чистый объект `CatalogFilter` + тесты: пустой запрос, ignoreCase,
-      4 режима сортировки (это же — маленький чистый рефакторинг ViewModel).
-- [ ] C2.3 CSV-квотинг round-trip: вынести `csvLine`/`readRows` из BackupRepository
-      в `data/csv/CsvUtil` + тест (запятые, кавычки, переносы строк в полях).
+- [x] C2.1 `WeightTest` — конвертации и округление (1801 g → 64 oz: старое
+      усечение давало бы 63 — регрессия покрыта), нормализация `from(-1500)`;
+      `InventoryListTest` — weight() с count > 1, пустой список.
+      **Бонус-находка**: JVM-тесты упали на заглушке `android.icu.MeasureUnit`
+      (framework-класс недоступен в юнит-тестах) → домен очищен: `Weight`
+      переведён на доменный `WeightUnit` (конвенция «чистый домен» соблюдена).
+- [x] C2.2 Фильтр/сортировка каталога вынесены в `ui/inventory/CatalogFilter`
+      (чистый объект без Android); `InventoryViewModel.updateTabs()` теперь
+      вызывает его. 8 тестов: пустой/blank запрос, ignoreCase, 4 режима
+      сортировки, комбо фильтр+сортировка.
+- [x] C2.3 CSV-квотинг вынесен в `data/csv/CsvUtil` (`line`/`rows`);
+      BackupRepository переписан. 5 тестов round-trip: запятые, экранирование
+      кавычек, многострочные поля, заголовок.
 
 Robolectric (unit с Android-контекстом, добавить `testImplementation robolectric`):
 

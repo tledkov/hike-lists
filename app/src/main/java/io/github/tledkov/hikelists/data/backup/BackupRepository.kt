@@ -2,15 +2,14 @@ package io.github.tledkov.hikelists.data.backup
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import io.github.tledkov.hikelists.data.HikeListsDatabase
-import io.github.tledkov.hikelists.data.csv.CSVReader
+import io.github.tledkov.hikelists.data.csv.CsvUtil
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
-import androidx.room.withTransaction
 import java.io.IOException
-import java.io.StringReader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -138,7 +137,7 @@ class BackupRepository(
             String(stream.readBytes(), Charsets.UTF_8)
         } ?: throw IOException("Cannot open input stream")
 
-        val rows = readRows(content)
+        val rows = CsvUtil.rows(content)
         if (rows.isEmpty()) throw BackupFormatException("File is empty")
         if (rows.first() != EQUIPMENT_HEADER) {
             throw BackupFormatException(
@@ -163,7 +162,7 @@ class BackupRepository(
         return items.size
     }
 
-    // --- Экспорт: минимальный CSV-райтер с кавычками (совместим с CSVReader)
+    // --- Экспорт
 
     private fun writeCsv(
         zip: java.util.zip.ZipOutputStream,
@@ -172,36 +171,12 @@ class BackupRepository(
         rows: List<List<String>>
     ) {
         zip.putNextEntry(java.util.zip.ZipEntry(name))
-        zip.write(csvLine(header).toByteArray(Charsets.UTF_8))
-        rows.forEach { zip.write(csvLine(it).toByteArray(Charsets.UTF_8)) }
+        zip.write(CsvUtil.line(header).toByteArray(Charsets.UTF_8))
+        rows.forEach { zip.write(CsvUtil.line(it).toByteArray(Charsets.UTF_8)) }
         zip.closeEntry()
     }
 
-    private fun csvLine(fields: List<String>): String =
-        fields.joinToString(",") { csvField(it) } + "\n"
-
-    private fun csvField(value: String): String =
-        if (value.contains(',') || value.contains('"') || value.contains('\n')) {
-            "\"" + value.replace("\"", "\"\"") + "\""
-        } else {
-            value
-        }
-
     // --- Импорт
-
-    private fun readRows(content: String): List<List<String>> {
-        val rows = mutableListOf<List<String>>()
-        val reader = CSVReader(StringReader(content))
-        try {
-            while (true) {
-                val row = reader.readNext() ?: break
-                rows.add(row.toList())
-            }
-        } finally {
-            reader.close()
-        }
-        return rows
-    }
 
     private fun parseCategories(content: String?): List<CategoryEntity> {
         val rows = expectRows(content, FILE_CATEGORY, listOf("id", "name", "description", "color"))
@@ -263,7 +238,7 @@ class BackupRepository(
 
     private fun expectRows(content: String?, fileName: String, expectedHeader: List<String>): List<List<String>> {
         if (content == null) throw BackupFormatException("$fileName missing in backup")
-        val rows = readRows(content)
+        val rows = CsvUtil.rows(content)
         if (rows.isEmpty()) throw BackupFormatException("$fileName is empty")
         if (rows.first() != expectedHeader) {
             throw BackupFormatException("$fileName: unexpected header ${rows.first()}")
