@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Строка категории в списке: цвет, название и метки флагов («большая тройка»,
+     «расходуемое» — только нестандартные), удаление. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -16,19 +18,38 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:backgroundTint="#4DB6AC" />
 
-    <TextView
-        android:id="@+id/category_name"
+    <LinearLayout
+        android:id="@+id/category_texts"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        android:textSize="16sp"
-        android:textStyle="bold"
+        android:layout_marginBottom="8dp"
+        android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/category_delete_btn"
         app:layout_constraintStart_toEndOf="@id/category_color"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="Backpack" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/category_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            tools:text="Backpack" />
+
+        <TextView
+            android:id="@+id/category_flags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Big three · Variable"
+            tools:visibility="visible" />
+    </LinearLayout>
 
     <ImageButton
         android:id="@+id/category_delete_btn"

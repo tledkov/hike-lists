@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Отметить все / снять все отметки -->
+    <item
+        android:id="@+id/action_toggle_checked"
+        android:icon="@drawable/baseline_check_box_24"
+        android:title="@string/toggle_checked"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+</menu>

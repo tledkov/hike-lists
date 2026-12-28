@@ -74,6 +74,11 @@ class CategoryItemsFragment : Fragment(), ItemAdapter.OnItemClickListener {
             pickerVm.selectedIdsLd.observe(viewLifecycleOwner) { selectedIds ->
                 itemAdapter.setSelectedIds(selectedIds)
             }
+        } else {
+            // Мультиселект инвентаря: подсветка выбранных — общая для всех вкладок.
+            inventoryVm.selectedIdsLd.observe(viewLifecycleOwner) { selectedIds ->
+                itemAdapter.setSelectedIds(selectedIds)
+            }
         }
 
         return root
@@ -94,7 +99,7 @@ class CategoryItemsFragment : Fragment(), ItemAdapter.OnItemClickListener {
     }
 
     private fun initRecyclerView() {
-        itemAdapter = ItemAdapter(mode, this)
+        itemAdapter = ItemAdapter(this)
 
         with(binding.inventoryItemList) {
             this.layoutManager = LinearLayoutManager(context)
@@ -107,11 +112,22 @@ class CategoryItemsFragment : Fragment(), ItemAdapter.OnItemClickListener {
         when (mode) {
             MODE_SELECT -> pickerVm.toggle(item.id)
             else -> {
-                inventoryVm.editingItem = item
-                view.findNavController()
-                    .navigate(R.id.action_navigation_inventory_to_editItemFragment)
+                if (inventoryVm.selectedIdsLd.value.isNullOrEmpty()) {
+                    inventoryVm.editingItem = item
+                    view.findNavController()
+                        .navigate(R.id.action_navigation_inventory_to_editItemFragment)
+                } else {
+                    // Мультиселект: тап не открывает редактор, а переключает выбор.
+                    inventoryVm.toggleSelection(item.id)
+                }
             }
         }
+    }
+
+    override fun onItemLongClicked(view: View, item: InventoryItem): Boolean {
+        if (mode == MODE_SELECT) return false
+        inventoryVm.startSelection(item.id)
+        return true
     }
 
     companion object {

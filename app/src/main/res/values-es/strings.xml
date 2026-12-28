@@ -15,6 +15,7 @@
     <string name="weight_unit_gram">g</string>
     <string name="weight_unit_ounce">oz</string>
     <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">kg</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Mochila</string>
@@ -89,6 +90,12 @@
     <string name="sort_weight_desc">Por peso (pesados primero)</string>
     <string name="inventory_empty">No se encontraron artículos</string>
 
+    <!-- Selección múltiple en el inventario (operaciones en masa) -->
+    <string name="selection_count">Seleccionados: %1$d</string>
+    <string name="change_category">Cambiar categoría</string>
+    <string name="delete_items_confirm">¿Eliminar los artículos seleccionados?</string>
+
+
     <!-- Categories editor -->
     <string name="categories_title">Categorías</string>
     <string name="category_new">Nueva categoría</string>
@@ -110,11 +117,47 @@
 
     <string name="settings_about">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
-    <string name="about_github">Código fuente en GitHub</string>
+    <string name="about_github">Proyecto en GitHub</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">Total: %1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">Marcados %1$d de %2$d</string>
+
+    <!-- Color picker: custom color button -->
+    <string name="color_custom">Color personalizado</string>
+    <string name="color_hue">Tono</string>
+    <string name="color_saturation">Saturación</string>
+    <string name="color_value">Brillo</string>
+
+    <!-- Checklist screen -->
+    <string name="checklist">Lista de verificación</string>
+    <string name="checklist_empty">Esta lista aún no tiene artículos</string>
+
+    <!-- Category flags and list statistics -->
+    <string name="category_big_three">Los tres grandes</string>
+    <string name="category_big_three_hint">Tienda (refugio), saco de dormir, mochila</string>
+    <string name="category_variable">Peso variable</string>
+    <string name="category_variable_hint">La comida, el combustible y otros consumibles se cuentan aparte</string>
+    <string name="category_food_fuel">Comida y combustible</string>
+    <string name="stats_title">Estadísticas de la lista</string>
+    <string name="stats_base">Equipo base</string>
+    <string name="stats_variable">Variable (comida, combustible…)</string>
+    <string name="stats_variable_short">Variable</string>
+    <string name="stats_no_category">Sin categoría</string>
+    <string name="stats_open_a11y">Estadísticas detalladas</string>
+    <string name="stats_share_via">Compartir estadísticas mediante</string>
+    <string name="menu_edit">Editar</string>
+    <string name="move_item">Mover</string>
+    <string name="move_item_to">Mover a…</string>
+    <string name="stats_sublists">Sublistas</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Edición</string>
+    <string name="list_description_label">Descripción</string>
+    <string name="target_weight_title">Peso objetivo</string>
+    <string name="target_weight_hint">Vacío — sin límite</string>
+    <string name="list_stats_total_with_target">Total: %1$s / %2$s</string>
+    <string name="stats_target">Peso objetivo: %1$s</string>
+    <string name="stats_target_exceeded">Peso objetivo: %1$s — exceso de %2$s</string>
 
 </resources>

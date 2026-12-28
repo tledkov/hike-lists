@@ -1,0 +1,244 @@
+package io.github.tledkov.hikelists.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import io.github.tledkov.hikelists.data.entity.CategoryEntity
+import io.github.tledkov.hikelists.data.entity.ItemEntity
+import io.github.tledkov.hikelists.data.entity.ItemsListEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Миграция 2 → 3 на настоящем файле БД: открываем «базу версии 2» (созданную
+ * руками — JSON схемы 2 никогда не экспортировался) Room-ом с MIGRATION_2_3.
+ * Само открытие уже проверка: Room валидирует схему после миграции и бросает
+ * IllegalStateException при любом несовпадении колонок/типов/NOT NULL/DEFAULT.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class MigrationTest {
+
+    private lateinit var context: Context
+    private val dbName = "migration-test.db"
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        context.deleteDatabase(dbName)
+    }
+
+    @After
+    fun tearDown() {
+        context.deleteDatabase(dbName)
+    }
+
+    @Test
+    fun `migration 2 to 3 keeps data and adds columns with defaults`() = runBlocking {
+        createV2Database()
+
+        val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val category = db.categoryDao().getById(1)!!
+            assertEquals("Cat", category.name)
+            assertEquals(0xFF112233.toInt(), category.color)
+            assertFalse(category.isBigThree)
+            assertFalse(category.isVariable)
+
+            val list = db.itemListsDao().getAllSnapshot().single()
+            assertEquals("List", list.name)
+            assertEquals(0L, list.savedAt)
+
+            val item = db.itemDao().getAllSnapshot().single()
+            assertEquals("Item", item.name)
+            val relation = db.relationItemToItemListsDao().getAllSnapshot().single()
+            assertTrue(relation.checked)
+            assertEquals(2, relation.count)
+
+            assertEquals(5, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `second open of a migrated database does not run the migration again`() = runBlocking {
+        createV2Database()
+        Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries()
+            .build()
+            .close()
+
+        val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(1, db.categoryDao().count())
+            assertEquals(5, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `migration 3 to 4 keeps data and target weight is null`() = runBlocking {
+        createV3Database()
+
+        val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val list = db.itemListsDao().getAllSnapshot().single()
+            assertEquals("List", list.name)
+            assertEquals(1_700_000_000_000L, list.savedAt)
+            assertNull(list.targetGr)
+            assertEquals(5, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `migration 4 to 5 keeps data and all lists stay roots`() = runBlocking {
+        createV4Database()
+
+        val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val list = db.itemListsDao().getAllSnapshot().single()
+            assertEquals("List", list.name)
+            assertEquals(20_000, list.targetGr) // лимит из версии 4 — на месте
+            assertEquals("", list.path)          // иерархии не было — все корни
+        } finally {
+            db.close()
+        }
+    }
+
+    /** База версии 4 — с целевым весом, но без иерархии (результат MIGRATION_3_4). */
+    private fun createV4Database() {
+        context.getDatabasePath(dbName).parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(dbName), null).use { sq ->
+            sq.execSQL(
+                "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "isBigThree INTEGER NOT NULL DEFAULT 0, isVariable INTEGER NOT NULL DEFAULT 0)"
+            )
+            sq.execSQL(
+                "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                    "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, img TEXT NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "savedAt INTEGER NOT NULL DEFAULT 0, targetGr INTEGER)"
+            )
+            sq.execSQL(
+                "CREATE TABLE relation_item_to_items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "itemId INTEGER NOT NULL, listId INTEGER NOT NULL, count INTEGER NOT NULL, checked INTEGER NOT NULL)"
+            )
+            sq.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            sq.execSQL("INSERT INTO room_master_table (id, identity_hash) VALUES (42, 'v4-test-hash')")
+            sq.execSQL(
+                "INSERT INTO items_list (id, name, description, color, savedAt, targetGr) " +
+                    "VALUES (1, 'List', 'desc', ${0xFF445566.toInt()}, 1700000000000, 20000)"
+            )
+            sq.version = 4
+        }
+    }
+
+    /**
+     * База версии 3 — как её оставила схема с флагами категорий и временем
+     * сохранения (результат MIGRATION_2_3). room_master_table с чужим хешем:
+     * без этой таблицы Room счёл бы файл «предзаполненным» и миграцию не запустил.
+     */
+    private fun createV3Database() {
+        context.getDatabasePath(dbName).parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(dbName), null).use { sq ->
+            sq.execSQL(
+                "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "isBigThree INTEGER NOT NULL DEFAULT 0, isVariable INTEGER NOT NULL DEFAULT 0)"
+            )
+            sq.execSQL(
+                "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                    "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, img TEXT NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "savedAt INTEGER NOT NULL DEFAULT 0)"
+            )
+            sq.execSQL(
+                "CREATE TABLE relation_item_to_items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "itemId INTEGER NOT NULL, listId INTEGER NOT NULL, count INTEGER NOT NULL, checked INTEGER NOT NULL)"
+            )
+            sq.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            sq.execSQL("INSERT INTO room_master_table (id, identity_hash) VALUES (42, 'v3-test-hash')")
+            sq.execSQL(
+                "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
+                    "VALUES (1, 'Cat', '', ${0xFF112233.toInt()}, 1, 0)"
+            )
+            sq.execSQL("INSERT INTO item (id, categoryId, weightGr, name, description, img) VALUES (1, 1, 500, 'Item', '', '')")
+            sq.execSQL(
+                "INSERT INTO items_list (id, name, description, color, savedAt) " +
+                    "VALUES (1, 'List', 'desc', ${0xFF445566.toInt()}, 1700000000000)"
+            )
+            sq.execSQL("INSERT INTO relation_item_to_items_list (id, itemId, listId, count, checked) VALUES (1, 1, 1, 2, 1)")
+            sq.version = 3
+        }
+    }
+
+    /**
+     * База версии 2 — как её создала Room по схеме до флагов и времени
+     * (SQL совпадает с тем, что Room генерирует для entity тех лет).
+     * room_master_table с чужим хешем: Room видит несовпадение и после
+     * миграции валидирует схему — иначе (без таблицы) он счёл бы базу
+     * «предзаполненной» и миграцию бы не запускал.
+     */
+    private fun createV2Database() {
+        context.getDatabasePath(dbName).parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(dbName), null).use { sq ->
+            sq.execSQL(
+                "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                    "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, img TEXT NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE relation_item_to_items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "itemId INTEGER NOT NULL, listId INTEGER NOT NULL, count INTEGER NOT NULL, checked INTEGER NOT NULL)"
+            )
+            sq.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            sq.execSQL("INSERT INTO room_master_table (id, identity_hash) VALUES (42, 'v2-test-hash')")
+            sq.execSQL("INSERT INTO category (id, name, description, color) VALUES (1, 'Cat', '', ${0xFF112233.toInt()})")
+            sq.execSQL("INSERT INTO item (id, categoryId, weightGr, name, description, img) VALUES (1, 1, 500, 'Item', '', '')")
+            sq.execSQL("INSERT INTO items_list (id, name, description, color) VALUES (1, 'List', 'desc', ${0xFF445566.toInt()})")
+            sq.execSQL("INSERT INTO relation_item_to_items_list (id, itemId, listId, count, checked) VALUES (1, 1, 1, 2, 1)")
+            sq.version = 2
+        }
+    }
+}

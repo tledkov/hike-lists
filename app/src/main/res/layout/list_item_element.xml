@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Строка предмета в редакторе списка. Слева — полоска цвета категории;
+     отметки «собрано» живут на отдельном экране чеклиста. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/item_element_check_btn"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        app:backgroundTint="@android:color/background_light"
-        app:fabCustomSize="36dp"
+    <View
+        android:id="@+id/item_element_stripe"
+        android:layout_width="8dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -18,12 +20,14 @@
         android:id="@+id/item_element_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="4dp"
         android:layout_marginEnd="8dp"
+        android:textColor="?android:attr/textColorPrimary"
         android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@+id/item_element_category"
-        app:layout_constraintEnd_toStartOf="@+id/item_element_weight"
-        app:layout_constraintStart_toEndOf="@id/item_element_check_btn"
+        app:layout_constraintEnd_toStartOf="@id/item_element_weight"
+        app:layout_constraintStart_toEndOf="@id/item_element_stripe"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="Палатка" />
 
@@ -31,20 +35,23 @@
         android:id="@+id/item_element_category"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
         android:layout_marginEnd="8dp"
-        android:layout_marginBottom="2dp"
+        android:layout_marginBottom="4dp"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toTopOf="@id/item_element_separator"
         app:layout_constraintEnd_toStartOf="@+id/item_element_weight"
-        app:layout_constraintStart_toStartOf="@+id/item_element_name"
-        app:layout_constraintTop_toBottomOf="@+id/item_element_name"
-        tools:text="Backpack" />
+        app:layout_constraintStart_toStartOf="@id/item_element_name"
+        app:layout_constraintTop_toBottomOf="@id/item_element_name"
+        tools:text="Down fill, mummy shape" />
 
     <TextView
         android:id="@+id/item_element_weight"
         android:layout_width="64dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:layout_marginEnd="8dp"
+        android:textColor="?android:attr/textColorSecondary"
         android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@+id/item_element_right_zone"
         app:layout_constraintTop_toTopOf="@id/item_element_name"
@@ -58,7 +65,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Обычный вид: количество + удаление -->
+        <!-- Обычный вид: количество (удаление — через массовый выбор, CAB) -->
         <LinearLayout
             android:id="@+id/item_element_normal_cluster"
             android:layout_width="wrap_content"
@@ -72,17 +79,9 @@
                 android:layout_height="wrap_content"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="8dp"
+                android:textColor="?android:attr/textColorSecondary"
                 android:textSize="16sp"
                 tools:text="×1" />
-
-            <ImageButton
-                android:id="@+id/item_element_remove_btn"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/remove_item"
-                android:src="@drawable/baseline_delete_24"
-                app:tint="?android:attr/textColorSecondary" />
         </LinearLayout>
 
         <!-- Редактирование количества: [-] [ввод] [+] -->
@@ -139,6 +138,6 @@
         android:background="@color/separatorGray"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/item_element_check_btn" />
+        app:layout_constraintStart_toEndOf="@+id/item_element_stripe" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

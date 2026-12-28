@@ -1,7 +1,9 @@
 package io.github.tledkov.hikelists.ui.lists
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,22 +11,34 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.TextViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.color.MaterialColors
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListMainEditBinding
-import io.github.tledkov.hikelists.domain.InventoryList
-import io.github.tledkov.hikelists.ui.common.SwatchRow
+import io.github.tledkov.hikelists.domain.ListNode
+import io.github.tledkov.hikelists.ui.common.MenuIcons
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
+import io.github.tledkov.hikelists.ui.inventory.InventoryViewModel
+import io.github.tledkov.hikelists.ui.inventory.InventoryViewModelFactory
 
+/**
+ * Редактор списка: имя, цвет, состав и количество. Отметки «собрано» живут
+ * на отдельном экране чеклиста (пункт меню, Q1 → вариант a: открытие чеклиста
+ * сохраняет список). Ниже своих предметов — секции подсписков (фаза 9).
+ *
+ * Долгий тап на предмете (своём или из подсписка) включает массовый выбор:
+ * тулбар становится CAB-шапкой («Выбрано: N») с действиями — править
+ * (при одном выбранном), переложить в подсписок, убрать из списка.
+ */
 class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
 
     private val args: EditListFragmentArgs by navArgs()
@@ -33,6 +47,16 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         ListsViewModelFactory(
             requireActivity().application,
             (requireActivity().application as App).inventoryListRepository,
+            (requireActivity().application as App).inventoryItemRepository,
+        )
+    }
+
+    /** Предмет из CAB правится в инвентаре через editingItem. */
+    private val inventoryVm: InventoryViewModel by activityViewModels {
+        InventoryViewModelFactory(
+            requireActivity().application,
+            (requireActivity().application as App).categoryRepository,
+            (requireActivity().application as App).inventoryItemRepository,
         )
     }
 
@@ -41,8 +65,12 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
 
     private lateinit var itemsAdapter: ListItemsAdapter
 
-    /** Свотчи цвета: view -> цвет ARGB */
-    private val colorSwatches = mutableListOf<Pair<View, Int>>()
+    /**
+     * Выбранные строки массового выбора (stableKey строк адаптера). Пустое
+     * множество — режим выключен. Состояние UI-режима, а не черновика:
+     * поворот экрана выбор сбрасывает, правки не теряются (они в ViewModel).
+     */
+    private var selectedKeys: Set<String> = emptySet()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -56,14 +84,11 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupToolbar()
+        setupNormalToolbar()
         setupNameField()
         setupRecyclerView()
-        setupColorRow()
         setupStatsRow()
         setupCountEditingDismiss()
-
-        binding.listMainEditToolbar.menu.findItem(R.id.action_delete).isVisible = args.listId != -1
 
         // Черновик живёт в ViewModel: пересоздание фрагмента (поворот, процесс)
         // не теряет введённые данные.
@@ -74,93 +99,91 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
             if (binding.listMainEditNameInput.text.toString() != draft.name) {
                 binding.listMainEditNameInput.setText(draft.name)
             }
-            itemsAdapter.setItems(draft.items)
-            updateColorSelection(draft.color)
-            updateStats(draft)
-            binding.listMainEditToolbar.menu.findItem(R.id.action_save)
-                .isEnabled = draft.name.isNotBlank()
+            refreshActionsEnabled(draft.name)
+            // Удалять можно только сохранённый список — в том числе тот, что был
+            // создан в этом визите (аргумент навигации всё ещё «новый список»).
+            // Safe-call: в режиме выбора в меню нет этих пунктов.
+            binding.listMainEditToolbar.menu.findItem(R.id.action_delete)?.isVisible = draft.id != 0
+            updateRows()
         }
 
-        // Новый список: сразу открываем клавиатуру на имени в тулбаре.
-        if (args.listId == -1) {
+        // Переносы предметов между списком и подсписками меняют оба черновика.
+        listsVm.sublistsLd.observe(viewLifecycleOwner) { updateRows() }
+
+        // Новый список: сразу открываем клавиатуру на имени в тулбаре. После того
+        // как список сохранён (Save или открытие чеклиста), возврат в редактор
+        // клавиатуру уже не поднимает.
+        if (args.listId == -1 && (listsVm.draftLd.value?.id ?: 0) == 0) {
             focusNameInput()
         }
     }
 
-    private fun setupColorRow() {
-        colorSwatches.clear()
-        colorSwatches.addAll(
-            SwatchRow.populate(
-                binding.listMainEditColorRow,
-                listsVm.draftLd.value?.color,
-            ) { color -> listsVm.setDraftColor(color) }
-        )
+    override fun onStart() {
+        super.onStart()
+        // Возврат из правки предмета в инвентаре: обновляем снимки предметов
+        // (имя, вес, категорию); количество и отметки не трогаются.
+        listsVm.refreshItemSnapshots()
     }
 
-    private fun updateColorSelection(color: Int) {
-        SwatchRow.highlight(colorSwatches, color)
-    }
-
-    /** Панель цвета показывается/скрывается кнопкой «палитра» в меню. */
-    private fun toggleColorRow() {
-        binding.listMainEditColorRow.visibility =
-            if (binding.listMainEditColorRow.isVisible) View.GONE else View.VISIBLE
-    }
-
-    private fun hideColorRow() {
-        binding.listMainEditColorRow.visibility = View.GONE
+    /** Строки редактора: свои предметы из черновика + секции подсписков. */
+    private fun updateRows() {
+        val draft = listsVm.draftLd.value ?: return
+        itemsAdapter.setRows(draft, listsVm.sublistsLd.value.orEmpty())
     }
 
     /**
-     * Строка краткой статистики над списком: общий вес и «отмечено/всего».
-     * Счётчик появляется с первой отметкой. Пока отмечены не все — яркая плашка,
-     * по тапу прокручивает список к первой неотмеченной позиции; когда отмечены
-     * все — спокойный зелёный текст без действия.
+     * Строка статистики над списком: вес всего багажа (свои предметы + поддерево,
+     * Q4 → a), обновляется по ходу редактирования. Если задан целевой вес (лимит
+     * багажа) — «Итого: 10 kg / 20 kg»; при превышении лимита — красным (шрифт
+     * и так жирный).
      */
-    private fun updateStats(draft: InventoryList) {
-        val context = requireContext()
-        val total = draft.items.size
-        val checked = draft.checkedCount()
-        val inProgress = checked in 1 until total
-
-        binding.listMainEditStatsRow.isVisible = total > 0
-        binding.listMainEditStatsTotalWeight.text = context.getString(
-            R.string.list_stats_total_weight,
-            WeightFormatter.formatListWeight(context, draft.weight())
-        )
-
-        binding.listMainEditStatsChecked.apply {
-            isVisible = checked > 0
-            text = context.getString(R.string.list_stats_checked_progress, checked, total)
-            contentDescription = context.getString(
-                R.string.list_stats_checked_progress_a11y, checked, total
-            )
-
-            val tint = ContextCompat.getColorStateList(
-                context,
-                if (inProgress) android.R.color.white else R.color.stats_done_text
-            )
-            // 0 = убрать фон: когда всё отмечено, остаётся только цветной текст.
-            setBackgroundResource(if (inProgress) R.drawable.bg_stats_pill else 0)
-            setTextColor(tint)
-            TextViewCompat.setCompoundDrawableTintList(this, tint)
-            isClickable = inProgress
+    private fun updateStats(tree: List<ListNode>?) {
+        val root = tree?.firstOrNull() ?: run {
+            binding.listMainEditStatsRow.isVisible = false
+            return
         }
+        val target = root.list.targetGr
+        binding.listMainEditStatsRow.isVisible = root.subtreeItemCount > 0 || target != null
+
+        val context = requireContext()
+        binding.listMainEditStatsTotalWeight.text = if (target != null) {
+            getString(
+                R.string.list_stats_total_with_target,
+                WeightFormatter.formatListWeight(context, root.subtreeWeightGr),
+                WeightFormatter.formatListWeight(context, target),
+            )
+        } else {
+            getString(
+                R.string.list_stats_total_weight,
+                WeightFormatter.formatListWeight(context, root.subtreeWeightGr),
+            )
+        }
+
+        val over = target != null && root.subtreeWeightGr > target
+        binding.listMainEditStatsTotalWeight.setTextColor(
+            if (over) {
+                ContextCompat.getColor(context, R.color.stats_over_target)
+            } else {
+                // Обычный цвет — из темы (после красного возвращаем его же).
+                MaterialColors.getColor(
+                    binding.listMainEditStatsTotalWeight, android.R.attr.textColorPrimary
+                )
+            }
+        )
     }
 
-    /** Тап по счётчику «отмечено/всего»: прокрутить список к первой неотмеченной позиции. */
+    /** Наблюдение дерева редактора + тап по строке статистики (без Save). */
     private fun setupStatsRow() {
-        binding.listMainEditStatsChecked.setOnClickListener {
+        listsVm.editorTreeLd.observe(viewLifecycleOwner) { tree ->
+            updateStats(tree)
+        }
+
+        binding.listMainEditStatsRow.setOnClickListener {
             // Незакрытый редактор количества применяем — черновик станет актуальным.
             itemsAdapter.collapseCountEditing()
-            val position = listsVm.draftLd.value?.firstUncheckedIndex()
-                ?: return@setOnClickListener
-            if (position == -1) return@setOnClickListener
-
-            val layoutManager = binding.listMainEditItemsRecyclerView.layoutManager as? LinearLayoutManager
-                ?: return@setOnClickListener
-            // Первая неотмеченная позиция оказывается вверху списка: всё выше уже собрано.
-            layoutManager.scrollToPositionWithOffset(position, 0)
+            requireView().findNavController().navigate(
+                EditListFragmentDirections.actionEditListFragmentToListStatsFragment(args.listId)
+            )
         }
     }
 
@@ -174,46 +197,78 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
     }
 
     /**
-     * Делится списком текстом в Markdown (чек-лист `- [x]`, итог жирным) —
+     * Делится багажом текстом в Markdown (чек-лист `- [x]`, итог жирным) —
      * читается как plain text и красиво рендерится в Telegram/мессенджерах.
+     * Отметки — по всему дереву редактора (Q4 → a): свои предметы, ниже —
+     * секции подсписков с их весом.
      */
     private fun shareDraft() {
-        val draft = listsVm.draftLd.value ?: return
+        val tree = listsVm.editorTreeLd.value ?: return
+        val root = tree.firstOrNull() ?: return
         val context = requireContext()
 
         val text = buildString {
-            append("# ").append(draft.name.ifBlank { context.getString(R.string.edit_list_title) })
+            append("# ").append(
+                root.list.name.ifBlank { context.getString(R.string.edit_list_title) }
+            )
             append("\n\n")
             append("**")
-            append(context.getString(R.string.share_total, WeightFormatter.formatListWeight(context, draft.weight())))
+            append(
+                context.getString(
+                    R.string.share_total,
+                    WeightFormatter.formatListWeight(context, root.subtreeWeightGr)
+                )
+            )
             append(" — ")
             append(
                 context.resources.getQuantityString(
-                    R.plurals.items_count_plural, draft.items.size, draft.items.size
+                    R.plurals.items_count_plural, root.subtreeItemCount, root.subtreeItemCount
                 )
             )
             append("**")
             append("\n\n")
-            draft.items.forEach { item ->
-                append("- ").append(if (item.checked) "[x]" else "[ ]").append(" ")
-                append(item.item.name)
-                if (item.count > 1) append(" ×").append(item.count)
-                append(" — ")
-                append(WeightFormatter.formatItemWeight(context, item.item.weight.weightGr))
-                append("\n")
+            tree.forEach { node ->
+                if (node.depth > 0) {
+                    append("## ").append(node.list.name)
+                    append(" — ")
+                    append(WeightFormatter.formatListWeight(context, node.subtreeWeightGr))
+                    append("\n\n")
+                }
+                node.list.items.forEach { item ->
+                    append("- ").append(if (item.checked) "[x]" else "[ ]").append(" ")
+                    append(item.item.name)
+                    if (item.count > 1) append(" ×").append(item.count)
+                    append(" — ")
+                    append(WeightFormatter.formatItemWeight(context, item.item.weight.weightGr))
+                    append("\n")
+                }
             }
         }
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, draft.name)
+            putExtra(Intent.EXTRA_SUBJECT, root.list.name)
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, getString(R.string.share_via)))
     }
 
-    private fun setupToolbar() {
-        binding.listMainEditToolbar.setNavigationOnClickListener { view ->
+    // --- Тулбар: обычный режим и CAB массового выбора.
+
+    /** Иконка тулбара белым: программные navigationIcon не тинтуются темой (грабля 34). */
+    private fun whiteIcon(res: Int) =
+        AppCompatResources.getDrawable(requireContext(), res)?.apply { setTint(Color.WHITE) }
+
+    /** Переключает тулбар по состоянию выбора (LiveData-подобно: по факту смены). */
+    private fun updateToolbar() {
+        if (selectedKeys.isEmpty()) setupNormalToolbar() else setupSelectionToolbar()
+    }
+
+    private fun setupNormalToolbar() {
+        val toolbar = binding.listMainEditToolbar
+        toolbar.title = null
+        toolbar.navigationIcon = whiteIcon(R.drawable.baseline_arrow_back_24)
+        toolbar.setNavigationOnClickListener { view ->
             // Уходя с экрана, применяем возможно незакрытый редактор количества
             // (изменение остаётся в черновике и попадёт в Save).
             itemsAdapter.collapseCountEditing()
@@ -221,7 +276,25 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
             view.findNavController().popBackStack()
         }
 
-        binding.listMainEditToolbar.setOnMenuItemClickListener { menuItem ->
+        toolbar.menu.clear()
+        toolbar.inflateMenu(R.menu.menu_edit_list)
+
+        // Кнопка overflow — явно белая, как иконки меню (app:iconTint): штатная
+        // в светлой теме тёмная на фиолетовом тулбаре.
+        toolbar.overflowIcon =
+            AppCompatResources.getDrawable(requireContext(), R.drawable.baseline_more_vert_24)
+
+        // Пункты overflow — с иконками (правило интерфейса): MenuBuilder прячет
+        // их по умолчанию, поэтому включаем через MenuIcons.
+        MenuIcons.show(toolbar.menu)
+
+        // Восстанавливаем состояние пунктов (наблюдатель draftLd не прилетит,
+        // если черновик не менялся).
+        refreshActionsEnabled(binding.listMainEditNameInput.text?.toString().orEmpty())
+        binding.listMainEditToolbar.menu.findItem(R.id.action_delete)?.isVisible =
+            (listsVm.draftLd.value?.id ?: 0) != 0
+
+        toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_save -> {
                     // Сохраняем и остаёмся на экране (без навигации назад).
@@ -236,13 +309,16 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
                         .navigate(R.id.action_editListFragment_to_itemPickerFragment)
                     true
                 }
-                R.id.action_reset_checked -> {
+                R.id.action_checklist -> {
                     itemsAdapter.collapseCountEditing()
-                    listsVm.toggleAllDraftItemsChecked()
+                    openChecklist()
                     true
                 }
-                R.id.action_change_color -> {
-                    toggleColorRow()
+                R.id.action_edit_meta -> {
+                    itemsAdapter.collapseCountEditing()
+                    requireView().findNavController().navigate(
+                        EditListFragmentDirections.actionEditListFragmentToEditListMetaFragment(args.listId)
+                    )
                     true
                 }
                 R.id.action_share -> {
@@ -261,11 +337,158 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         }
     }
 
+    /**
+     * CAB массового выбора: счётчик, ✕ (закрыть выбор), действия — править
+     * (только при одном выбранном), переложить (только когда есть подсписки),
+     * убрать из списка. «Править» и «переложить» прячутся условиями —
+     * шапка всё равно перестраивается на каждое изменение счётчика.
+     */
+    private fun setupSelectionToolbar() {
+        val toolbar = binding.listMainEditToolbar
+        toolbar.title = getString(R.string.selection_count, selectedKeys.size)
+        toolbar.navigationIcon = whiteIcon(R.drawable.baseline_close_24)
+        toolbar.setNavigationOnClickListener { clearSelection() }
+
+        toolbar.menu.clear()
+        toolbar.inflateMenu(R.menu.menu_edit_list_selection)
+        toolbar.menu.findItem(R.id.action_edit_selected)?.isVisible = selectedKeys.size == 1
+        toolbar.menu.findItem(R.id.action_move_selected)?.isVisible =
+            listsVm.sublistsLd.value.orEmpty().isNotEmpty()
+
+        toolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_edit_selected -> {
+                    editSelectedItem()
+                    true
+                }
+                R.id.action_move_selected -> {
+                    showMoveDialog()
+                    true
+                }
+                R.id.action_remove_selected -> {
+                    removeSelected()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    // --- Массовый выбор предметов.
+
+    private fun startSelection(key: String) {
+        itemsAdapter.collapseCountEditing()
+        applySelection(setOf(key))
+    }
+
+    private fun toggleSelection(key: String) {
+        applySelection(if (key in selectedKeys) selectedKeys - key else selectedKeys + key)
+    }
+
+    private fun clearSelection() {
+        applySelection(emptySet())
+    }
+
+    private fun applySelection(keys: Set<String>) {
+        selectedKeys = keys
+        itemsAdapter.setSelectedKeys(keys)
+        updateToolbar()
+    }
+
+    /** CAB → «Править»: ровно один предмет, открывается в инвентаре. */
+    private fun editSelectedItem() {
+        val row = itemsAdapter.selectedRows(selectedKeys).firstOrNull() ?: return
+        val usedItem = when (row) {
+            is ListItemsAdapter.EditorRow.OwnItem -> row.usedItem
+            is ListItemsAdapter.EditorRow.SublistItem -> row.usedItem
+            else -> return
+        }
+        clearSelection()
+        inventoryVm.editingItem = usedItem.item
+        requireView().findNavController()
+            .navigate(EditListFragmentDirections.actionEditListFragmentToEditItemFragment())
+    }
+
+    /** «Переложить в…»: один тап по цели — перенос всех выбранных и закрытие. */
+    private fun showMoveDialog() {
+        val draft = listsVm.draftLd.value ?: return
+        val targets = mutableListOf<Pair<Int?, String>>()
+        targets.add(null to draft.name.ifBlank { getString(R.string.edit_list_title) })
+        listsVm.sublistsLd.value.orEmpty()
+            .forEach { targets.add(it.list.id to it.list.name) }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.move_item)
+            .setItems(targets.map { it.second }.toTypedArray()) { dialog, which ->
+                moveSelectedTo(targets[which].first)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * Перенос выбранных в цель (null — сам список). Предметы, уже лежащие
+     * в цели, остаются на месте (moveItem для них — no-op). Количество
+     * и отметка переходят с предметом.
+     */
+    private fun moveSelectedTo(toSublistId: Int?) {
+        itemsAdapter.selectedRows(selectedKeys).forEach { row ->
+            when (row) {
+                is ListItemsAdapter.EditorRow.OwnItem ->
+                    listsVm.moveItem(null, row.usedItem.item.id, toSublistId)
+                is ListItemsAdapter.EditorRow.SublistItem ->
+                    listsVm.moveItem(row.sublistId, row.usedItem.item.id, toSublistId)
+                else -> Unit
+            }
+        }
+        clearSelection()
+    }
+
+    /** «Убрать из списка»: правка черновика (запишется Save), без подтверждения. */
+    private fun removeSelected() {
+        val ownIds = mutableSetOf<Int>()
+        val fromSublists = mutableMapOf<Int, MutableSet<Int>>()
+        itemsAdapter.selectedRows(selectedKeys).forEach { row ->
+            when (row) {
+                is ListItemsAdapter.EditorRow.OwnItem -> ownIds.add(row.usedItem.item.id)
+                is ListItemsAdapter.EditorRow.SublistItem ->
+                    fromSublists.getOrPut(row.sublistId) { mutableSetOf() }
+                        .add(row.usedItem.item.id)
+                else -> Unit
+            }
+        }
+        listsVm.removeItems(ownIds, fromSublists)
+        clearSelection()
+    }
+
+    /**
+     * Чеклист работает с сохранённым списком: открытие сохраняет черновик
+     * (как Save) и переходит к отметкам. Новый список получает id при вставке.
+     */
+    private fun openChecklist() {
+        val name = binding.listMainEditNameInput.text.toString().trim()
+        listsVm.saveDraft(name) { listId ->
+            val navController = _binding?.root?.findNavController() ?: return@saveDraft
+            navController.navigate(
+                EditListFragmentDirections.actionEditListFragmentToChecklistFragment(listId)
+            )
+        }
+    }
+
     private fun setupNameField() {
         binding.listMainEditNameInput.doAfterTextChanged { text ->
-            binding.listMainEditToolbar.menu.findItem(R.id.action_save).isEnabled = !text.isNullOrBlank()
             listsVm.setDraftName(text?.toString().orEmpty())
         }
+    }
+
+
+    /** Save и «Чеклист» (он тоже сохраняет список) доступны при непустом имени. */
+    private fun refreshActionsEnabled(name: String) {
+        val enabled = name.isNotBlank()
+        // Safe-call: в режиме выбора (CAB) этих пунктов в меню нет.
+        binding.listMainEditToolbar.menu.findItem(R.id.action_save)?.isEnabled = enabled
+        binding.listMainEditToolbar.menu.findItem(R.id.action_checklist)?.isEnabled = enabled
     }
 
     private fun setupRecyclerView() {
@@ -277,17 +500,18 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
     }
 
     private fun setupCountEditingDismiss() {
-        // Системный back: если открыт редактор количества — закрыть его с применением,
-        // иначе обычный выход с экрана.
+        // Системный back: закрыть выбор → редактор количества → выйти с экрана.
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (itemsAdapter.isCountEditing()) {
-                        itemsAdapter.collapseCountEditing()
-                    } else {
-                        listsVm.resetDraft()
-                        requireView().findNavController().popBackStack()
+                    when {
+                        selectedKeys.isNotEmpty() -> clearSelection()
+                        itemsAdapter.isCountEditing() -> itemsAdapter.collapseCountEditing()
+                        else -> {
+                            listsVm.resetDraft()
+                            requireView().findNavController().popBackStack()
+                        }
                     }
                 }
             }
@@ -299,16 +523,20 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         }
     }
 
-    override fun onItemChecked(position: Int, isChecked: Boolean) {
-        listsVm.setDraftItemChecked(position, isChecked)
-    }
-
-    override fun onItemRemoveClicked(position: Int) {
-        listsVm.removeDraftItemAt(position)
+    override fun onItemClicked(position: Int) {
+        val row = itemsAdapter.rowAt(position) ?: return
+        if (row is ListItemsAdapter.EditorRow.SublistHeader) return
+        toggleSelection(row.stableKey)
     }
 
     override fun onItemCountChanged(position: Int, count: Int) {
         listsVm.setDraftItemCount(position, count)
+    }
+
+    override fun onItemLongClicked(position: Int) {
+        val row = itemsAdapter.rowAt(position) ?: return
+        if (row is ListItemsAdapter.EditorRow.SublistHeader) return
+        startSelection(row.stableKey)
     }
 
     override fun onDestroyView() {

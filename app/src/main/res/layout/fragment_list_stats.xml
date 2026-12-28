@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Экран подробной статистики списка: тулбар (назад, «поделиться картинкой»)
+     и отчёт в прокрутке. Тот же report-layout уходит в экспортируемый PNG. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="io.github.tledkov.hikelists.MainActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/list_stats_app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/list_stats_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
+            app:menu="@menu/menu_list_stats"
+            app:navigationIcon="@drawable/baseline_arrow_back_24"
+            app:title="@string/stats_title" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <ScrollView
+        android:id="@+id/list_stats_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/list_stats_app_bar">
+
+        <include
+            android:id="@+id/list_stats_report"
+            layout="@layout/list_stats_report" />
+
+    </ScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

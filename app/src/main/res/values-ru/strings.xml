@@ -15,6 +15,7 @@
     <string name="weight_unit_gram">г</string>
     <string name="weight_unit_ounce">oz</string>
     <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">кг</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Рюкзак</string>
@@ -89,6 +90,12 @@
     <string name="sort_weight_desc">По весу (сначала тяжёлые)</string>
     <string name="inventory_empty">Предметы не найдены</string>
 
+    <!-- Мультиселект в инвентаре (массовые операции) -->
+    <string name="selection_count">Выбрано: %1$d</string>
+    <string name="change_category">Сменить категорию</string>
+    <string name="delete_items_confirm">Удалить выбранные предметы?</string>
+
+
     <!-- Categories editor -->
     <string name="categories_title">Категории</string>
     <string name="category_new">Новая категория</string>
@@ -111,11 +118,47 @@
 
     <string name="settings_about">О приложении</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="about_github">Исходный код на GitHub</string>
+    <string name="about_github">Проект на GitHub</string>
 
     <!-- Строка статистики над предметами в редакторе списка -->
     <string name="list_stats_total_weight">Итого: %1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">Отмечено %1$d из %2$d</string>
+
+    <!-- Палитра: кнопка «свой цвет» -->
+    <string name="color_custom">Свой цвет</string>
+    <string name="color_hue">Тон</string>
+    <string name="color_saturation">Насыщенность</string>
+    <string name="color_value">Яркость</string>
+
+    <!-- Экран чеклиста -->
+    <string name="checklist">Чеклист</string>
+    <string name="checklist_empty">В списке пока нет предметов</string>
+
+    <!-- Флаги категорий и статистика списка -->
+    <string name="category_big_three">Большая тройка</string>
+    <string name="category_big_three_hint">Палатка (укрытие), спальник, рюкзак</string>
+    <string name="category_variable">Переменный вес</string>
+    <string name="category_variable_hint">Еда, топливо и другие расходники — считаются отдельно</string>
+    <string name="category_food_fuel">Еда и топливо</string>
+    <string name="stats_title">Статистика списка</string>
+    <string name="stats_base">Базовое снаряжение</string>
+    <string name="stats_variable">Расходуемое (еда, топливо…)</string>
+    <string name="stats_variable_short">Расходуемое</string>
+    <string name="stats_no_category">Без категории</string>
+    <string name="stats_open_a11y">Подробная статистика</string>
+    <string name="stats_share_via">Поделиться статистикой через</string>
+    <string name="menu_edit">Редактировать</string>
+    <string name="move_item">Переложить</string>
+    <string name="move_item_to">Переложить в…</string>
+    <string name="stats_sublists">Подсписки</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Редактирование</string>
+    <string name="list_description_label">Описание</string>
+    <string name="target_weight_title">Целевой вес</string>
+    <string name="target_weight_hint">Пусто — без лимита</string>
+    <string name="list_stats_total_with_target">Итого: %1$s / %2$s</string>
+    <string name="stats_target">Целевой вес: %1$s</string>
+    <string name="stats_target_exceeded">Целевой вес: %1$s — превышение %2$s</string>
 
 </resources>

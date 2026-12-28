@@ -21,6 +21,10 @@ interface ItemDao {
     @Query("DELETE FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} = :id")
     suspend fun deleteById(id: Int)
 
+    /** Массовое удаление (мультиселект); связи чистит репозиторий той же транзакцией. */
+    @Query("DELETE FROM ${ItemEntity.TABLE_NAME} WHERE ${ItemEntity.ID} IN (:ids)")
+    suspend fun deleteByIds(ids: List<Int>)
+
     @Query("SELECT * FROM ${ItemEntity.TABLE_NAME}")
     fun getAllItems(): Flow<List<ItemEntity>>
 
@@ -29,6 +33,10 @@ interface ItemDao {
 
     @Query("UPDATE ${ItemEntity.TABLE_NAME} SET categoryId = NULL WHERE categoryId = :categoryId")
     suspend fun detachCategory(categoryId: Int)
+
+    /** Массовая перекатегоризация (мультиселект); null — «без категории». */
+    @Query("UPDATE ${ItemEntity.TABLE_NAME} SET categoryId = :categoryId WHERE ${ItemEntity.ID} IN (:ids)")
+    suspend fun updateCategoryIds(ids: List<Int>, categoryId: Int?)
 
     @Query("DELETE FROM ${ItemEntity.TABLE_NAME}")
     suspend fun deleteAll()

@@ -3,8 +3,9 @@ package io.github.tledkov.hikelists.ui.common
 import kotlin.random.Random
 
 /**
- * Спокойные пастельные цвета интерфейса для полоски списка.
- * Используются и для случайного цвета нового списка, и для выбора цвета в редакторе.
+ * Спокойные пастельные цвета (Material 300) для полоски списка и цвета категории.
+ * Используются и для случайного цвета нового списка/категории, и для выбора
+ * цвета в редакторе (12 свотчей — ряд прокручивается горизонтально).
  */
 object ListColorPalette {
 
@@ -19,6 +20,8 @@ object ListColorPalette {
         0xFF7986CB.toInt(), // indigo
         0xFFBA68C8.toInt(), // purple
         0xFF90A4AE.toInt(), // blue gray
+        0xFF4DD0E1.toInt(), // cyan
+        0xFFA1887F.toInt(), // brown
     )
 
     fun random(): Int = colors[Random.nextInt(colors.size)]

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Меню тулбара в режиме мультиселекта инвентаря (шапка-«CAB»):
+     перекатегоризация и удаление выбранных предметов. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_recategorize"
+        android:icon="@drawable/baseline_category_24"
+        android:title="@string/change_category"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_delete_selected"
+        android:icon="@drawable/baseline_delete_24"
+        android:title="@string/delete"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+</menu>

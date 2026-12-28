@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Меню тулбара редактора списка в режиме массового выбора (CAB):
+     правка одного выбранного предмета, перенос выбранных в подсписок
+     и удаление из списка. Правка показывается только при одном выбранном
+     (управляется кодом). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_edit_selected"
+        android:icon="@drawable/baseline_edit_24"
+        android:title="@string/menu_edit"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_move_selected"
+        android:icon="@drawable/baseline_move_24"
+        android:title="@string/move_item"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_remove_selected"
+        android:icon="@drawable/baseline_delete_24"
+        android:title="@string/remove_item"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+</menu>

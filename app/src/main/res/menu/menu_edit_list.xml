@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Меню редактора списка. Иконками — самые частые действия: добавить предмет,
+     чеклист, сохранить. Остальное — в overflow (⋮); его пункты тоже с иконками
+     (включаются MenuIcons в EditListFragment), слева от названия. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_add_item"
+        android:icon="@drawable/baseline_add_24"
+        android:title="@string/add_item"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_checklist"
+        android:icon="@drawable/checklist_24px"
+        android:title="@string/checklist"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/action_save"
@@ -9,39 +26,27 @@
         app:iconTint="@android:color/white"
         app:showAsAction="always" />
 
+    <!-- Пункты overflow: белые векторы тонированы темой, иначе на светлой
+         панели они были бы невидимы. -->
     <item
-        android:id="@+id/action_reset_checked"
-        android:icon="@drawable/baseline_check_box_24"
-        android:title="@string/toggle_checked"
-        app:iconTint="@android:color/white"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/action_change_color"
-        android:icon="@drawable/baseline_palette_24"
-        android:title="@string/list_color"
-        app:iconTint="@android:color/white"
-        app:showAsAction="always" />
+        android:id="@+id/action_edit_meta"
+        android:icon="@drawable/baseline_edit_24"
+        android:title="@string/edit_list_meta"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_share"
         android:icon="@drawable/baseline_share_24"
         android:title="@string/share"
-        app:iconTint="@android:color/white"
-        app:showAsAction="always" />
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_delete"
         android:icon="@drawable/baseline_delete_24"
         android:title="@string/delete"
-        app:iconTint="@android:color/white"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/action_add_item"
-        android:icon="@drawable/baseline_add_24"
-        android:title="@string/add_item"
-        app:iconTint="@android:color/white"
-        app:showAsAction="always" />
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
 
 </menu>

@@ -16,6 +16,7 @@
     <string name="weight_unit_gram">g</string>
     <string name="weight_unit_ounce">oz</string>
     <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">kg</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Rucksack</string>
@@ -90,6 +91,12 @@
     <string name="sort_weight_desc">Nach Gewicht (schwer zuerst)</string>
     <string name="inventory_empty">Keine Gegenstände gefunden</string>
 
+    <!-- Multiselektion im Inventar (Massenoperationen) -->
+    <string name="selection_count">Ausgewählt: %1$d</string>
+    <string name="change_category">Kategorie ändern</string>
+    <string name="delete_items_confirm">Ausgewählte Gegenstände löschen?</string>
+
+
     <!-- Categories editor -->
     <string name="categories_title">Kategorien</string>
     <string name="category_new">Neue Kategorie</string>
@@ -110,11 +117,47 @@
 
     <string name="settings_about">Über die App</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_github">Quellcode auf GitHub</string>
+    <string name="about_github">Projekt auf GitHub</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">Gesamt: %1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">Markiert: %1$d von %2$d</string>
+
+    <!-- Color picker: custom color button -->
+    <string name="color_custom">Eigene Farbe</string>
+    <string name="color_hue">Farbton</string>
+    <string name="color_saturation">Sättigung</string>
+    <string name="color_value">Helligkeit</string>
+
+    <!-- Checklist screen -->
+    <string name="checklist">Checkliste</string>
+    <string name="checklist_empty">Diese Liste enthält noch keine Gegenstände</string>
+
+    <!-- Category flags and list statistics -->
+    <string name="category_big_three">Die drei Großen</string>
+    <string name="category_big_three_hint">Zelt (Unterkunft), Schlafsack, Rucksack</string>
+    <string name="category_variable">Verbrauchsgewicht</string>
+    <string name="category_variable_hint">Essen, Brennstoff und anderes Verbrauchsmaterial — wird separat gezählt</string>
+    <string name="category_food_fuel">Essen &amp; Brennstoff</string>
+    <string name="stats_title">Listenstatistik</string>
+    <string name="stats_base">Grundausrüstung</string>
+    <string name="stats_variable">Verbrauchsmaterial (Essen, Brennstoff …)</string>
+    <string name="stats_variable_short">Verbrauchsmaterial</string>
+    <string name="stats_no_category">Ohne Kategorie</string>
+    <string name="stats_open_a11y">Detaillierte Statistik</string>
+    <string name="stats_share_via">Statistik teilen über</string>
+    <string name="menu_edit">Bearbeiten</string>
+    <string name="move_item">Verschieben</string>
+    <string name="move_item_to">Verschieben nach…</string>
+    <string name="stats_sublists">Unterlisten</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Bearbeiten</string>
+    <string name="list_description_label">Beschreibung</string>
+    <string name="target_weight_title">Zielgewicht</string>
+    <string name="target_weight_hint">Leer — ohne Limit</string>
+    <string name="list_stats_total_with_target">Gesamt: %1$s / %2$s</string>
+    <string name="stats_target">Zielgewicht: %1$s</string>
+    <string name="stats_target_exceeded">Zielgewicht: %1$s — %2$s zu viel</string>
 
 </resources>

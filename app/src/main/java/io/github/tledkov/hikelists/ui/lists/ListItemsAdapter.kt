@@ -1,58 +1,110 @@
 package io.github.tledkov.hikelists.ui.lists
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.databinding.ItemListSectionBinding
 import io.github.tledkov.hikelists.databinding.ListItemElementBinding
 import io.github.tledkov.hikelists.domain.InventoryList
-import io.github.tledkov.hikelists.ui.common.CheckCircleBinder
+import io.github.tledkov.hikelists.ui.common.CategoryStripeBinder
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 /**
- * Только отображение: состояние черновика хранится в ListsViewModel,
- * адаптер получает новые снимки через setItems.
- * Плюс локальное UI-состояние: какая строка сейчас редактирует количество.
+ * Строки редактора списка: свои предметы (редактор количества), ниже секции
+ * подсписков (фаза 9): заголовок с именем и весом, под ним предметы подсписка.
+ * Долгий тап на любом предмете включает массовый выбор (CAB шапки экрана):
+ * тапы отмечают строки; действия — править (один выбранный), переложить,
+ * убрать из списка.
+ *
+ * Состояние живёт в [ListsViewModel] (черновик + черновики подсписков);
+ * адаптер только отображает, новые снимки приходят через setRows.
+ * Свои предметы идут первыми — индекс строки OwnItem совпадает с индексом
+ * в черновике.
  */
 class ListItemsAdapter(
     private val itemClickListener: OnItemClickListener
-) : RecyclerView.Adapter<ListItemsAdapter.ListItemViewHolder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var items: List<InventoryList.UsedItem> = emptyList()
+    sealed interface EditorRow {
+        val stableKey: String
 
-    private var editingPosition: Int = RecyclerView.NO_POSITION
-    private var editingHolder: ListItemViewHolder? = null
+        data class OwnItem(val usedItem: InventoryList.UsedItem) : EditorRow {
+            override val stableKey get() = "own-${usedItem.item.id}"
+        }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListItemViewHolder {
-        val binding: ListItemElementBinding = ListItemElementBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return ListItemViewHolder(
-            binding,
-            itemClickListener,
-            onCountClicked = { position -> openCountEditing(position) },
-            onDismissRequested = { collapseCountEditing() },
-        )
+        data class SublistHeader(val sublist: InventoryList) : EditorRow {
+            override val stableKey get() = "hdr-${sublist.id}"
+        }
+
+        data class SublistItem(val sublistId: Int, val usedItem: InventoryList.UsedItem) : EditorRow {
+            override val stableKey get() = "sub-$sublistId-${usedItem.item.id}"
+        }
     }
 
-    fun setItems(newItems: List<InventoryList.UsedItem>) {
-        // Состав списка мог измениться извне (применение выбора, сброс отметок) —
-        // редактируемая строка могла исчезнуть или сместиться.
-        if (editingPosition >= newItems.size) {
+    private var rows: List<EditorRow> = emptyList()
+
+    /** Выбранные строки массового выбора (stableKey); пусто — режим выключен. */
+    private var selectedKeys: Set<String> = emptySet()
+
+    private var editingPosition: Int = RecyclerView.NO_POSITION
+    private var editingHolder: ItemViewHolder? = null
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            TYPE_HEADER -> HeaderViewHolder(
+                ItemListSectionBinding.inflate(inflater, parent, false)
+            )
+
+            else -> ItemViewHolder(
+                ListItemElementBinding.inflate(inflater, parent, false),
+                itemClickListener,
+                onCountClicked = { position -> openCountEditing(position) },
+                onDismissRequested = { collapseCountEditing() },
+            )
+        }
+    }
+
+    /** Собирает строки: свои предметы, затем секции подсписков. */
+    fun setRows(draft: InventoryList, sublists: List<ListsViewModel.SublistDraft>) {
+        val newRows = buildList {
+            draft.items.forEach { add(EditorRow.OwnItem(it)) }
+            sublists.forEach { sub ->
+                add(EditorRow.SublistHeader(sub.list))
+                sub.list.items.forEach { add(EditorRow.SublistItem(sub.list.id, it)) }
+            }
+        }
+        // Состав мог измениться извне (перенос предметов) — редактор количества
+        // мог исчезнуть или сместиться.
+        if (editingPosition != RecyclerView.NO_POSITION &&
+            (editingPosition >= newRows.size || newRows[editingPosition] !is EditorRow.OwnItem)
+        ) {
             editingPosition = RecyclerView.NO_POSITION
             editingHolder = null
         }
-
-        val oldItems = items
-        items = newItems
-        DiffUtil.calculateDiff(UsedItemDiffCallback(oldItems, newItems))
-            .dispatchUpdatesTo(this)
+        val oldRows = rows
+        rows = newRows
+        DiffUtil.calculateDiff(RowsDiffCallback(oldRows, newRows)).dispatchUpdatesTo(this)
     }
 
     fun isCountEditing(): Boolean = editingPosition != RecyclerView.NO_POSITION
+
+    /** Строка по позиции (клик/долгий тап фрагмент разрешает в строку). */
+    fun rowAt(position: Int): EditorRow? = rows.getOrNull(position)
+
+    /** Выбранные строки массового выбора (для действий CAB). */
+    fun selectedRows(keys: Set<String>): List<EditorRow> = rows.filter { it.stableKey in keys }
+
+    fun setSelectedKeys(keys: Set<String>) {
+        selectedKeys = keys
+        notifyDataSetChanged()
+    }
 
     /**
      * Закрыть редактор количества, применив введённое значение.
@@ -62,9 +114,13 @@ class ListItemsAdapter(
         val position = editingPosition
         if (position == RecyclerView.NO_POSITION) return
 
-        val usedItem = items.getOrNull(position)
+        val row = rows.getOrNull(position) as? EditorRow.OwnItem ?: run {
+            editingPosition = RecyclerView.NO_POSITION
+            editingHolder = null
+            return
+        }
         val parsed = editingHolder?.currentCountInput()?.trim()?.toIntOrNull()
-        if (usedItem != null && parsed != null && parsed >= 1 && parsed != usedItem.count) {
+        if (parsed != null && parsed >= 1 && parsed != row.usedItem.count) {
             itemClickListener.onItemCountChanged(position, parsed)
         }
 
@@ -84,50 +140,88 @@ class ListItemsAdapter(
         notifyItemChanged(position)
     }
 
-    override fun onBindViewHolder(holder: ListItemViewHolder, position: Int) {
-        val editing = position == editingPosition
-        holder.bind(items[position], editing)
+    override fun getItemViewType(position: Int): Int = when (rows[position]) {
+        is EditorRow.SublistHeader -> TYPE_HEADER
+        is EditorRow.OwnItem -> TYPE_OWN
+        is EditorRow.SublistItem -> TYPE_SUBLIST_ITEM
+    }
 
-        if (editing) {
-            editingHolder = holder
-        } else if (editingHolder === holder) {
-            editingHolder = null
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val selectionActive = selectedKeys.isNotEmpty()
+        when (val row = rows[position]) {
+            is EditorRow.SublistHeader -> (holder as HeaderViewHolder).bind(row.sublist)
+
+            is EditorRow.OwnItem -> {
+                val editing = position == editingPosition
+                (holder as ItemViewHolder).bind(
+                    row.usedItem,
+                    editable = true,
+                    editing = editing,
+                    selected = row.stableKey in selectedKeys,
+                    selectionActive = selectionActive,
+                )
+                if (editing) {
+                    editingHolder = holder
+                } else if (editingHolder === holder) {
+                    editingHolder = null
+                }
+            }
+
+            is EditorRow.SublistItem ->
+                (holder as ItemViewHolder).bind(
+                    row.usedItem,
+                    editable = false,
+                    editing = false,
+                    sublistId = row.sublistId,
+                    selected = row.stableKey in selectedKeys,
+                    selectionActive = selectionActive,
+                )
         }
     }
 
-    override fun getItemCount() = items.size
+    override fun getItemCount() = rows.size
 
-    private class UsedItemDiffCallback(
-        private val oldItems: List<InventoryList.UsedItem>,
-        private val newItems: List<InventoryList.UsedItem>
-    ) : DiffUtil.Callback() {
-
-        override fun getOldListSize() = oldItems.size
-
-        override fun getNewListSize() = newItems.size
-
-        override fun areItemsTheSame(oldPos: Int, newPos: Int) =
-            oldItems[oldPos].item.id == newItems[newPos].item.id
-
-        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
-            oldItems[oldPos] == newItems[newPos]
-    }
-
-    class ListItemViewHolder(
+    class ItemViewHolder(
         private val binding: ListItemElementBinding,
         private val itemClickListener: OnItemClickListener,
         private val onCountClicked: (Int) -> Unit,
         private val onDismissRequested: () -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(usedItem: InventoryList.UsedItem, editing: Boolean) {
+        fun bind(
+            usedItem: InventoryList.UsedItem,
+            editable: Boolean,
+            editing: Boolean,
+            sublistId: Int? = null,
+            selected: Boolean = false,
+            selectionActive: Boolean = false,
+        ) {
             val context = binding.root.context
 
             binding.itemElementName.text = usedItem.item.name
-            binding.itemElementCategory.text = usedItem.item.category?.name ?: ""
+            // Вторая строка — описание предмета (категория видна цветом полоски);
+            // пустого описания строки нет вовсе.
+            val description = usedItem.item.description
+            binding.itemElementCategory.isVisible = description.isNotEmpty()
+            binding.itemElementCategory.text = description
             binding.itemElementWeight.text = WeightFormatter.formatItemWeight(
                 context,
                 usedItem.item.weight.weightGr
+            )
+            CategoryStripeBinder.bind(binding.itemElementStripe, usedItem.item.category?.color)
+
+            // Предметы подсписка — с отступом от края, как вложение секции
+            // (отступ равен полоске-заголовку секции).
+            (binding.root.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+                params.marginStart =
+                    if (sublistId != null) (SECTION_ITEM_INDENT_DP * context.resources.displayMetrics.density).toInt()
+                    else 0
+                binding.root.layoutParams = params
+            }
+
+            // Выбранные строки массового выбора подсвечиваются фоном (как в инвентаре).
+            binding.root.setBackgroundResource(
+                if (selected) R.drawable.bg_row_selected else 0
             )
 
             binding.itemElementNormalCluster.isVisible = !editing
@@ -143,32 +237,14 @@ class ListItemsAdapter(
                 binding.itemElementCount.text = "×${usedItem.count}"
             }
 
-            CheckCircleBinder.bind(
-                binding.itemElementCheckBtn,
-                usedItem.checked,
-                usedItem.item.category?.color
+            // В подсписках предмет не редактируется: без ввода количества.
+            // Во время массового выбора количество не трогаем — тап по строке
+            // переключает выбор.
+            binding.itemElementCount.setOnClickListener(
+                if (editable && !selectionActive) View.OnClickListener {
+                    onCountClicked(adapterPosition)
+                } else null
             )
-
-            binding.itemElementCheckBtn.setOnClickListener {
-                val position = adapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    itemClickListener.onItemChecked(position, !usedItem.checked)
-                }
-            }
-
-            binding.itemElementRemoveBtn.setOnClickListener {
-                val position = adapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    itemClickListener.onItemRemoveClicked(position)
-                }
-            }
-
-            binding.itemElementCount.setOnClickListener {
-                val position = adapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onCountClicked(position)
-                }
-            }
 
             binding.itemElementCountMinusBtn.setOnClickListener {
                 val position = adapterPosition
@@ -204,13 +280,28 @@ class ListItemsAdapter(
                 }
             }
 
-            // Тап по любой неактивной области строки (RecyclerView сам "съедает"
-            // касания, поэтому до root-обработчика экрана они не доходят):
-            // закрыть редактор количества с применением.
+            // Тап по строке: в режиме выбора — переключить отметку; иначе закрыть
+            // редактор количества с применением (RecyclerView сам "съедает"
+            // касания, поэтому до root-обработчика экрана они не доходят).
             binding.root.setOnClickListener {
                 val position = adapterPosition
                 if (position != RecyclerView.NO_POSITION) {
-                    onDismissRequested()
+                    if (selectionActive) {
+                        itemClickListener.onItemClicked(position)
+                    } else {
+                        onDismissRequested()
+                    }
+                }
+            }
+
+            // Долгий тап — включить массовый выбор этой строкой (CAB шапки).
+            binding.root.setOnLongClickListener {
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    itemClickListener.onItemLongClicked(position)
+                    true
+                } else {
+                    false
                 }
             }
 
@@ -224,9 +315,52 @@ class ListItemsAdapter(
         fun currentCountInput(): String? = binding.itemElementCountInput.text?.toString()
     }
 
+    class HeaderViewHolder(
+        private val binding: ItemListSectionBinding,
+    ) : RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(sublist: InventoryList) {
+            binding.sectionName.text = sublist.name
+            binding.sectionStripe.setBackgroundColor(sublist.color)
+            binding.sectionWeight.text = WeightFormatter.formatListWeight(
+                binding.root.context, sublist.weight()
+            )
+        }
+    }
+
+    private class RowsDiffCallback(
+        private val oldRows: List<EditorRow>,
+        private val newRows: List<EditorRow>,
+    ) : DiffUtil.Callback() {
+
+        override fun getOldListSize() = oldRows.size
+
+        override fun getNewListSize() = newRows.size
+
+        override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+            oldRows[oldPos].stableKey == newRows[newPos].stableKey
+
+        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+            oldRows[oldPos] == newRows[newPos]
+    }
+
     interface OnItemClickListener {
-        fun onItemChecked(position: Int, isChecked: Boolean)
-        fun onItemRemoveClicked(position: Int)
+        /** Тап по строке в режиме массового выбора: переключить отметку. */
+        fun onItemClicked(position: Int)
+
+        /** Количество своего предмета; [position] — индекс в черновике. */
         fun onItemCountChanged(position: Int, count: Int)
+
+        /** Долгий тап: включить массовый выбор этой строкой. */
+        fun onItemLongClicked(position: Int)
+    }
+
+    private companion object {
+        const val TYPE_OWN = 0
+        const val TYPE_HEADER = 1
+        const val TYPE_SUBLIST_ITEM = 2
+
+        /** Отступ строк предметов подсписка — как у полоски заголовка секции. */
+        const val SECTION_ITEM_INDENT_DP = 20
     }
 }

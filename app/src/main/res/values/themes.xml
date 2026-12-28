@@ -11,6 +11,10 @@
         <item name="colorOnSecondary">@color/black</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Основной цвет текста — сплошной (у Material Components в светлой
+             теме textColorPrimary = 87% чёрного и выглядит приглушённым);
+             вторичные поля остаются textColorSecondary. -->
+        <item name="android:textColorPrimary">@color/text_primary</item>
         <!-- Customize your theme here. -->
     </style>
 </resources>

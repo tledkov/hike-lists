@@ -48,8 +48,13 @@ class BackupRepository(
         output.use { out ->
             java.util.zip.ZipOutputStream(out.buffered()).use { zip ->
                 writeCsv(
-                    zip, FILE_CATEGORY, listOf("id", "name", "description", "color"),
-                    snapshot.categories.map { listOf(it.id.toString(), it.name, it.description, it.color.toString()) }
+                    zip, FILE_CATEGORY, CATEGORY_HEADER,
+                    snapshot.categories.map {
+                        listOf(
+                            it.id.toString(), it.name, it.description, it.color.toString(),
+                            it.isBigThree.toString(), it.isVariable.toString()
+                        )
+                    }
                 )
                 writeCsv(
                     zip, FILE_ITEM,
@@ -66,8 +71,13 @@ class BackupRepository(
                     }
                 )
                 writeCsv(
-                    zip, FILE_ITEMS_LIST, listOf("id", "name", "description", "color"),
-                    snapshot.lists.map { listOf(it.id.toString(), it.name, it.description, it.color.toString()) }
+                    zip, FILE_ITEMS_LIST, LIST_HEADER,
+                    snapshot.lists.map {
+                        listOf(
+                            it.id.toString(), it.name, it.description, it.color.toString(),
+                            it.savedAt.toString(), it.targetGr?.toString() ?: "", it.path
+                        )
+                    }
                 )
                 // «Сироты» (связь с уже удалённым предметом или списком) не экспортируем:
                 // иначе такой бэкап не пройдёт валидацию при restore.
@@ -90,7 +100,7 @@ class BackupRepository(
 
                 zip.putNextEntry(java.util.zip.ZipEntry("manifest.txt"))
                 val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
-                zip.write("HikeLists backup\nschemaVersion=2\ndate=$date\n".toByteArray())
+                zip.write("HikeLists backup\nschemaVersion=$SCHEMA_VERSION\ndate=$date\n".toByteArray())
                 zip.closeEntry()
             }
         }
@@ -115,7 +125,7 @@ class BackupRepository(
 
         val categories = parseCategories(files[FILE_CATEGORY])
         val items = parseItems(files[FILE_ITEM])
-        val lists = parseLists(files[FILE_ITEMS_LIST])
+        val lists = sanitizePaths(parseLists(files[FILE_ITEMS_LIST]))
         val relations = parseRelations(files[FILE_RELATION])
 
         validate(categories, items, lists, relations)
@@ -182,16 +192,19 @@ class BackupRepository(
         zip.closeEntry()
     }
 
-    // --- Импорт
+    // --- Импорт. Принимаются копии обеих версий схемы: в старых (версия 2)
+    //       нет колонок флагов и времени — берутся значения по умолчанию.
 
     private fun parseCategories(content: String?): List<CategoryEntity> {
-        val rows = expectRows(content, FILE_CATEGORY, listOf("id", "name", "description", "color"))
+        val rows = expectRows(content, FILE_CATEGORY, CATEGORY_HEADER_V2, CATEGORY_HEADER)
         return rows.map { row ->
             CategoryEntity(
                 id = row.int(0),
                 name = row.text(1),
                 description = row.text(2),
                 color = row.int(3),
+                isBigThree = row.bool(4) ?: false,
+                isVariable = row.bool(5) ?: false,
             )
         }
     }
@@ -214,14 +227,48 @@ class BackupRepository(
     }
 
     private fun parseLists(content: String?): List<ItemsListEntity> {
-        val rows = expectRows(content, FILE_ITEMS_LIST, listOf("id", "name", "description", "color"))
+        val rows = expectRows(
+            content, FILE_ITEMS_LIST,
+            LIST_HEADER_V2, LIST_HEADER_V3, LIST_HEADER_V4, LIST_HEADER
+        )
         return rows.map { row ->
             ItemsListEntity(
                 id = row.int(0),
                 name = row.text(1),
                 description = row.text(2),
                 color = row.int(3),
+                savedAt = row.long(4) ?: 0L,
+                targetGr = row.intOrNull(5),
+                path = row.text(6),
             )
+        }
+    }
+
+    /**
+     * Чинит пути из чужих/битых копий: цепочка предков должна сходиться
+     * (каждый предок существует, его путь — префикс цепочки, сам список в ней
+     * не встречается). Не сходится — список становится корнем.
+     */
+    private fun sanitizePaths(lists: List<ItemsListEntity>): List<ItemsListEntity> {
+        val byId = lists.associateBy { it.id }
+
+        fun validPath(list: ItemsListEntity): String {
+            if (list.path.isEmpty()) return list.path
+            var prefix = ""
+            for (segment in list.path.split("/")) {
+                val ancestorId = segment.toIntOrNull()
+                val ancestor = byId[ancestorId]
+                if (ancestorId == null || ancestor == null || ancestorId == list.id || ancestor.path != prefix) {
+                    return ""
+                }
+                prefix = if (prefix.isEmpty()) "$ancestorId" else "$prefix/$ancestorId"
+            }
+            return list.path
+        }
+
+        return lists.map { list ->
+            val path = validPath(list)
+            if (path != list.path) list.copy(path = path) else list
         }
     }
 
@@ -242,11 +289,16 @@ class BackupRepository(
         }
     }
 
-    private fun expectRows(content: String?, fileName: String, expectedHeader: List<String>): List<List<String>> {
+    /** Заголовок должен совпадать с одним из допустимых (старый или новый формат). */
+    private fun expectRows(
+        content: String?,
+        fileName: String,
+        vararg expectedHeaders: List<String>
+    ): List<List<String>> {
         if (content == null) throw BackupFormatException("$fileName missing in backup")
         val rows = CsvUtil.rows(content)
         if (rows.isEmpty()) throw BackupFormatException("$fileName is empty")
-        if (rows.first() != expectedHeader) {
+        if (rows.first() !in expectedHeaders) {
             throw BackupFormatException("$fileName: unexpected header ${rows.first()}")
         }
         return rows.drop(1)
@@ -278,11 +330,20 @@ class BackupRepository(
     }
 
     private companion object {
+        const val SCHEMA_VERSION = 5
         const val FILE_CATEGORY = "category.csv"
         const val FILE_ITEM = "item.csv"
         const val FILE_ITEMS_LIST = "items_list.csv"
         const val FILE_RELATION = "relation_item_to_items_list.csv"
         val EQUIPMENT_HEADER = listOf("name", "description", "weightGr")
+
+        /** Заголовки копий схем 2–4 и текущей (v5 с иерархией). */
+        val CATEGORY_HEADER_V2 = listOf("id", "name", "description", "color")
+        val CATEGORY_HEADER = CATEGORY_HEADER_V2 + listOf("isBigThree", "isVariable")
+        val LIST_HEADER_V2 = CATEGORY_HEADER_V2
+        val LIST_HEADER_V3 = LIST_HEADER_V2 + listOf("savedAt")
+        val LIST_HEADER_V4 = LIST_HEADER_V3 + listOf("targetGr")
+        val LIST_HEADER = LIST_HEADER_V4 + listOf("path")
     }
 }
 
@@ -292,5 +353,20 @@ private fun List<String>.int(index: Int): Int =
 
 private fun List<String>.intOrNull(index: Int): Int? =
     this.getOrNull(index)?.trim()?.takeIf { it.isNotEmpty() }?.toIntOrNull()
+
+/** Колонка может отсутствовать (копия старой версии) — тогда null; иначе строго true/false. */
+private fun List<String>.bool(index: Int): Boolean? {
+    val value = getOrNull(index)?.trim()
+    if (value.isNullOrEmpty()) return null
+    return value.toBooleanStrictOrNull()
+        ?: throw BackupFormatException("Invalid boolean at column $index: $value")
+}
+
+private fun List<String>.long(index: Int): Long? {
+    val value = getOrNull(index)?.trim()
+    if (value.isNullOrEmpty()) return null
+    return value.toLongOrNull()
+        ?: throw BackupFormatException("Invalid number at column $index: $value")
+}
 
 private fun List<String>.text(index: Int): String = this.getOrNull(index) ?: ""

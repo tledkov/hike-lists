@@ -3,8 +3,10 @@ package io.github.tledkov.hikelists.ui.settings
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ItemCategoryBinding
 import io.github.tledkov.hikelists.domain.Category
 
@@ -59,6 +61,17 @@ class CategoriesAdapter(
             binding.categoryName.text = category.name
             binding.categoryColor.backgroundTintList =
                 ColorStateList.valueOf(category.color)
+
+            // Метки — только нестандартные флаги: у категории по умолчанию
+            // («не большая тройка», не переменный вес) подписи нет.
+            val labels = buildList<Int> {
+                if (category.isBigThree) add(R.string.category_big_three)
+                if (category.isVariable) add(R.string.stats_variable_short)
+            }
+            binding.categoryFlags.isVisible = labels.isNotEmpty()
+            binding.categoryFlags.text = labels.joinToString(" · ") {
+                binding.root.context.getString(it)
+            }
 
             binding.root.setOnClickListener {
                 val position = adapterPosition

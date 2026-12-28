@@ -15,6 +15,8 @@ import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,7 +24,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 /**
  * Round-trip экспорт → импорт бэкапа на in-memory Room (C2.5).
@@ -51,14 +55,24 @@ class BackupRepositoryTest {
 
     private suspend fun seedDemo() {
         db.withTransaction {
-            db.categoryDao().upsert(CategoryEntity(1, "Cat", "", 0xFF112233.toInt()))
+            db.categoryDao().upsert(
+                CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isVariable = true)
+            )
             db.itemDao().upsert(ItemEntity(1, 1, 500, "Item, with comma", "", ""))
             db.itemDao().upsert(ItemEntity(2, null, 40, "Second \"item\"", "", ""))
-            db.itemListsDao().upsert(ItemsListEntity(1, "List", "desc", 0xFF445566.toInt()))
+            db.itemListsDao().upsert(
+                ItemsListEntity(1, "List", "desc", 0xFF445566.toInt(), savedAt = 1_700_000_000_000L, targetGr = 20_000)
+            )
+            // Подсписок для проверки иерархии в round-trip.
+            db.itemListsDao().upsert(
+                ItemsListEntity(2, "Sub", "", 0xFF4DB6AC.toInt(), path = "1")
+            )
             db.relationItemToItemListsDao()
                 .upsert(RelationItemToItemsListEntity(0, 1, 1, 2, true))
             db.relationItemToItemListsDao()
                 .upsert(RelationItemToItemsListEntity(0, 2, 1, 1, false))
+            db.relationItemToItemListsDao()
+                .upsert(RelationItemToItemsListEntity(0, 1, 2, 1, false))
         }
     }
 
@@ -102,15 +116,21 @@ class BackupRepositoryTest {
         val cats = db.categoryDao().getAllSnapshot()
         assertEquals(1, cats.size)
         assertEquals("Cat", cats[0].name)
+        // Флаги категории — туда и обратно
+        assertTrue(cats[0].isBigThree)
+        assertTrue(cats[0].isVariable)
         val items = db.itemDao().getAllSnapshot()
         assertEquals(2, items.size)
         assertEquals("Item, with comma", items[0].name) // CSV-квотинг запятых ✓
         assertEquals(1, items[0].categoryId)
         val lists = db.itemListsDao().getAllSnapshot()
-        assertEquals(1, lists.size)
-        assertEquals("List", lists[0].name)
+        assertEquals(2, lists.size)
+        assertEquals("List", lists.first { it.id == 1 }.name)
+        assertEquals(1_700_000_000_000L, lists.first { it.id == 1 }.savedAt) // время — туда и обратно
+        assertEquals(20_000, lists.first { it.id == 1 }.targetGr)            // лимит — туда и обратно
+        assertEquals("1", lists.first { it.id == 2 }.path)                  // иерархия — туда и обратно
         val relations = db.relationItemToItemListsDao().getAllSnapshot()
-        assertEquals(2, relations.size)
+        assertEquals(3, relations.size) // 2 в списке + 1 в подсписке
         assertTrue(relations.any { it.itemId == 1 && it.count == 2 && it.checked })
     }
 
@@ -144,6 +164,7 @@ class BackupRepositoryTest {
     fun `deleting an item through the repository removes its list relations`() = runBlocking {
         seedDemo()
         val itemRepo = InventoryItemRepositoryImpl(
+            db,
             db.itemDao(),
             CategoryRepositoryImpl(db.categoryDao()),
             db.relationItemToItemListsDao(),
@@ -169,5 +190,110 @@ class BackupRepositoryTest {
         } catch (expected: BackupFormatException) {
             // ок
         }
+    }
+
+    /**
+     * Копия, сделанная версией приложения со схемой 2 (без флагов категорий
+     * и времени сохранения), должна восстанавливаться: недостающие колонки
+     * получают значения по умолчанию.
+     */
+    @Test
+    fun `restore of a schema 2 backup fills flags and time with defaults`() = runBlocking {
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color\n1,Cat,,${0xFF112233.toInt()}\n")
+            put("item.csv", "id,categoryId,weightGr,name,description,img\n1,1,500,Item,,\n")
+            put("items_list.csv", "id,name,description,color\n1,List,,${0xFF445566.toInt()}\n")
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n1,1,1,1,false\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=2\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val category = db.categoryDao().getAllSnapshot().single()
+        assertEquals("Cat", category.name)
+        assertFalse(category.isBigThree)
+        assertFalse(category.isVariable)
+        assertEquals(0L, db.itemListsDao().getAllSnapshot().single().savedAt)
+        assertNull(db.itemListsDao().getAllSnapshot().single().targetGr) // лимита в старой копии нет
+        assertEquals(1, db.relationItemToItemListsDao().getAllSnapshot().size)
+    }
+
+    @Test
+    fun `export writes schema version and new columns`() = runBlocking {
+        seedDemo()
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        ZipFile(file).use { zip ->
+            fun text(name: String) = zip.getInputStream(zip.getEntry(name)).readBytes().toString(Charsets.UTF_8)
+            assertTrue(text("manifest.txt").contains("schemaVersion=5"))
+            assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isVariable")
+            assertTrue(
+                text("items_list.csv").lineSequence().first() ==
+                    "id,name,description,color,savedAt,targetGr,path"
+            )
+        }
+    }
+
+    /** Копия версии 4 (без иерархии): заголовок принимается, списки — корни. */
+    @Test
+    fun `restore of a schema 4 backup keeps lists as roots`() = runBlocking {
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color\n1,Cat,,${0xFF112233.toInt()}\n")
+            put("item.csv", "id,categoryId,weightGr,name,description,img\n1,1,500,Item,,\n")
+            put("items_list.csv", "id,name,description,color,savedAt,targetGr\n1,List,,${0xFF445566.toInt()},5,20000\n")
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n1,1,1,1,false\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=4\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val list = db.itemListsDao().getAllSnapshot().single()
+        assertEquals(20_000, list.targetGr)
+        assertEquals("", list.path)
+    }
+
+    /** Битая иерархия в копии (несуществующий предок, сам-себе-предок) → корни. */
+    @Test
+    fun `restore heals broken paths into roots`() = runBlocking {
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color\n")
+            put("item.csv", "id,categoryId,weightGr,name,description,img\n")
+            put(
+                "items_list.csv",
+                "id,name,description,color,savedAt,targetGr,path\n" +
+                    "1,List,,0,0,,\n" +
+                    "2,Orphan,,0,0,,999\n" +
+                    "3,SelfParent,,0,0,,3\n" +
+                    "4,OkChild,,0,0,,1\n"
+            )
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=5\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val lists = db.itemListsDao().getAllSnapshot()
+        assertEquals("", lists.first { it.id == 1 }.path)
+        assertEquals("", lists.first { it.id == 2 }.path) // предка нет — корень
+        assertEquals("", lists.first { it.id == 3 }.path) // сам себе предок — корень
+        assertEquals("1", lists.first { it.id == 4 }.path) // корректная цепочка сохранена
     }
 }

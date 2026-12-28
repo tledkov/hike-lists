@@ -44,6 +44,7 @@ class ItemPickerFragment : Fragment() {
         ListsViewModelFactory(
             requireActivity().application,
             (requireActivity().application as App).inventoryListRepository,
+            (requireActivity().application as App).inventoryItemRepository,
         )
     }
 

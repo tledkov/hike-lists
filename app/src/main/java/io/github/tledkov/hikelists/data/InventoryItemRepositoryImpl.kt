@@ -1,5 +1,6 @@
 package io.github.tledkov.hikelists.data
 
+import androidx.room.withTransaction
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.domain.Category
 import io.github.tledkov.hikelists.domain.InventoryItem
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class InventoryItemRepositoryImpl(
+    private val db: HikeListsDatabase,
     private val itemDao: ItemDao,
     private val categoryRepository: CategoryRepository,
     private val relationItemToItemListsDao: RelationItemToItemListsDao,
@@ -38,6 +40,21 @@ class InventoryItemRepositoryImpl(
         // но бэкап с такой связью не проходит валидацию при restore.
         relationItemToItemListsDao.deleteByItemId(id)
         itemDao.deleteById(id)
+    }
+
+    override suspend fun deleteItems(ids: List<Int>) {
+        if (ids.isEmpty()) return
+        // Одна транзакция: та же защита от «сирот» в relation_item_to_items_list,
+        // что и у одиночного delete, но сразу для всех выбранных предметов.
+        db.withTransaction {
+            relationItemToItemListsDao.deleteByItemIds(ids)
+            itemDao.deleteByIds(ids)
+        }
+    }
+
+    override suspend fun recategorizeItems(ids: List<Int>, categoryId: Int?) {
+        if (ids.isEmpty()) return
+        itemDao.updateCategoryIds(ids, categoryId)
     }
 
     override suspend fun clearCategory(categoryId: Int) {

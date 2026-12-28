@@ -41,6 +41,49 @@ class InventoryViewModel(
 
     var editingItem: InventoryItem? = null
 
+    /**
+     * Мультиселект (массовые операции): выбранные предметы. Пустое множество —
+     * режим выключен; шапка-«CAB» и подсветка строк живут по этому же источнику.
+     */
+    private val _selectedIds = MutableLiveData<Set<Int>>(emptySet())
+    val selectedIdsLd: LiveData<Set<Int>> = _selectedIds
+
+    /** Долгий тап: вход в режим выбора, первым выбранным — предмет под пальцем. */
+    fun startSelection(itemId: Int) {
+        _selectedIds.value = setOf(itemId)
+    }
+
+    fun toggleSelection(itemId: Int) {
+        val current = _selectedIds.value ?: emptySet()
+        _selectedIds.value = if (itemId in current) current - itemId else current + itemId
+    }
+
+    /** Снятие последнего предмета тоже закрывает режим (пустое множество). */
+    fun clearSelection() {
+        // No-op при пустом выборе: LiveData разошлёт то же значение, и тулбар
+        // перестроится зря (например, на каждый onTabSelected).
+        if (_selectedIds.value.isNullOrEmpty()) return
+        _selectedIds.value = emptySet()
+    }
+
+    /** Массовое удаление; выбор снимаем сразу, чтобы CAB ушёл до прихода БД. */
+    fun deleteSelectedItems() {
+        val ids = _selectedIds.value.orEmpty().toList()
+        clearSelection()
+        viewModelScope.launch {
+            inventoryItemRepository.deleteItems(ids)
+        }
+    }
+
+    /** Массовая перекатегоризация; null — «без категории». */
+    fun recategorizeSelectedItems(categoryId: Int?) {
+        val ids = _selectedIds.value.orEmpty().toList()
+        clearSelection()
+        viewModelScope.launch {
+            inventoryItemRepository.recategorizeItems(ids, categoryId)
+        }
+    }
+
     fun currentSearchQuery(): String = searchQuery
 
     fun currentSortMode(): SortMode = sortMode

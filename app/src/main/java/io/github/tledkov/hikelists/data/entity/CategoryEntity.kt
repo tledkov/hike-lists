@@ -1,5 +1,6 @@
 package io.github.tledkov.hikelists.data.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import io.github.tledkov.hikelists.data.entity.CategoryEntity.Companion.TABLE_NAME
@@ -13,7 +14,16 @@ data class CategoryEntity(
     val name: String,
     val description: String,
     /** ARGB int */
-    val color: Int
+    val color: Int,
+    /**
+     * «Большая тройка» (палатка, спальник, рюкзак) — для статистики веса списка.
+     * defaultValue повторяет миграцию 2→3: свежая и мигрированная БД одинаковы.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val isBigThree: Boolean = false,
+    /** Переменный (расходуемый) вес — еда, топливо и т. п.; для статистики. */
+    @ColumnInfo(defaultValue = "0")
+    val isVariable: Boolean = false,
 ) {
     companion object {
         const val TABLE_NAME = "category"

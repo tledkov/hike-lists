@@ -13,6 +13,10 @@
         <action
             android:id="@+id/action_navigation_lists_to_editListFragment"
             app:destination="@id/editListFragment" />
+        <!-- Прямой вход в чеклист из контекстного меню карточки списка. -->
+        <action
+            android:id="@+id/action_navigation_lists_to_checklistFragment"
+            app:destination="@id/checklistFragment" />
     </fragment>
 
     <fragment
@@ -56,6 +60,53 @@
         <action
             android:id="@+id/action_editListFragment_to_itemPickerFragment"
             app:destination="@id/itemPickerFragment" />
+        <action
+            android:id="@+id/action_editListFragment_to_checklistFragment"
+            app:destination="@id/checklistFragment" />
+        <action
+            android:id="@+id/action_editListFragment_to_listStatsFragment"
+            app:destination="@id/listStatsFragment" />
+        <!-- Правка предмета инвентаря из контекстного меню редактора. -->
+        <action
+            android:id="@+id/action_editListFragment_to_editItemFragment"
+            app:destination="@id/editItemFragment" />
+        <!-- «Редактирование»: целевой вес и описание списка. -->
+        <action
+            android:id="@+id/action_editListFragment_to_editListMetaFragment"
+            app:destination="@id/editListMetaFragment" />
+    </fragment>
+
+    <!-- «Редактирование» списка: целевой вес и описание; поля применяются
+         к черновику редактора, из которого открыт фрагмент. -->
+    <fragment
+        android:id="@+id/editListMetaFragment"
+        android:name="io.github.tledkov.hikelists.ui.lists.EditListMetaFragment"
+        android:label="EditListMetaFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/checklistFragment"
+        android:name="io.github.tledkov.hikelists.ui.checklist.ChecklistFragment"
+        android:label="ChecklistFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer" />
+    </fragment>
+
+    <!-- Подробная статистика списка; listId — аргумент редактора (-1 = новый список),
+         отчёт строится по его черновику. -->
+    <fragment
+        android:id="@+id/listStatsFragment"
+        android:name="io.github.tledkov.hikelists.ui.stats.ListStatsFragment"
+        android:label="ListStatsFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer"
+            android:defaultValue="-1" />
     </fragment>
 
     <fragment

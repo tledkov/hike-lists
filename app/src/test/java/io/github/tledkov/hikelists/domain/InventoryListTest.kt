@@ -1,6 +1,7 @@
 package io.github.tledkov.hikelists.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InventoryListTest {
@@ -62,31 +63,40 @@ class InventoryListTest {
     }
 
     @Test
-    fun `firstUncheckedIndex points to the first unchecked row`() {
+    fun `checklistOrder puts unchecked rows first and checked rows after them`() {
         val list = listOfItems(
             usedItem(500, checked = true),
             usedItem(300, checked = false),
             usedItem(200, checked = false),
+            usedItem(100, checked = true),
         )
-        assertEquals(1, list.firstUncheckedIndex())
+        // Вес здесь — «имя» предмета: видно, кто где.
+        assertEquals(
+            listOf("item-300", "item-200", "item-500", "item-100"),
+            list.checklistOrder().map { it.item.name }
+        )
     }
 
     @Test
-    fun `firstUncheckedIndex is zero when nothing is checked`() {
+    fun `checklistOrder keeps the list order inside each half`() {
+        // Отметили позже то, что в списке стоит раньше, — внизу оно тоже раньше.
         val list = listOfItems(
-            usedItem(500, checked = false),
-            usedItem(300, checked = false),
-        )
-        assertEquals(0, list.firstUncheckedIndex())
-    }
-
-    @Test
-    fun `firstUncheckedIndex is -1 when all rows are checked or list is empty`() {
-        val list = listOfItems(
-            usedItem(500, count = 2, checked = true),
+            usedItem(500, checked = true),
             usedItem(300, checked = true),
         )
-        assertEquals(-1, list.firstUncheckedIndex())
-        assertEquals(-1, listOfItems().firstUncheckedIndex())
+        assertEquals(
+            listOf("item-500", "item-300"),
+            list.checklistOrder().map { it.item.name }
+        )
+    }
+
+    @Test
+    fun `checklistOrder of a list without checked rows or empty is the list itself`() {
+        assertEquals(
+            listOf("item-500", "item-300"),
+            listOfItems(usedItem(500, checked = false), usedItem(300, checked = false))
+                .checklistOrder().map { it.item.name }
+        )
+        assertTrue(listOfItems().checklistOrder().isEmpty())
     }
 }
