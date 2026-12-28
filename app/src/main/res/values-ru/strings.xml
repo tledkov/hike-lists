@@ -95,6 +95,7 @@
     <string name="change_category">Сменить категорию</string>
     <string name="delete_items_confirm">Удалить выбранные предметы?</string>
 
+
     <!-- Categories editor -->
     <string name="categories_title">Категории</string>
     <string name="category_new">Новая категория</string>

@@ -96,6 +96,7 @@
     <string name="change_category">Cambia categoria</string>
     <string name="delete_items_confirm">Eliminare gli articoli selezionati?</string>
 
+
     <!-- Categories editor -->
     <string name="categories_title">Categorie</string>
     <string name="category_new">Nuova categoria</string>

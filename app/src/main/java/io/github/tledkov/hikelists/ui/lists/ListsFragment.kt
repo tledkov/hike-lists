@@ -229,24 +229,36 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
 
     /**
      * Контекстное меню карточки списка (долгий тап): прямой вход в чеклист
-     * без захода в редактор. Иконка слева от названия — правило интерфейса
-     * (MenuIcons + тинт темы).
+     * без захода в редактор и удаление списка (каскад — с поддеревом, как
+     * Delete в редакторе, без подтверждения). Иконки слева от названий —
+     * правило интерфейса (MenuIcons + тинт темы).
      */
     private fun showListMenu(anchor: View, item: InventoryList) {
         val popup = PopupMenu(requireContext(), anchor)
         MenuIcons.show(popup.menu)
         val iconTint = MaterialColors.getColor(anchor, android.R.attr.colorControlNormal)
-        popup.menu.add(Menu.NONE, MENU_CHECKLIST, Menu.NONE, R.string.checklist).icon =
-            AppCompatResources.getDrawable(requireContext(), R.drawable.checklist_24px)
-                ?.apply { setTint(iconTint) }
+
+        fun menuItem(id: Int, titleRes: Int, iconRes: Int) {
+            popup.menu.add(Menu.NONE, id, Menu.NONE, titleRes).icon =
+                AppCompatResources.getDrawable(requireContext(), iconRes)
+                    ?.apply { setTint(iconTint) }
+        }
+        menuItem(MENU_CHECKLIST, R.string.checklist, R.drawable.checklist_24px)
+        menuItem(MENU_DELETE, R.string.delete, R.drawable.baseline_delete_24)
+
         popup.setOnMenuItemClickListener { menuItem ->
-            if (menuItem.itemId == MENU_CHECKLIST) {
-                requireView().findNavController().navigate(
-                    ListsFragmentDirections.actionNavigationListsToChecklistFragment(item.id)
-                )
-                true
-            } else {
-                false
+            when (menuItem.itemId) {
+                MENU_CHECKLIST -> {
+                    requireView().findNavController().navigate(
+                        ListsFragmentDirections.actionNavigationListsToChecklistFragment(item.id)
+                    )
+                    true
+                }
+                MENU_DELETE -> {
+                    listsVm.deleteList(item.id)
+                    true
+                }
+                else -> false
             }
         }
         popup.show()
@@ -262,7 +274,8 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         const val SWIPE_INDENT_HINT = 0xFFC8E6C9.toInt()
         const val SWIPE_PROMOTE_HINT = 0xFFCFD8DC.toInt()
 
-        /** Пункт контекстного меню карточки списка. */
+        /** Пункты контекстного меню карточки списка. */
         const val MENU_CHECKLIST = Menu.FIRST
+        const val MENU_DELETE = Menu.FIRST + 1
     }
 }

@@ -77,8 +77,9 @@ The colored stripe on the left is the list color. Recently saved lists come firs
 - The copy button duplicates an existing list — along with all of its sublists,
   items, check marks and target weights — and opens the copy for editing.
 - Tap a list to open it in the [list editor](#list-editor).
-- Long-press a list to open a menu with **Checklist** — a direct jump to the
-  [checklist](#checklist) for packing, without entering the editor.
+- Long-press a list to open a menu: **Checklist** — a direct jump to the
+  [checklist](#checklist) for packing, without entering the editor;
+  **Delete** — removes the list along with all of its sublists.
 
 **Hierarchical lists.** A list can contain other lists — handy when your luggage
 is packed in more than one place: a backpack, a duffel bag, carry-on luggage.

@@ -320,6 +320,16 @@ class ListsViewModel(
         }
     }
 
+    /**
+     * Удаление списка из контекстного меню карточки. Каскад — всё поддерево
+     * вместе с подсписками и связями — делает репозиторий (deleteById).
+     */
+    fun deleteList(id: Int) {
+        viewModelScope.launch {
+            inventoryListRepository.deleteById(id)
+        }
+    }
+
     /** Свайп вправо: список становится подсписком родителя (path поддерева в БД). */
     fun moveListUnder(id: Int, parentId: Int) {
         viewModelScope.launch {
