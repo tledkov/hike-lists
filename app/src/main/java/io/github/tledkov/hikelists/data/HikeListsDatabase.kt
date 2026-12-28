@@ -47,7 +47,9 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
                 // Схема ещё нестабильна: при смене версии просто пересоздаём БД.
                 // TODO: заменить на миграции, когда схема устаканится.
-                .fallbackToDestructiveMigration()
+                // dropAllTables = true — эквивалент прежнего безаргументного
+                // fallbackToDestructiveMigration() (deprecated с Room 2.7).
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(object : Callback() {
                     // Сидим данные в onOpen, а не в onCreate: onCreate вызывается
                     // только при самом первом создании файла БД и не вызывается

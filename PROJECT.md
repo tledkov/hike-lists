@@ -17,10 +17,18 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 
 - **Kotlin + XML Views + ViewBinding** (НЕ Compose). Room (KSP), Navigation Component
   + safe args, ViewModel + LiveData + Flow/корутины, Material Components.
-- minSdk 26, target/compile 34; AGP 8.2.2, Kotlin 1.9.23, KSP 1.9.23-1.0.19.
-- **Gradle wrapper восстановлен** (версия 8.2) — собирать
-  `./gradlew :app:assembleDebug`; APK: `app/build/outputs/apk/debug/app-debug.apk`.
-  Локальный Gradle 8.5 (sdkman) тоже работает; JDK 21.
+- minSdk 26, target/compile 34; **AGP 9.5.0, Gradle 9.6.0** (миграция 2026-12-28
+  под Android Studio Rabbit 3 / 2026.2.3, JDK 25 — встроенный JBR студии; CI — JDK 21,
+  тоже работает). **Built-in Kotlin** (AGP 9): плагин `org.jetbrains.kotlin.android`
+  и kapt НЕ применяются, KGP подтягивается AGP (по умолчанию 2.2.10); jvmTarget
+  берётся из `compileOptions`, блок `kotlinOptions` удалён. KSP 2.3.16 (с 2.3.x
+  версии KSP не привязаны к версии Kotlin), Room 2.8.5 (KSP2, `room-ktx` слит в
+  `room-runtime`), Navigation/safeargs 2.9.8 (SafeArgs совместим с AGP 9 только
+  с 2.9.5), Robolectric 4.18.1.
+- Собирать `./gradlew :app:assembleDebug`; APK: `app/build/outputs/apk/debug/app-debug.apk`.
+  CLI без java в PATH: `export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"`.
+  Wrapper обновляется правкой `distributionUrl` в
+  `gradle/wrapper/gradle-wrapper.properties` (старый wrapper-jar качает новый дистрибутив нормально).
 - **Тесты** (47 unit-тестов в 7 классах + 3 класса androidTest, все зелёные):
   - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.11.1:
     `WeightTest`, `WeightInputTest`, `InventoryListTest`, `CatalogFilterTest`, `CsvUtilTest`
@@ -36,8 +44,10 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     сборка подписанных AAB/APK → тег `v<версия>` → GitHub Release с файлами
     `hikelists-<версия>.aab/.apk`. `versionCode = major*10000 + minor*100 + patch`
     считается в `app/build.gradle.kts` из `VERSION`. Ключ подписи — вне репо
-    (`~/hikelists-release/`), в GitHub — 4 Secrets (настроены: APK v0.1.0 подписан
-    сертификатом `CN=HikeLists`). Локальный `assembleRelease` без этих env-переменных
+    (`~/hikelists-release/`; на этой Windows-машине — `D:\work\android\hikelists-release`:
+    `hikelists-release.jks`, `keystore.base64` — источник секрета `KEYSTORE_BASE64`,
+    `keystore.password` — не читать и не выводить), в GitHub — 4 Secrets (настроены:
+    APK v0.1.0 подписан сертификатом `CN=HikeLists`). Локальный `assembleRelease` без этих env-переменных
     уходит на debug-подпись — фоллбэк.
   - **RuStore (AAB)** — модель как у Play App Signing, но ключ подписи приложения
     загружает сам разработчик (через PEPK; RuStore его не генерирует), а AAB
@@ -47,7 +57,9 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     Файлы для консоли лежат вне репо: `~/hikelists-release/rustore/pepk_out.zip`
     (приватный ключ, зашифрованный открытым ключом RuStore) и `upload_cert.pem`
     (сертификат, публичный). AAB для загрузки — из GitHub Release (уже подписан тем
-    же ключом). Команда PEPK с `--encryptionkey` из консоли — в локальном файле `q`.
+    же ключом). Проверено 2026-12-28: `upload_cert.pem` = сертификат
+    `hikelists-release.jks` = подписант обоих APK с GitHub (SHA-256
+    `28da8046…5667c`) — схема «один ключ» сходится. Команда PEPK с `--encryptionkey` из консоли — в локальном файле `q`.
     Тексты карточки витрины — `docs/rustore/card.md` (править вместе с README).
     Иконка витрины — `docs/rustore/icon-512.png`: центральные 72 из 108 dp адаптивной
     иконки на фоне `#26A69A`, без альфа-канала (требование RuStore). Получена так:
@@ -57,10 +69,19 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     Сверена с «App info» на эмуляторе. При смене иконки приложения перерисовать.
   - `instrumented.yml` — ручной запуск, эмулятор API 34.
 - **Грабли KSP**: при правках DAO/`HikeListsDatabase` каскад ложных ошибок
-  `Unresolved reference: entity` — транзиентный кэш (повторился 2026-12-25 при
-  добавлении запроса в DAO). Лечится:
+  `Unresolved reference: entity` — транзиентный кэш (наблюдался на KSP 1.9.23,
+  2026-12-25; на KSP 2.3.16 не воспроизводился пока). Лечится:
   `./gradlew --stop && ./gradlew :app:testDebugUnitTest --rerun-tasks`.
-- **Эмулятор** (adb: `~/Library/Android/sdk/platform-tools/adb`, устройство emulator-5554):
+- **Эмулятор** (машина Windows; adb:
+  `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb`, обычно устройство emulator-5554):
+  - AVD **Pixel_5_API_34** (system-images;android-34;google_apis;x86_64, профиль
+    pixel_5; cmdline-tools 12.0 установлены 2026-12-28 в
+    `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest` — AVD и образы ставились
+    вручную, студия их не создала). Гипервизор уже активен на машине — эмулятор
+    ходит через WHPX, AEHD не нужен.
+  - **Git Bash конвертирует `/sdcard/...` в Windows-пути** (`adb shell cat
+    /sdcard/x` ищет `C:/Program Files/Git/sdcard/x`) — ставить
+    `export MSYS_NO_PATHCONV=1` перед adb-командами с unix-путями.
   - установка+сброс базы: `adb install -r ...apk && adb shell pm clear io.github.tledkov.hikelists.debug`
   - запуск: `adb shell am start -n io.github.tledkov.hikelists.debug/io.github.tledkov.hikelists.MainActivity`
   - иконка приложения крупно (сверка с витриной): `adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:io.github.tledkov.hikelists.debug`
@@ -221,23 +242,56 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     принимает локальный разделитель, но сбрасывает тип поля в текст — клавиатура
     становится буквенной. Задавать оба, по порядку: сначала `keyListener`, затем
     `setRawInputType(number[|decimal])` (`EditItemFragment.setupWeightField`).
+18. **Проверка обновления «поверх» релизными APK** (например, 0.2.0 → 0.3.0): APK
+    из GitHub Releases ставится на эмулятор рядом с debug-пакетом (applicationId
+    без `.debug`), `adb install -r` обновляет поверх, данные и настройки
+    сохраняются. Путь к APK — Windows-путь (`cygpath -w`): с
+    `MSYS_NO_PATHCONV=1` Git Bash не конвертирует `/tmp/...`, и adb пишет
+    `failed to stat`. Системный «Package Installer» из adb shell открыть нельзя
+    (API 34): `am start -a INSTALL -d content://…` → `SecurityException: UID 2000
+    does not have permission`, с `file://` intent не резолвится — сценарий
+    «скачал APK → системное окно установки» на эмуляторе не воспроизводится.
+19. **`versionCode` не монотонен между 0.1.0 и 0.2.0**: формула
+    `major*10000 + minor*100 + patch` даёт 0.1.0 → 10000, 0.2.0 → 200, 0.3.0 → 300.
+    На устройстве с билдом 0.1.0 (в том числе debug-сборка из Studio) установка
+    0.2.x/0.3.x поверх падает с `INSTALL_FAILED_VERSION_DOWNGRADE` — только
+    удалить и поставить заново. С 0.2.0 код растёт монотонно (до 1.0.0 → 10000).
 
-## Состояние (2026-12-26)
+## Состояние (2026-12-28)
 
-- **`main`** = `303d52c` = тег **v0.2.0** (PR #3–#8: интерфейс и демо-данные, настройки
-  и Share, сортировка/поиск/локализация, CI, тесты, About, Duplicate; #8 — README,
-  скриншоты, фикс «осиротевших» связей). Релиз v0.2.0 опубликован на GitHub
-  2026-12-25 (`hikelists-0.2.0.aab/.apk`).
-- **Ветка `feature/stats`** (запушена в `4920fad` — то же, что `feature/prepare-to-release`;
-  относительно `main` там только `docs/rustore/` и правки PLAN/PROJECT) — в ней
-  **незакоммиченная работа 2026-12-26: краткая статистика списка** (план и решения —
-  PLAN.md, раздел «Краткая статистика списка»). Готово и проверено на эмуляторе,
-  новые файлы добавлены в индекс (`git add`), коммитит пользователь. Для релиза
-  нужно поднять `VERSION`.
-- **В той же ветке, незакоммичено (2026-12-26): ввод веса предмета в выбранных
-  единицах** — исправление «в имперских единицах поле веса остаётся в граммах»
-  (план, решения и известное ограничение — PLAN.md, раздел «Ввод веса предмета»).
-  Готово, проверено на эмуляторе (en и ru, имперские и метрика).
+- **Миграция тулчейна под новую Android Studio (Rabbit 3 / 2026.2.3, 2026-12-28,
+  не закоммичено)**: Gradle 8.2→9.6.0, AGP 8.2.2→9.5.0 с built-in Kotlin (убраны
+  `kotlin-android` и kapt — kapt и так не использовался), KSP→2.3.16,
+  Room→2.8.5 (fallbackToDestructiveMigration → `dropAllTables = true`),
+  Navigation/safeargs→2.9.8, Robolectric→4.18.1. compileSdk/target 34 не менялись.
+  Проверено на JDK 25 (JBR студии): assembleDebug, 47 юнит-тестов, lint,
+  компиляция androidTest — все зелёные. CI не менялся (JDK 21 совместим).
+  Известные предупреждения (не блокеры, существовали и раньше): Room
+  «Schema export directory», deprecated `Resources.getColor` (5 мест в сид-коде),
+  K2-warning на nullable `Writer` в vendored `CSVWriter`, «source/target 8
+  obsolete» от JDK 25. `.gitignore`: добавлены `*.db`, `q`, `pepk.jar`.
+- **Открыто: пользователь сообщает о зависании обновления 0.2.0 → 0.3.0**
+  (где именно — клиент RuStore, системный установщик или само приложение —
+  не уточнено, 2026-12-28). Проверено на эмуляторе: слой данных между релизами
+  не менялся (схема и `version = 2` те же, миграции нет); оба APK с GitHub
+  подписаны одним сертификатом `CN=HikeLists` (SHA-256 `28da8046…5667c`),
+  versionCode 200 → 300; `adb install -r` 0.2.0 → 0.3.0 проходит без ANR, данные
+  (списки, отметки) и настройка единиц сохраняются, новые экраны 0.3.0 на старых
+  данных работают. Не проверено: путь RuStore (шаг R7 старого PLAN — «с
+  GitHub-версии обновиться из RuStore») и вендорские установщики — нужен телефон
+  с USB-отладкой (logcat во время обновления; `dumpsys package` → `signatures`).
+  После проверки на эмуляторе остался релизный пакет `io.github.tledkov.hikelists`
+  0.3.0 с тестовыми данными (`signatures:[aa382ce3]`).
+- **`main`** = `561fe74` = тег **v0.3.0** (PR #3–#10: интерфейс и демо-данные,
+  настройки и Share, сортировка/поиск/локализация, CI, тесты, About, Duplicate,
+  README; #9 — краткая статистика списка и ввод веса в выбранных единицах; #10 —
+  релиз). На GitHub опубликованы только v0.2.0 и v0.3.0 (оба 2026-12-25 UTC,
+  `hikelists-<версия>.aab/.apk`).
+- **Краткая статистика списка и ввод веса предмета в выбранных единицах** —
+  работа 2026-12-26 в ветке `feature/stats` (исправление «в имперских единицах
+  поле веса остаётся в граммах»); вошла в `main` через PR #9 и вышла в v0.3.0.
+  Проверено на эмуляторе (en и ru, имперские и метрика); решения — в истории
+  PLAN.md.
 - **RuStore**: все работы завершены успешно (со слов пользователя, 2026-12-26);
   прежние шаги фазы R — в истории PLAN.md.
 - Открыто: первый ручной запуск `instrumented.yml`.

@@ -18,3 +18,8 @@ local.properties
 # Release signing keys
 *.jks
 *.keystore
+
+# Local user files (DB Browser exports etc.)
+*.db
+q
+pepk.jar
