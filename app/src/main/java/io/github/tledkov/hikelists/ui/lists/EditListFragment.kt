@@ -4,8 +4,6 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.text.method.DigitsKeyListener
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
@@ -20,26 +18,17 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.setFragmentResultListener
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.color.MaterialColors
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
-import io.github.tledkov.hikelists.data.SettingsRepository
-import io.github.tledkov.hikelists.databinding.DialogTargetWeightBinding
 import io.github.tledkov.hikelists.databinding.ListMainEditBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.domain.ListNode
-import io.github.tledkov.hikelists.domain.Weight
-import io.github.tledkov.hikelists.domain.WeightUnit
-import io.github.tledkov.hikelists.ui.common.ColorPickerDialogFragment
-import io.github.tledkov.hikelists.ui.common.ListColorPalette
 import io.github.tledkov.hikelists.ui.common.MenuIcons
-import io.github.tledkov.hikelists.ui.common.SwatchRow
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
-import io.github.tledkov.hikelists.ui.common.WeightInput
 import io.github.tledkov.hikelists.ui.inventory.InventoryViewModel
 import io.github.tledkov.hikelists.ui.inventory.InventoryViewModelFactory
 
@@ -76,9 +65,6 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
 
     private lateinit var itemsAdapter: ListItemsAdapter
 
-    /** Ряд свотчей цвета (палитра + «ромашка»), вид задаёт layout. */
-    private var swatchRow: SwatchRow? = null
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -94,7 +80,6 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         setupToolbar()
         setupNameField()
         setupRecyclerView()
-        setupColorRow()
         setupStatsRow()
         setupCountEditingDismiss()
 
@@ -107,7 +92,6 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
             if (binding.listMainEditNameInput.text.toString() != draft.name) {
                 binding.listMainEditNameInput.setText(draft.name)
             }
-            swatchRow?.highlight(draft.color)
             refreshActionsEnabled(draft.name)
             // Удалять можно только сохранённый список — в том числе тот, что был
             // создан в этом визите (аргумент навигации всё ещё «новый список»).
@@ -137,31 +121,6 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
     private fun updateRows() {
         val draft = listsVm.draftLd.value ?: return
         itemsAdapter.setRows(draft, listsVm.sublistsLd.value.orEmpty())
-    }
-
-    private fun setupColorRow() {
-        swatchRow = SwatchRow.populate(
-            binding.listMainEditSwatches,
-            binding.listMainEditColorCustom,
-            listsVm.draftLd.value?.color,
-            onSwatch = { color -> listsVm.setDraftColor(color) },
-            onCustom = {
-                ColorPickerDialogFragment.show(
-                    parentFragmentManager,
-                    listsVm.draftLd.value?.color ?: ListColorPalette.random(),
-                )
-            },
-        )
-        // «Палитра» произвольного цвета отдаёт результат через Fragment Result API.
-        setFragmentResultListener(ColorPickerDialogFragment.RESULT_KEY) { _, bundle ->
-            listsVm.setDraftColor(bundle.getInt(ColorPickerDialogFragment.RESULT_COLOR))
-        }
-    }
-
-    /** Панель цвета показывается/скрывается пунктом «цвет списка» в overflow-меню. */
-    private fun toggleColorRow() {
-        binding.listMainEditColorRow.visibility =
-            if (binding.listMainEditColorRow.isVisible) View.GONE else View.VISIBLE
     }
 
     /**
@@ -324,12 +283,11 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
                     openChecklist()
                     true
                 }
-                R.id.action_change_color -> {
-                    toggleColorRow()
-                    true
-                }
-                R.id.action_target_weight -> {
-                    showTargetWeightDialog()
+                R.id.action_edit_meta -> {
+                    itemsAdapter.collapseCountEditing()
+                    requireView().findNavController().navigate(
+                        EditListFragmentDirections.actionEditListFragmentToEditListMetaFragment(args.listId)
+                    )
                     true
                 }
                 R.id.action_share -> {
@@ -368,61 +326,6 @@ class EditListFragment : Fragment(), ListItemsAdapter.OnItemClickListener {
         }
     }
 
-    /**
-     * Диалог «Целевой вес» (лимит багажа): ввод в «итоговых» единицах — кг/lb
-     * с одним знаком (WeightInput.parseList). «Снять» убирает лимит (null).
-     */
-    private fun showTargetWeightDialog() {
-        val dialogBinding = DialogTargetWeightBinding.inflate(layoutInflater)
-        val weightUnit = SettingsRepository.weightUnit
-        val appLocale = binding.root.resources.configuration.locales[0]
-
-        dialogBinding.targetWeightLayout.suffixText = getString(
-            when (weightUnit) {
-                WeightUnit.GRAM -> R.string.weight_unit_kilogram
-                WeightUnit.OUNCE, WeightUnit.POUND -> R.string.weight_unit_pound
-            }
-        )
-        // Те же два свойства поля, что у веса предмета (грабля 17): фильтр цифр
-        // с локальным разделителем + тип поля для клавиатуры, по порядку.
-        dialogBinding.targetWeightInput.keyListener =
-            DigitsKeyListener.getInstance(appLocale, false, true)
-        dialogBinding.targetWeightInput.setRawInputType(
-            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        )
-        listsVm.draftLd.value?.targetGr?.let { target ->
-            dialogBinding.targetWeightInput.setText(
-                WeightInput.formatList(Weight(target), weightUnit, appLocale)
-            )
-        }
-
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.target_weight_title)
-            .setView(dialogBinding.root)
-            .setPositiveButton(R.string.save, null)
-            .setNeutralButton(R.string.target_weight_clear, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val text = dialogBinding.targetWeightInput.text?.toString().orEmpty()
-                val weight = WeightInput.parseList(text, weightUnit)
-                if (weight == null) {
-                    dialogBinding.targetWeightLayout.error =
-                        getString(R.string.error_weight_invalid)
-                    return@setOnClickListener
-                }
-                listsVm.setDraftTargetWeight(weight.weightGr)
-                dialog.dismiss()
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                listsVm.setDraftTargetWeight(null)
-                dialog.dismiss()
-            }
-        }
-        dialog.show()
-    }
 
     /** Save и «Чеклист» (он тоже сохраняет список) доступны при непустом имени. */
     private fun refreshActionsEnabled(name: String) {

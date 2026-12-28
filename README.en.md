@@ -88,7 +88,8 @@ is packed in more than one place: a backpack, a duffel bag, carry-on luggage.
 - The list name is edited right in the header.
 - Tap **×N** to change the quantity: use the − / + buttons or type a number.
 - The trash icon removes an item from the list. The item itself stays in the inventory.
-- The colored stripe on the left of a row is the category color of the item.
+- The colored stripe on the left of a row is the category color of the item;
+  the second line is its description from the inventory (when present).
 
 Below the items of the list itself come **sections of its sublists**: a divider with
 the sublist's name, color and weight, and its items underneath. A long press on any
@@ -114,16 +115,19 @@ Toolbar buttons, left to right:
 | Add item | **+** | Opens the [item picker](#item-picker). |
 | Checklist | List with check marks | Saves the list and opens the [checklist](#checklist) for packing. |
 | Save | Floppy disk | Writes the changes and stays in the editor. |
-| More | Three vertical dots | Opens the menu: **Target weight**, **List color**, **Share** and **Delete**. |
+| More | Three vertical dots | Opens the menu: **Editing**, **Share** and **Delete**. |
 
-The list color is picked from a palette of 12 colors; the palette scrolls sideways on
-narrow screens. The multicolored **flower** button opens a custom color picker — hue,
-saturation and brightness.
+**Editing** in the menu opens the list properties screen: the **target weight**
+(a baggage allowance — for example, an airline limit; an empty field removes it),
+the **description** shown on the list card, and the list **color**. The color is
+picked from a palette of 12 colors; the palette scrolls sideways on narrow
+screens and settles on a whole swatch, the selected one marked with a ring
+in the theme's text color. The multicolored **flower** button (behind a thin
+divider line) opens a custom color picker — hue, saturation and brightness.
 
-**Target weight** in the menu sets a weight limit for the list — for example, an
-airline baggage allowance. The summary row then shows `Total: 10.0 kg / 20.0 kg`,
-and turns red when the limit is exceeded. The [statistics](#list-statistics) screen
-shows by how much you are over.
+The summary row then shows `Total: 10.0 kg / 20.0 kg`, and turns red when
+the limit is exceeded. The [statistics](#list-statistics) screen shows
+by how much you are over.
 
 > **Changes are not saved automatically.** Tap **Save** to keep them. Leaving the editor
 > with the back button or the arrow without saving discards unsaved changes. Opening
@@ -203,8 +207,8 @@ The statistics screen has its own **Share** — see [List statistics](#list-stat
 - **Edit categories** — add, rename, recolor and delete categories. When a category is
   deleted, its items stay in the inventory under **All items** without a category —
   open an item to assign it to another one. Two flags drive the
-  [list statistics](#list-statistics): **Big three** (backpack, shelter, sleeping bag)
-  and **Base category**. Turn the latter off for consumables such as food or fuel —
+  [list statistics](#list-statistics): **Big three** (tent, sleeping bag, backpack)
+  and **Variable weight** — turn it on for consumables such as food or fuel:
   their weight is then reported separately.
 
 ### Backup, restore and import

@@ -52,7 +52,7 @@ class BackupRepository(
                     snapshot.categories.map {
                         listOf(
                             it.id.toString(), it.name, it.description, it.color.toString(),
-                            it.isBigThree.toString(), it.isBase.toString()
+                            it.isBigThree.toString(), it.isVariable.toString()
                         )
                     }
                 )
@@ -204,7 +204,7 @@ class BackupRepository(
                 description = row.text(2),
                 color = row.int(3),
                 isBigThree = row.bool(4) ?: false,
-                isBase = row.bool(5) ?: true,
+                isVariable = row.bool(5) ?: false,
             )
         }
     }
@@ -339,7 +339,7 @@ class BackupRepository(
 
         /** Заголовки копий схем 2–4 и текущей (v5 с иерархией). */
         val CATEGORY_HEADER_V2 = listOf("id", "name", "description", "color")
-        val CATEGORY_HEADER = CATEGORY_HEADER_V2 + listOf("isBigThree", "isBase")
+        val CATEGORY_HEADER = CATEGORY_HEADER_V2 + listOf("isBigThree", "isVariable")
         val LIST_HEADER_V2 = CATEGORY_HEADER_V2
         val LIST_HEADER_V3 = LIST_HEADER_V2 + listOf("savedAt")
         val LIST_HEADER_V4 = LIST_HEADER_V3 + listOf("targetGr")

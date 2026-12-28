@@ -131,8 +131,9 @@
 
     <!-- Indicatori di categoria e statistiche dell'elenco -->
     <string name="category_big_three">I tre grandi</string>
-    <string name="category_base">Categoria base</string>
-    <string name="category_flags_hint">Disattiva per i consumabili come cibo o combustibile</string>
+    <string name="category_big_three_hint">Tenda (riparo), sacco a pelo, zaino</string>
+    <string name="category_variable">Peso variabile</string>
+    <string name="category_variable_hint">Cibo, carburante e altri consumabili — contati a parte</string>
     <string name="category_food_fuel">Cibo e combustibile</string>
     <string name="stats_title">Statistiche dell’elenco</string>
     <string name="stats_base">Attrezzatura base</string>
@@ -146,9 +147,10 @@
     <string name="move_item_to">Sposta in…</string>
     <string name="stats_sublists">Sottoliste</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Modifica</string>
+    <string name="list_description_label">Descrizione</string>
     <string name="target_weight_title">Peso obiettivo</string>
-    <string name="target_weight_hint">Peso obiettivo</string>
-    <string name="target_weight_clear">Rimuovi</string>
+    <string name="target_weight_hint">Vuoto — nessun limite</string>
     <string name="list_stats_total_with_target">Totale: %1$s / %2$s</string>
     <string name="stats_target">Peso obiettivo: %1$s</string>
     <string name="stats_target_exceeded">Peso obiettivo: %1$s — eccedenza di %2$s</string>

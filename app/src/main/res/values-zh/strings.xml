@@ -129,8 +129,9 @@
 
     <!-- 类别标记与列表统计 -->
     <string name="category_big_three">三大件</string>
-    <string name="category_base">基础类别</string>
-    <string name="category_flags_hint">食物、燃料等消耗品请关闭</string>
+    <string name="category_big_three_hint">帐篷（庇护所）、睡袋、背包</string>
+    <string name="category_variable">变量重量</string>
+    <string name="category_variable_hint">食物、燃料等消耗品单独计算</string>
     <string name="category_food_fuel">食物与燃料</string>
     <string name="stats_title">列表统计</string>
     <string name="stats_base">基础装备</string>
@@ -144,9 +145,10 @@
     <string name="move_item_to">移动到…</string>
     <string name="stats_sublists">子列表</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">编辑</string>
+    <string name="list_description_label">描述</string>
     <string name="target_weight_title">目标重量</string>
-    <string name="target_weight_hint">目标重量</string>
-    <string name="target_weight_clear">清除</string>
+    <string name="target_weight_hint">留空 — 无限制</string>
     <string name="list_stats_total_with_target">合计：%1$s / %2$s</string>
     <string name="stats_target">目标重量：%1$s</string>
     <string name="stats_target_exceeded">目标重量：%1$s — 超出 %2$s</string>

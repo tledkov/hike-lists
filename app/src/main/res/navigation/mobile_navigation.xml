@@ -66,6 +66,22 @@
         <action
             android:id="@+id/action_editListFragment_to_editItemFragment"
             app:destination="@id/editItemFragment" />
+        <!-- «Редактирование»: целевой вес и описание списка. -->
+        <action
+            android:id="@+id/action_editListFragment_to_editListMetaFragment"
+            app:destination="@id/editListMetaFragment" />
+    </fragment>
+
+    <!-- «Редактирование» списка: целевой вес и описание; поля применяются
+         к черновику редактора, из которого открыт фрагмент. -->
+    <fragment
+        android:id="@+id/editListMetaFragment"
+        android:name="io.github.tledkov.hikelists.ui.lists.EditListMetaFragment"
+        android:label="EditListMetaFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer"
+            android:defaultValue="-1" />
     </fragment>
 
     <fragment

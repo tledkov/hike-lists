@@ -108,9 +108,9 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
   источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
   дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
-- `Category(id, name, description, color, isBigThree = false, isBase = true)` — `toString()`
+- `Category(id, name, description, color, isBigThree = false, isVariable = false)` — `toString()`
   = name (для spinner/dropdown). Флаги гонят статистику списка: «большая тройка»
-  (рюкзак, укрытие, спальник) и «базовая» (снятый флажок = расходуемое: еда, топливо).
+  (палатка, спальник, рюкзак) и «переменный вес» (еда, топливо).
 - `InventoryList(id, name, description, items: List<UsedItem>, color, savedAt = 0,
   targetGr = null, path = "")` + `weight()` (вес с учётом ×count), `checkedCount()` (число
   отмеченных строк), `checklistOrder()` (неотмеченные, потом отмеченные; внутри —
@@ -134,7 +134,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   импортов `android.*` (юнит-тесты падают на заглушке android.jar).
 
 ### data/
-- Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isBase`),
+- Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isVariable`),
   `ItemsListEntity` (`savedAt`, `targetGr`, `path`), `RelationItemToItemsListEntity`
   (все color: Int; в entity-файлах НЕ удалять импорт `...Companion.TABLE_NAME` — Room/KSP падает).
   Новые колонки получают `@ColumnInfo(defaultValue = …)`, повторяющий миграцию.
@@ -164,7 +164,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
   категории).
 - `data/csv/CsvUtil` (`line`/`rows`).
-- `HikeListsDatabase`: **version 5** + `MIGRATION_2_3` (флаги категорий, `savedAt`),
+- `HikeListsDatabase`: **version 5** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
   `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`) —
   настоящие миграции (приложение опубликовано, destructive стёр бы данные);
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)` — при апгрейде
@@ -195,10 +195,17 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   «Итого: X / Y» красным при превышении, тап → экран статистики; **долгий тап на
   предмете — контекстное меню** PopupMenu с иконками: Редактировать (→ инвентарь) /
   Переложить (диалог целей) / Удалить) + `ListItemsAdapter` (три типа строк:
-  свой предмет — редактор количества/корзина; заголовок секции подсписка
-  `item_list_section.xml` — имя, полоска, вес; предмет подсписка — только
-  просмотр и долгий тап; свои предметы идут первыми — индекс строки = индекс
-  в черновике). Отметок «собрано» в редакторе нет.
+  свой предмет — редактор количества/корзина, вторая строка — **description**
+  предмета (категория видна цветом полоски; пустое описание скрывается);
+  заголовок секции подсписка `item_list_section.xml` — имя, полоска, вес;
+  предмет подсписка — только просмотр и долгий тап, с отступом 20dp;
+  свои предметы идут первыми — индекс строки = индекс в черновике).
+  Отметок «собрано» в редакторе нет. **`EditListMetaFragment`** — «Редактирование»
+  из overflow: целевой вес (пустое поле снимает лимит), description списка
+  и **цвет** (ряд SwatchRow: выбор — сразу в черновик; «ромашка» через
+  Fragment Result API). Поля применяются к черновику кнопкой Save.
+  Меню редактора: add/checklist/save + overflow «Редактирование»/Share/Delete
+  (пункт «Цвет списка» и панель цвета в AppBar удалены).
 - `ui/checklist/`: `ChecklistFragment` (arg listId) + `ChecklistViewModel`
   (дерево багажа реактивно: `getAllInventoryLists` → `ListTree.subtreeOf`; отметка —
   `setItemChecked(listId владельца, …)`; toggleAll — по всем спискам дерева)
@@ -222,12 +229,14 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   применяется кнопкой Save, back — отмена).
 - `ui/settings/`: `SettingsFragment` (единицы веса, категории, Backup/Restore/Import,
   секция About: версия + ссылка на GitHub), `SettingsViewModel`, `EditCategoriesFragment`
-  (диалог категории: имя, палитра, «ромашка», чекбоксы «большая тройка»/«базовая»)
+  (меню «+» в тулбаре вместо FAB; диалог категории: имя, палитра, «ромашка»,
+  чекбоксы «большая тройка»/«переменный вес» с подписями-пояснениями)
   + `EditCategoriesViewModel` + `CategoriesAdapter` (метки нестандартных флагов).
 - `ui/common/`: `CategoryStripeBinder` (полоска цвета категории слева в строках
   редактора списка, инвентаря и пикера; без категории — серый), `ListColorPalette`
   (12 пастельных цветов Material 300 + random()), `SwatchRow` (класс: свотчи в
-  `HorizontalScrollView` + «ромашка» произвольного цвета, закреплённая вне скролла;
+  горизонтальном RecyclerView + «ромашка» произвольного цвета за тонкой
+  линией-разделителем; `SwatchSnapHelper` доводит скролл до целого кружка;
   свой цвет помечается цветной обводкой), `ColorPickerDialogFragment` (тон/насыщенность/
   яркость, результат через Fragment Result API), `WeightFormatter` (отображение по
   настройкам; `formatWeight` — г до кг / oz до lb без потери мелких значений),
@@ -419,8 +428,47 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     переопределён `android:textColorPrimary` до сплошного чёрного/белого:
     у Material Components в светлой теме он 87% чёрного (#DE000000) и тоже
     выглядит серым.
+33. **До релиза схему БД можно переписывать на месте** — редактировать саму
+    миграцию (2→3: isBase → isVariable) и даже переименовывать колонки, не
+    поднимая version. ВСЕ debug-установки при этом сносятся (pm clear): их
+    БД несовместимы со «стёртой» историей, Room падает на открытии. После
+    релиза это запрещено — только новые миграции поверх (грабли 9/20).
+    Устаревшие JSON-схемы (`3.json`, `4.json`) при этом удаляются: они
+    описывают версию, которой больше не существует (история — в git).
 
 ## Состояние (2026-12-28)
+
+- **Фаза 10: косметика и доработки UI по замечаниям пользователя (2026-12-28,
+  в том же незакоммиченном наборе).** Партия 1 — полоски 8dp+отступ, фоны
+  строк «Итого»/секций, сплошной основной цвет текста, чеклист без моргания
+  (грабли 32, скриншоты пересняты). Палитра цветов: свотчи переехали с
+  HorizontalScrollView на RecyclerView + `SwatchSnapHelper` (после инерции —
+  доводка к целому кружку, разделитель перед «ромашкой»; проверено пиксельно
+  в редакторе и в диалоге категории). Затем палитра переехала из панели
+  редактора (AppBar) на экран «Редактирование» — пункт меню «Цвет списка»
+  удален; кольцо выбранного свотча — `?android:attr/textColorPrimary`
+  вместо белого (на белом фоне диалога и нового экрана белое было невидимо;
+  проверено: чёрное в светлой, белое в тёмной). Партия 2 — вторая строка предмета в
+  редакторе = description (категория — цветом полоски), предметы подсписков
+  с отступом 20dp; **`isBase` → `isVariable`** с редактированием миграции 2→3
+  без подъёма версии (грабля 33: релиза не было, debug-БД сносятся; схемы
+  3.json/4.json удалены; бэкап-колонка `isVariable`, isBase-заголовки не
+  принимаются); фрагмент **«Редактирование»** (`EditListMetaFragment`):
+  целевой вес + описание списка (диалог целевого веса удалён вместе с
+  `dialog_target_weight.xml` и `baseline_flag_24`); диалог категории — чекбоксы
+  «Большая тройка»/«Переменный вес» с подписями («Палатка (укрытие), спальник,
+  рюкзак» / про расходники); экран категорий — меню «+» вместо FAB; демо-сид:
+  описания у ключевых предметов (Tent «Double wall, two poles» и т. д.),
+  Food & fuel `isVariable=true`. Строки ×7 (`category_variable`,
+  `category_big_three_hint`, `category_variable_hint`, `edit_list_meta`,
+  `list_description_label`, переформулированный `target_weight_hint`; удалены
+  `category_base`, `category_flags_hint`, `target_weight_clear`). Проверено на
+  эмуляторе: диалог категории (подписи под обоими чекбоксами), метка Variable
+  у Food & fuel, меню «+», строки с описаниями (пустые — скрыты) и отступами
+  подсписков, «Редактирование» → вес 12 + описание → черновик → Save → дробь
+  «Total: 10.7 kg / 12.0 kg» и описание на карточке; README ×2 и RuStore-
+  карточка переформулированы, `list-editor.png` переснят. 86 юнит-тестов,
+  lint — без новых предупреждений.
 
 - **Косметические правки UI по замечаниям пользователя (2026-12-28, в том же
   незакоммиченном наборе).** Полоска категории в редакторе списка, инвентаре и
@@ -563,7 +611,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 ## Демо-данные (кратко)
 
 Категории: Backpack и To Sleep («большая тройка»), Primary (снаряжение первой
-необходимости), Secondary (лагерь/кухня), Clothing, Food & fuel (`isBase=false`,
+необходимости), Secondary (лагерь/кухня), Clothing, Food & fuel (`isVariable=true`,
 расходуемое) — по 2–7 предметов, итого 32. Списки: Weekend hike (id 1, 13 позиций,
 Headlamp и Socks отмечены, Socks ×2, цвет teal #4DB6AC, `savedAt` = момент сида),
 Day hike (id 2, 10 позиций, цвет indigo #7986CB, `savedAt` = день раньше).

@@ -131,8 +131,9 @@
 
     <!-- Indicateurs de catégorie et statistiques de la liste -->
     <string name="category_big_three">Les trois grands</string>
-    <string name="category_base">Catégorie de base</string>
-    <string name="category_flags_hint">Désactivez pour les consommables comme la nourriture ou le combustible</string>
+    <string name="category_big_three_hint">Tente (abri), sac de couchage, sac à dos</string>
+    <string name="category_variable">Poids variable</string>
+    <string name="category_variable_hint">Nourriture, combustible et autres consommables — comptés à part</string>
     <string name="category_food_fuel">Nourriture et combustible</string>
     <string name="stats_title">Statistiques de la liste</string>
     <string name="stats_base">Équipement de base</string>
@@ -146,9 +147,10 @@
     <string name="move_item_to">Déplacer vers…</string>
     <string name="stats_sublists">Sous-listes</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Édition</string>
+    <string name="list_description_label">Description</string>
     <string name="target_weight_title">Poids cible</string>
-    <string name="target_weight_hint">Poids cible</string>
-    <string name="target_weight_clear">Retirer</string>
+    <string name="target_weight_hint">Vide — sans limite</string>
     <string name="list_stats_total_with_target">Total : %1$s / %2$s</string>
     <string name="stats_target">Poids cible : %1$s</string>
     <string name="stats_target_exceeded">Poids cible : %1$s — dépassement de %2$s</string>

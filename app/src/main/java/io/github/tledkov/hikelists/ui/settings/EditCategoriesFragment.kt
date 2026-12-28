@@ -50,6 +50,16 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
         binding.editCategoriesToolbar.setNavigationOnClickListener {
             it.findNavController().popBackStack()
         }
+        // «+» в тулбаре — как на других экранах (FAB убран).
+        binding.editCategoriesToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_add_category -> {
+                    showCategoryDialog(null)
+                    true
+                }
+                else -> false
+            }
+        }
 
         adapter = CategoriesAdapter(this)
         binding.editCategoriesList.apply {
@@ -59,10 +69,6 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
 
         vm.categoriesLd.observe(viewLifecycleOwner) { categories ->
             adapter.setCategories(categories)
-        }
-
-        binding.editCategoriesAddFab.setOnClickListener {
-            showCategoryDialog(null)
         }
 
         // «Палитра» произвольного цвета отдаёт результат через Fragment Result API;
@@ -114,7 +120,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
 
         dialogBinding.editCategoryNameInput.setText(category?.name.orEmpty())
         dialogBinding.editCategoryBigThreeCheck.isChecked = category?.isBigThree ?: false
-        dialogBinding.editCategoryBaseCheck.isChecked = category?.isBase ?: true
+        dialogBinding.editCategoryVariableCheck.isChecked = category?.isVariable ?: false
 
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(
@@ -146,7 +152,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
                         description = category?.description ?: "",
                         color = selectedColor,
                         isBigThree = dialogBinding.editCategoryBigThreeCheck.isChecked,
-                        isBase = dialogBinding.editCategoryBaseCheck.isChecked,
+                        isVariable = dialogBinding.editCategoryVariableCheck.isChecked,
                     )
                 )
                 dialog.dismiss()

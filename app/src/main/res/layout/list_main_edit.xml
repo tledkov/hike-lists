@@ -48,50 +48,6 @@
             android:textSize="20sp"
             tools:text="Winter packraft solo" />
 
-        <!-- Выбор цвета полоски списка: показывается по кнопке «цвет списка» в меню
-             (overflow), скрывается после выбора или повторного тапа. Цвет применяется
-             сразу, выбранный отмечен белым кольцом. Свотчи прокручиваются
-             горизонтально (на узком экране ряд не выезжает за край), «ромашка»
-             произвольного цвета закреплена справа и всегда видна. -->
-        <LinearLayout
-            android:id="@+id/list_main_edit_color_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingTop="0dp"
-            android:paddingEnd="4dp"
-            android:paddingBottom="0dp"
-            android:visibility="gone">
-
-            <HorizontalScrollView
-                android:id="@+id/list_main_edit_color_scroll"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/list_main_edit_swatches"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp" />
-            </HorizontalScrollView>
-
-            <ImageView
-                android:id="@+id/list_main_edit_color_custom"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_color_flower"
-                android:contentDescription="@string/color_custom"
-                android:padding="6dp"
-                android:src="@drawable/ic_color_flower" />
-        </LinearLayout>
-
     </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Строка статистики черновика: общий вес. Появляется с первым предметом;

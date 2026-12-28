@@ -40,8 +40,8 @@
             android:text="@string/category_color"
             android:textColor="?android:attr/textColorSecondary" />
 
-        <!-- Свотчи прокручиваются горизонтально; «ромашка» произвольного цвета
-             закреплена справа и всегда видна. -->
+        <!-- Свотчи прокручиваются и доводятся до целого кружка (SwatchSnapHelper);
+             «ромашка» произвольного цвета закреплена справа и отделена линией. -->
         <LinearLayout
             android:id="@+id/edit_category_color_row"
             android:layout_width="match_parent"
@@ -54,19 +54,21 @@
             android:paddingEnd="0dp"
             android:paddingBottom="4dp">
 
-            <HorizontalScrollView
-                android:id="@+id/edit_category_color_scroll"
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/edit_category_swatches"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:scrollbars="none">
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:scrollbars="none" />
 
-                <LinearLayout
-                    android:id="@+id/edit_category_swatches"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:background="@color/separatorGray" />
 
             <ImageView
                 android:id="@+id/edit_category_color_custom"
@@ -78,8 +80,9 @@
                 android:src="@drawable/ic_color_flower" />
         </LinearLayout>
 
-        <!-- Флаги для статистики списка: «большая тройка» и «базовая»
-             (снятый флажок = расходуемое снаряжение). -->
+        <!-- Флаги для статистики списка: «большая тройка» и «переменный вес»
+             (еда, топливо и прочие расходники). Подписи под чекбоксами поясняют,
+             что в каждую группу входит. -->
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/edit_category_big_three_check"
             android:layout_width="match_parent"
@@ -87,18 +90,25 @@
             android:layout_marginTop="8dp"
             android:text="@string/category_big_three" />
 
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/edit_category_base_check"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/category_base" />
-
         <TextView
-            android:id="@+id/edit_category_flags_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:text="@string/category_flags_hint"
+            android:text="@string/category_big_three_hint"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/edit_category_variable_check"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/category_variable" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/category_variable_hint"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp" />
 

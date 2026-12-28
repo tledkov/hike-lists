@@ -43,7 +43,7 @@
         app:layout_constraintEnd_toStartOf="@+id/item_element_weight"
         app:layout_constraintStart_toStartOf="@id/item_element_name"
         app:layout_constraintTop_toBottomOf="@id/item_element_name"
-        tools:text="Backpack" />
+        tools:text="Down fill, mummy shape" />
 
     <TextView
         android:id="@+id/item_element_weight"

@@ -131,8 +131,9 @@
 
     <!-- Флаги категорий и статистика списка -->
     <string name="category_big_three">Большая тройка</string>
-    <string name="category_base">Базовая категория</string>
-    <string name="category_flags_hint">Выключите для расходников — еды, топлива и т. п.</string>
+    <string name="category_big_three_hint">Палатка (укрытие), спальник, рюкзак</string>
+    <string name="category_variable">Переменный вес</string>
+    <string name="category_variable_hint">Еда, топливо и другие расходники — считаются отдельно</string>
     <string name="category_food_fuel">Еда и топливо</string>
     <string name="stats_title">Статистика списка</string>
     <string name="stats_base">Базовое снаряжение</string>
@@ -146,9 +147,10 @@
     <string name="move_item_to">Переложить в…</string>
     <string name="stats_sublists">Подсписки</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Редактирование</string>
+    <string name="list_description_label">Описание</string>
     <string name="target_weight_title">Целевой вес</string>
-    <string name="target_weight_hint">Целевой вес</string>
-    <string name="target_weight_clear">Снять</string>
+    <string name="target_weight_hint">Пусто — без лимита</string>
     <string name="list_stats_total_with_target">Итого: %1$s / %2$s</string>
     <string name="stats_target">Целевой вес: %1$s</string>
     <string name="stats_target_exceeded">Целевой вес: %1$s — превышение %2$s</string>

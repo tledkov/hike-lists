@@ -56,7 +56,7 @@ class BackupRepositoryTest {
     private suspend fun seedDemo() {
         db.withTransaction {
             db.categoryDao().upsert(
-                CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isBase = false)
+                CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isVariable = true)
             )
             db.itemDao().upsert(ItemEntity(1, 1, 500, "Item, with comma", "", ""))
             db.itemDao().upsert(ItemEntity(2, null, 40, "Second \"item\"", "", ""))
@@ -118,7 +118,7 @@ class BackupRepositoryTest {
         assertEquals("Cat", cats[0].name)
         // Флаги категории — туда и обратно
         assertTrue(cats[0].isBigThree)
-        assertFalse(cats[0].isBase)
+        assertTrue(cats[0].isVariable)
         val items = db.itemDao().getAllSnapshot()
         assertEquals(2, items.size)
         assertEquals("Item, with comma", items[0].name) // CSV-квотинг запятых ✓
@@ -217,7 +217,7 @@ class BackupRepositoryTest {
         val category = db.categoryDao().getAllSnapshot().single()
         assertEquals("Cat", category.name)
         assertFalse(category.isBigThree)
-        assertTrue(category.isBase)
+        assertFalse(category.isVariable)
         assertEquals(0L, db.itemListsDao().getAllSnapshot().single().savedAt)
         assertNull(db.itemListsDao().getAllSnapshot().single().targetGr) // лимита в старой копии нет
         assertEquals(1, db.relationItemToItemListsDao().getAllSnapshot().size)
@@ -231,7 +231,7 @@ class BackupRepositoryTest {
         ZipFile(file).use { zip ->
             fun text(name: String) = zip.getInputStream(zip.getEntry(name)).readBytes().toString(Charsets.UTF_8)
             assertTrue(text("manifest.txt").contains("schemaVersion=5"))
-            assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isBase")
+            assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isVariable")
             assertTrue(
                 text("items_list.csv").lineSequence().first() ==
                     "id,name,description,color,savedAt,targetGr,path"

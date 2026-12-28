@@ -47,7 +47,7 @@ data class ListStats(
                 val category = usedItem.item.category
                 byCategory[category] = (byCategory[category] ?: 0) + weight
                 if (category?.isBigThree == true) bigThree += weight
-                if (category?.isBase == false) variable += weight
+                if (category?.isVariable == true) variable += weight
             }
 
             val total = byCategory.values.sum()

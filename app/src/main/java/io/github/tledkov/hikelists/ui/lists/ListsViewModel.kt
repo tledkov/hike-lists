@@ -149,6 +149,12 @@ class ListsViewModel(
         _draftLd.value = draft.copy(targetGr = targetGr)
     }
 
+    /** Описание списка (заметки о списке). */
+    fun setDraftDescription(description: String) {
+        val draft = _draftLd.value ?: return
+        _draftLd.value = draft.copy(description = description)
+    }
+
     /**
      * Сбрасывает черновик: вызывается при выходе из редактора (отмена/удаление/после
      * сохранения), чтобы следующий вход показал состояние из БД, а не старые правки.

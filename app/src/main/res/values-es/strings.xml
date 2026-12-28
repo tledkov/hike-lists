@@ -130,8 +130,9 @@
 
     <!-- Category flags and list statistics -->
     <string name="category_big_three">Los tres grandes</string>
-    <string name="category_base">Categoría base</string>
-    <string name="category_flags_hint">Desactívelo para consumibles como comida o combustible</string>
+    <string name="category_big_three_hint">Tienda (refugio), saco de dormir, mochila</string>
+    <string name="category_variable">Peso variable</string>
+    <string name="category_variable_hint">La comida, el combustible y otros consumibles se cuentan aparte</string>
     <string name="category_food_fuel">Comida y combustible</string>
     <string name="stats_title">Estadísticas de la lista</string>
     <string name="stats_base">Equipo base</string>
@@ -145,9 +146,10 @@
     <string name="move_item_to">Mover a…</string>
     <string name="stats_sublists">Sublistas</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Edición</string>
+    <string name="list_description_label">Descripción</string>
     <string name="target_weight_title">Peso objetivo</string>
-    <string name="target_weight_hint">Peso objetivo</string>
-    <string name="target_weight_clear">Quitar</string>
+    <string name="target_weight_hint">Vacío — sin límite</string>
     <string name="list_stats_total_with_target">Total: %1$s / %2$s</string>
     <string name="stats_target">Peso objetivo: %1$s</string>
     <string name="stats_target_exceeded">Peso objetivo: %1$s — exceso de %2$s</string>

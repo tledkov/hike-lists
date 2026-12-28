@@ -40,7 +40,7 @@ class CategoryRepositoryImpl(
             cat.description,
             cat.color,
             cat.isBigThree,
-            cat.isBase,
+            cat.isVariable,
         )
 
     private fun convert(cat: Category): CategoryEntity =
@@ -50,6 +50,6 @@ class CategoryRepositoryImpl(
             cat.description,
             cat.color,
             cat.isBigThree,
-            cat.isBase,
+            cat.isVariable,
         )
 }

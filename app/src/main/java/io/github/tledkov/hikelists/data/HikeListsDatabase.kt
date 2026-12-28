@@ -37,11 +37,13 @@ abstract class HikeListsDatabase : RoomDatabase() {
         private const val DATABASE_NAME = "hiking-list.db"
 
         /**
-         * 2 → 3: флаги категорий («большая тройка», «базовая») и время
+         * 2 → 3: флаги категорий («большая тройка», «переменный вес») и время
          * сохранения списка. Настоящая миграция, а не пересоздание: приложение
          * опубликовано, destructive-пересоздание стёрло бы данные пользователей.
          * DEFAULT повторяют @ColumnInfo(defaultValue) entity — свежая установка
          * и мигрированная БД имеют одинаковую схему (проверяет MigrationTest).
+         * История переписана до релиза: ранние debug-сборки фаз 1–2 с колонкой
+         * isBase несовместимы (debug-версии сбрасываются).
          */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -51,7 +53,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
-                        "ADD COLUMN isBase INTEGER NOT NULL DEFAULT 1"
+                        "ADD COLUMN isVariable INTEGER NOT NULL DEFAULT 0"
                 )
                 db.execSQL(
                     "ALTER TABLE ${ItemsListEntity.TABLE_NAME} " +
@@ -133,53 +135,54 @@ abstract class HikeListsDatabase : RoomDatabase() {
             }
 
             // --- Категории. Backpack и To Sleep — «большая тройка»; «Еда и топливо» —
-            // расходуемое (не базовое): так демо-статистика показывает все три веса.
+            // переменный вес (расходуемое): так демо-статистика показывает все три веса.
             insertCategory(db, context, 1, R.string.category_backpack, R.color.category_backpack, isBigThree = true)
             insertCategory(db, context, 2, R.string.category_to_sleep, R.color.category_to_sleep, isBigThree = true)
             insertCategory(db, context, 3, R.string.category_primary, R.color.category_primary)
             insertCategory(db, context, 4, R.string.category_secondary, R.color.category_secondary)
             insertCategory(db, context, 5, R.string.category_clothing, R.color.category_clothing)
-            insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isBase = false)
+            insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isVariable = true)
 
-            // --- Предметы инвентаря (демо)
+            // --- Предметы инвентаря (демо). Description — у ключевых предметов,
+            // чтобы вторая строка карточки в редакторе списков была живой.
             // Backpack
-            insertItem(db, 1, 1, 1800, "Hiking backpack 60 L")
+            insertItem(db, 1, 1, 1800, "Hiking backpack 60 L", "Frameless, with a hip belt")
             insertItem(db, 2, 1, 180, "Backpack rain cover")
-            insertItem(db, 3, 1, 450, "Daypack 20 L")
+            insertItem(db, 3, 1, 450, "Daypack 20 L", "For summit days and carry-on")
             insertItem(db, 4, 1, 95, "Dry bag 10 L")
             insertItem(db, 5, 1, 180, "Hydration bladder 2 L")
             // To Sleep
-            insertItem(db, 6, 2, 2600, "Tent 2 person")
+            insertItem(db, 6, 2, 2600, "Tent 2 person", "Double wall, two poles")
             insertItem(db, 7, 2, 300, "Tent footprint")
-            insertItem(db, 8, 2, 1500, "Sleeping bag comfort 0 °C")
+            insertItem(db, 8, 2, 1500, "Sleeping bag comfort 0 °C", "Down fill, mummy shape")
             insertItem(db, 9, 2, 550, "Sleeping mat inflatable")
             insertItem(db, 10, 2, 90, "Inflatable pillow")
             insertItem(db, 11, 2, 60, "Emergency blanket")
             // Primary (essentials)
-            insertItem(db, 12, 3, 120, "Headlamp")
+            insertItem(db, 12, 3, 120, "Headlamp", "With a spare set of batteries")
             insertItem(db, 13, 3, 250, "First aid kit")
             insertItem(db, 14, 3, 120, "Multitool knife")
-            insertItem(db, 15, 3, 210, "Power bank 10000 mAh")
+            insertItem(db, 15, 3, 210, "Power bank 10000 mAh", "Charges a phone twice")
             insertItem(db, 16, 3, 100, "Map and compass")
             insertItem(db, 17, 3, 40, "Fire starter")
             // Secondary (camp / kitchen)
-            insertItem(db, 18, 4, 330, "Gas stove")
+            insertItem(db, 18, 4, 330, "Gas stove", "Screw-on canister stove")
             insertItem(db, 20, 4, 140, "Titanium pot 0.9 L")
             insertItem(db, 21, 4, 20, "Spork")
             insertItem(db, 22, 4, 310, "Water filter")
             insertItem(db, 23, 4, 85, "Mug 450 ml")
             insertItem(db, 24, 4, 30, "Repair tape")
             // Clothing
-            insertItem(db, 25, 5, 350, "Rain jacket")
+            insertItem(db, 25, 5, 350, "Rain jacket", "Breathable membrane, 2.5 layers")
             insertItem(db, 26, 5, 220, "Rain pants")
             insertItem(db, 27, 5, 380, "Fleece jacket")
             insertItem(db, 28, 5, 280, "Merino base layer")
             insertItem(db, 29, 5, 70, "Hiking socks pair")
-            insertItem(db, 30, 5, 60, "Warm hat")
+            insertItem(db, 30, 5, 60, "Warm hat", "Fleece, under the hood")
             insertItem(db, 31, 5, 90, "Sun cap")
-            // Food & fuel (расходуемое)
-            insertItem(db, 19, 6, 380, "Gas canister 230 g")
-            insertItem(db, 32, 6, 600, "Trail food, 1 day")
+            // Food & fuel (переменный вес)
+            insertItem(db, 19, 6, 380, "Gas canister 230 g", "Butane-propane mix")
+            insertItem(db, 32, 6, 600, "Trail food, 1 day", "Lunch, snacks and dinner")
 
             // --- Демо-списки. Weekend hike сохранён позже Day hike — он и сверху.
             val now = System.currentTimeMillis()
@@ -236,7 +239,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
             nameRes: Int,
             colorRes: Int,
             isBigThree: Boolean = false,
-            isBase: Boolean = true,
+            isVariable: Boolean = false,
         ) {
             db.categoryDao().upsert(
                 CategoryEntity(
@@ -246,7 +249,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                     description = "",
                     color = ContextCompat.getColor(context, colorRes),
                     isBigThree = isBigThree,
-                    isBase = isBase,
+                    isVariable = isVariable,
                 )
             )
         }
@@ -256,9 +259,10 @@ abstract class HikeListsDatabase : RoomDatabase() {
             id: Int,
             categoryId: Int,
             weightGr: Int,
-            name: String
+            name: String,
+            description: String = "",
         ) {
-            db.itemDao().upsert(ItemEntity(id, categoryId, weightGr, name, "", ""))
+            db.itemDao().upsert(ItemEntity(id, categoryId, weightGr, name, description, ""))
         }
 
         private suspend fun insertRelation(

@@ -63,10 +63,10 @@ class CategoriesAdapter(
                 ColorStateList.valueOf(category.color)
 
             // Метки — только нестандартные флаги: у категории по умолчанию
-            // («не большая тройка», «базовая») подписи нет.
+            // («не большая тройка», не переменный вес) подписи нет.
             val labels = buildList<Int> {
                 if (category.isBigThree) add(R.string.category_big_three)
-                if (!category.isBase) add(R.string.stats_variable_short)
+                if (category.isVariable) add(R.string.stats_variable_short)
             }
             binding.categoryFlags.isVisible = labels.isNotEmpty()
             binding.categoryFlags.text = labels.joinToString(" · ") {

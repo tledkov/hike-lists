@@ -169,12 +169,25 @@ class ListItemsAdapter(
             val context = binding.root.context
 
             binding.itemElementName.text = usedItem.item.name
-            binding.itemElementCategory.text = usedItem.item.category?.name ?: ""
+            // Вторая строка — описание предмета (категория видна цветом полоски);
+            // пустого описания строки нет вовсе.
+            val description = usedItem.item.description
+            binding.itemElementCategory.isVisible = description.isNotEmpty()
+            binding.itemElementCategory.text = description
             binding.itemElementWeight.text = WeightFormatter.formatItemWeight(
                 context,
                 usedItem.item.weight.weightGr
             )
             CategoryStripeBinder.bind(binding.itemElementStripe, usedItem.item.category?.color)
+
+            // Предметы подсписка — с отступом от края, как вложение секции
+            // (отступ равен полоске-заголовку секции).
+            (binding.root.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+                params.marginStart =
+                    if (sublistId != null) (SECTION_ITEM_INDENT_DP * context.resources.displayMetrics.density).toInt()
+                    else 0
+                binding.root.layoutParams = params
+            }
 
             binding.itemElementNormalCluster.isVisible = !editing
             binding.itemElementEditCluster.isVisible = editing
@@ -315,5 +328,8 @@ class ListItemsAdapter(
         const val TYPE_OWN = 0
         const val TYPE_HEADER = 1
         const val TYPE_SUBLIST_ITEM = 2
+
+        /** Отступ строк предметов подсписка — как у полоски заголовка секции. */
+        const val SECTION_ITEM_INDENT_DP = 20
     }
 }

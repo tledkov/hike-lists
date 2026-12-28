@@ -56,7 +56,7 @@ class MigrationTest {
             assertEquals("Cat", category.name)
             assertEquals(0xFF112233.toInt(), category.color)
             assertFalse(category.isBigThree)
-            assertTrue(category.isBase)
+            assertFalse(category.isVariable)
 
             val list = db.itemListsDao().getAllSnapshot().single()
             assertEquals("List", list.name)
@@ -139,7 +139,7 @@ class MigrationTest {
             sq.execSQL(
                 "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                     "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
-                    "isBigThree INTEGER NOT NULL DEFAULT 0, isBase INTEGER NOT NULL DEFAULT 1)"
+                    "isBigThree INTEGER NOT NULL DEFAULT 0, isVariable INTEGER NOT NULL DEFAULT 0)"
             )
             sq.execSQL(
                 "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
@@ -175,7 +175,7 @@ class MigrationTest {
             sq.execSQL(
                 "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                     "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
-                    "isBigThree INTEGER NOT NULL DEFAULT 0, isBase INTEGER NOT NULL DEFAULT 1)"
+                    "isBigThree INTEGER NOT NULL DEFAULT 0, isVariable INTEGER NOT NULL DEFAULT 0)"
             )
             sq.execSQL(
                 "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
@@ -193,7 +193,7 @@ class MigrationTest {
             sq.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
             sq.execSQL("INSERT INTO room_master_table (id, identity_hash) VALUES (42, 'v3-test-hash')")
             sq.execSQL(
-                "INSERT INTO category (id, name, description, color, isBigThree, isBase) " +
+                "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
                     "VALUES (1, 'Cat', '', ${0xFF112233.toInt()}, 1, 0)"
             )
             sq.execSQL("INSERT INTO item (id, categoryId, weightGr, name, description, img) VALUES (1, 1, 500, 'Item', '', '')")

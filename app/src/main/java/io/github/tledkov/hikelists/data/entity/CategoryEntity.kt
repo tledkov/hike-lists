@@ -16,14 +16,14 @@ data class CategoryEntity(
     /** ARGB int */
     val color: Int,
     /**
-     * «Большая тройка» (рюкзак, укрытие, спальник) — для статистики веса списка.
+     * «Большая тройка» (палатка, спальник, рюкзак) — для статистики веса списка.
      * defaultValue повторяет миграцию 2→3: свежая и мигрированная БД одинаковы.
      */
     @ColumnInfo(defaultValue = "0")
     val isBigThree: Boolean = false,
-    /** Базовая категория; false — расходуемое снаряжение (еда, топливо и т. п.). */
-    @ColumnInfo(defaultValue = "1")
-    val isBase: Boolean = true,
+    /** Переменный (расходуемый) вес — еда, топливо и т. п.; для статистики. */
+    @ColumnInfo(defaultValue = "0")
+    val isVariable: Boolean = false,
 ) {
     companion object {
         const val TABLE_NAME = "category"

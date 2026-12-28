@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Меню экрана категорий: «+» добавляет категорию (как на других экранах). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_add_category"
+        android:icon="@drawable/baseline_add_24"
+        android:title="@string/category_new"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+</menu>

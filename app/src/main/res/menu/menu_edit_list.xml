@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Меню редактора списка. Иконками — самые частые действия: добавить предмет,
      чеклист, сохранить. Остальное — в overflow (⋮); его пункты тоже с иконками
-     (задаются в EditListFragment через setOptionalIconsVisible), слева от
-     названия. -->
+     (включаются MenuIcons в EditListFragment), слева от названия. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -30,16 +29,9 @@
     <!-- Пункты overflow: белые векторы тонированы темой, иначе на светлой
          панели они были бы невидимы. -->
     <item
-        android:id="@+id/action_target_weight"
-        android:icon="@drawable/baseline_flag_24"
-        android:title="@string/target_weight_title"
-        app:iconTint="?attr/colorControlNormal"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_change_color"
-        android:icon="@drawable/baseline_palette_24"
-        android:title="@string/list_color"
+        android:id="@+id/action_edit_meta"
+        android:icon="@drawable/baseline_edit_24"
+        android:title="@string/edit_list_meta"
         app:iconTint="?attr/colorControlNormal"
         app:showAsAction="never" />
 

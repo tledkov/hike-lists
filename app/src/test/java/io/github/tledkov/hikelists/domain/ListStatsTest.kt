@@ -10,7 +10,7 @@ class ListStatsTest {
     private val backpack = Category(id = 1, name = "Backpack", description = "", color = 1, isBigThree = true)
     private val sleep = Category(id = 2, name = "To Sleep", description = "", color = 2, isBigThree = true)
     private val kitchen = Category(id = 3, name = "Secondary", description = "", color = 3)
-    private val food = Category(id = 4, name = "Food & fuel", description = "", color = 4, isBase = false)
+    private val food = Category(id = 4, name = "Food & fuel", description = "", color = 4, isVariable = true)
 
     private fun item(id: Int, weightGr: Int, category: Category?) =
         InventoryItem(id = id, category = category, weight = Weight(weightGr), name = "item-$id")

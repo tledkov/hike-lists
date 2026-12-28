@@ -130,8 +130,9 @@
 
     <!-- Category flags and list statistics -->
     <string name="category_big_three">Die drei Großen</string>
-    <string name="category_base">Basiskategorie</string>
-    <string name="category_flags_hint">Für Verbrauchsmaterial wie Essen oder Brennstoff deaktivieren</string>
+    <string name="category_big_three_hint">Zelt (Unterkunft), Schlafsack, Rucksack</string>
+    <string name="category_variable">Verbrauchsgewicht</string>
+    <string name="category_variable_hint">Essen, Brennstoff und anderes Verbrauchsmaterial — wird separat gezählt</string>
     <string name="category_food_fuel">Essen &amp; Brennstoff</string>
     <string name="stats_title">Listenstatistik</string>
     <string name="stats_base">Grundausrüstung</string>
@@ -145,9 +146,10 @@
     <string name="move_item_to">Verschieben nach…</string>
     <string name="stats_sublists">Unterlisten</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Bearbeiten</string>
+    <string name="list_description_label">Beschreibung</string>
     <string name="target_weight_title">Zielgewicht</string>
-    <string name="target_weight_hint">Zielgewicht</string>
-    <string name="target_weight_clear">Entfernen</string>
+    <string name="target_weight_hint">Leer — ohne Limit</string>
     <string name="list_stats_total_with_target">Gesamt: %1$s / %2$s</string>
     <string name="stats_target">Zielgewicht: %1$s</string>
     <string name="stats_target_exceeded">Zielgewicht: %1$s — %2$s zu viel</string>

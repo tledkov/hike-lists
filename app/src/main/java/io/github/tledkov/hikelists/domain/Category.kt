@@ -6,10 +6,10 @@ data class Category(
     val description: String,
     /** ARGB int, e.g. 0xFFE57373.toInt() */
     val color: Int,
-    /** «Большая тройка» (рюкзак, укрытие, спальник) — для статистики веса списка. */
+    /** «Большая тройка» (палатка, спальник, рюкзак) — для статистики веса списка. */
     val isBigThree: Boolean = false,
-    /** Базовая категория; false — расходуемое снаряжение (еда, топливо и т. п.). */
-    val isBase: Boolean = true,
+    /** Переменный (расходуемый) вес — еда, топливо и т. п.; для статистики. */
+    val isVariable: Boolean = false,
 ) {
     override fun toString(): String {
         return name
