@@ -261,6 +261,30 @@ class ListsViewModel(
         _sublistsLd.value = subs
     }
 
+    /**
+     * Массовое удаление (CAB редактора): свои предметы по id + предметы
+     * подсписков картой sublistId → itemIds. Идём по id, а не по позициям —
+     * позиции после каждого удаления сместились бы. Одно обновление на каждый
+     * черновик, подсписки становятся «грязными» (их запишет Save).
+     */
+    fun removeItems(ownIds: Set<Int>, fromSublists: Map<Int, Set<Int>>) {
+        if (ownIds.isNotEmpty()) {
+            _draftLd.value?.let { draft ->
+                _draftLd.value = draft.copy(
+                    items = draft.items.filterNot { it.item.id in ownIds }
+                )
+            }
+        }
+        if (fromSublists.isEmpty()) return
+        _sublistsLd.value = _sublistsLd.value.orEmpty().map { sub ->
+            val removeIds = fromSublists[sub.list.id] ?: return@map sub
+            sub.copy(
+                list = sub.list.copy(items = sub.list.items.filterNot { it.item.id in removeIds }),
+                dirty = true,
+            )
+        }
+    }
+
     // --- Сохранение / перенос списков / дубликат
 
     /**

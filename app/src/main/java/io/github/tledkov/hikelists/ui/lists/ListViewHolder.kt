@@ -40,9 +40,15 @@ class ListViewHolder(
         binding.root.setOnClickListener {
             itemClickListener.onItemClicked(it, node.list)
         }
+        binding.root.setOnLongClickListener {
+            itemClickListener.onItemLongClicked(it, node.list)
+        }
     }
 
     interface OnItemClickListener {
         fun onItemClicked(view: android.view.View, item: InventoryList)
+
+        /** Долгий тап: контекстное меню карточки (чеклист). */
+        fun onItemLongClicked(view: android.view.View, item: InventoryList): Boolean
     }
 }

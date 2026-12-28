@@ -61,6 +61,11 @@ color; items without a category have a gray one.
 - The magnifier searches items by name; the arrows button sorts by name or by weight.
 - **+** adds an item. Tap an item to edit or delete it. The weight is entered in the
   units selected in the settings: whole grams, or ounces to one decimal place (`12.5`).
+- **Long-press** an item to start **multi-select**: taps check and uncheck items,
+  the toolbar shows "Selected: N". Two actions — **change category**
+  (including "No category") and **delete** the selected ones with a confirmation.
+  ✕, the Back button, or unchecking the last item closes the selection;
+  switching tabs resets it as well.
 - A deleted item disappears from all lists that contained it.
 
 ### Lists
@@ -72,6 +77,8 @@ The colored stripe on the left is the list color. Recently saved lists come firs
 - The copy button duplicates an existing list — along with all of its sublists,
   items, check marks and target weights — and opens the copy for editing.
 - Tap a list to open it in the [list editor](#list-editor).
+- Long-press a list to open a menu with **Checklist** — a direct jump to the
+  [checklist](#checklist) for packing, without entering the editor.
 
 **Hierarchical lists.** A list can contain other lists — handy when your luggage
 is packed in more than one place: a backpack, a duffel bag, carry-on luggage.
@@ -87,21 +94,27 @@ is packed in more than one place: a backpack, a duffel bag, carry-on luggage.
 
 - The list name is edited right in the header.
 - Tap **×N** to change the quantity: use the − / + buttons or type a number.
-- The trash icon removes an item from the list. The item itself stays in the inventory.
 - The colored stripe on the left of a row is the category color of the item;
   the second line is its description from the inventory (when present).
 
 Below the items of the list itself come **sections of its sublists**: a divider with
-the sublist's name, color and weight, and its items underneath. A long press on any
-item (yours or one from a sublist) opens the context menu:
+the sublist's name, color and weight, and its items underneath.
+
+**Long-press** an item (yours or one from a sublist) to start **multi-select**:
+taps check and uncheck items, the toolbar shows "Selected: N". The actions:
 
 - **Edit** — change the item in the inventory (name, weight, category);
-- **Move to** — relocate the item to another sublist or back into the list itself;
-  the quantity and the check mark move with it;
-- **Delete** — remove the item from whichever list it is in.
+  the action is shown when exactly one item is selected;
+- **Move** — relocate the selected items to another sublist or back into the
+  list itself; the quantity and the check mark move with each item;
+- **Remove item** — remove the selected items from whichever list they are in;
+  the items themselves stay in the inventory.
 
-Moving items works like any other edit in the editor: it is written by **Save**
-(or by opening the checklist). Leaving without saving cancels the moves too.
+✕, the Back button, or unchecking the last item closes the selection.
+
+Moving and removing items are draft edits like everything else in the editor:
+they are written by **Save** (or by opening the checklist). Leaving without
+saving cancels them too.
 
 Between the header and the items, a summary row shows the **total weight of the
 luggage**: the list's own items plus all of its sublists. It is updated as you

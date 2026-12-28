@@ -91,6 +91,11 @@
     <string name="sort_weight_desc">Nach Gewicht (schwer zuerst)</string>
     <string name="inventory_empty">Keine Gegenstände gefunden</string>
 
+    <!-- Multiselektion im Inventar (Massenoperationen) -->
+    <string name="selection_count">Ausgewählt: %1$d</string>
+    <string name="change_category">Kategorie ändern</string>
+    <string name="delete_items_confirm">Ausgewählte Gegenstände löschen?</string>
+
     <!-- Categories editor -->
     <string name="categories_title">Kategorien</string>
     <string name="category_new">Neue Kategorie</string>
@@ -111,7 +116,7 @@
 
     <string name="settings_about">Über die App</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_github">Quellcode auf GitHub</string>
+    <string name="about_github">Projekt auf GitHub</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">Gesamt: %1$s</string>

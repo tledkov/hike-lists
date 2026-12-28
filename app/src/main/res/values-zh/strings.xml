@@ -91,6 +91,11 @@
     <string name="sort_weight_desc">按重量（重→轻）</string>
     <string name="inventory_empty">未找到物品</string>
 
+    <!-- 库存多选（批量操作） -->
+    <string name="selection_count">已选择：%1$d</string>
+    <string name="change_category">更改类别</string>
+    <string name="delete_items_confirm">删除所选物品？</string>
+
     <!-- Categories editor -->
     <string name="categories_title">类别</string>
     <string name="category_new">新建类别</string>
@@ -110,7 +115,7 @@
 
     <string name="settings_about">关于</string>
     <string name="about_version">版本 %1$s</string>
-    <string name="about_github">源代码在 GitHub</string>
+    <string name="about_github">GitHub 上的项目</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">合计：%1$s</string>

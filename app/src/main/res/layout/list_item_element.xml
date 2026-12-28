@@ -65,7 +65,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Обычный вид: количество + удаление -->
+        <!-- Обычный вид: количество (удаление — через массовый выбор, CAB) -->
         <LinearLayout
             android:id="@+id/item_element_normal_cluster"
             android:layout_width="wrap_content"
@@ -82,15 +82,6 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="16sp"
                 tools:text="×1" />
-
-            <ImageButton
-                android:id="@+id/item_element_remove_btn"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/remove_item"
-                android:src="@drawable/baseline_delete_24"
-                app:tint="?android:attr/textColorSecondary" />
         </LinearLayout>
 
         <!-- Редактирование количества: [-] [ввод] [+] -->

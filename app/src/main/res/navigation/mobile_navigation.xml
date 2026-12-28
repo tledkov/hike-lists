@@ -13,6 +13,10 @@
         <action
             android:id="@+id/action_navigation_lists_to_editListFragment"
             app:destination="@id/editListFragment" />
+        <!-- Прямой вход в чеклист из контекстного меню карточки списка. -->
+        <action
+            android:id="@+id/action_navigation_lists_to_checklistFragment"
+            app:destination="@id/checklistFragment" />
     </fragment>
 
     <fragment

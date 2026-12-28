@@ -9,11 +9,11 @@ import io.github.tledkov.hikelists.databinding.ItemBinding
 import io.github.tledkov.hikelists.domain.InventoryItem
 
 /**
- * @param mode [CategoryItemsFragment.MODE_EDIT] или [CategoryItemsFragment.MODE_SELECT];
- * в режиме SELECT выбранная строка подсвечивается фоном.
+ * Строки каталога инвентаря. Подсветка фоном — выбранные предметы: в пикере
+ * ([CategoryItemsFragment.MODE_SELECT]) это выбор «в список», на экране
+ * инвентаря — мультиселект для массовых операций.
  */
 class ItemAdapter(
-    private val mode: Int,
     private val itemClickListener: OnItemClickListener
 ) : RecyclerView.Adapter<ItemViewHolder>() {
 
@@ -42,7 +42,9 @@ class ItemAdapter(
 
     override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
         val item = items[position]
-        val selected = mode == CategoryItemsFragment.MODE_SELECT && item.id in selectedIds
+        // В MODE_EDIT selectedIds — выбор мультиселекта (пуст, пока режим выключен),
+        // в MODE_SELECT — выбор пикера; подсветка в обоих режимах одинаковая.
+        val selected = item.id in selectedIds
         holder.bind(item, selected)
     }
 
@@ -66,5 +68,8 @@ class ItemAdapter(
 
     interface OnItemClickListener {
         fun onItemClicked(view: View, item: InventoryItem)
+
+        /** Долгий тап: вход в мультиселект (в пикере не используется, false — не перехватывать). */
+        fun onItemLongClicked(view: View, item: InventoryItem): Boolean = false
     }
 }

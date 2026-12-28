@@ -90,6 +90,11 @@
     <string name="sort_weight_desc">By weight (heavy first)</string>
     <string name="inventory_empty">No items found</string>
 
+    <!-- Multiselect in inventory (mass operations) -->
+    <string name="selection_count">Selected: %1$d</string>
+    <string name="change_category">Change category</string>
+    <string name="delete_items_confirm">Delete the selected items?</string>
+
     <!-- Categories editor -->
     <string name="categories_title">Categories</string>
     <string name="category_new">New category</string>
@@ -110,7 +115,7 @@
 
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_github">Source code on GitHub</string>
+    <string name="about_github">Project on GitHub</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">Total: %1$s</string>

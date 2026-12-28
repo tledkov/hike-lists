@@ -22,12 +22,15 @@ class ItemViewHolder(
 
             CategoryStripeBinder.bind(binding.itemStripe, category?.color)
 
-            // В пикере выбранные строки подсвечиваются фоном.
-            binding.root.setBackgroundResource(if (selected) R.drawable.bg_row_selected else 0)
+        // Выбранные строки подсвечиваются фоном (пикер и мультиселект инвентаря).
+        binding.root.setBackgroundResource(if (selected) R.drawable.bg_row_selected else 0)
 
-            binding.root.setOnClickListener { view ->
-                itemClickListener.onItemClicked(view, item)
-            }
+        binding.root.setOnClickListener { view ->
+            itemClickListener.onItemClicked(view, item)
+        }
+        binding.root.setOnLongClickListener { view ->
+            itemClickListener.onItemLongClicked(view, item)
         }
     }
+}
 }

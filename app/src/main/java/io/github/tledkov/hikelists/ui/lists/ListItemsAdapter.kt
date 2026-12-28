@@ -8,6 +8,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ItemListSectionBinding
 import io.github.tledkov.hikelists.databinding.ListItemElementBinding
 import io.github.tledkov.hikelists.domain.InventoryList
@@ -15,10 +16,11 @@ import io.github.tledkov.hikelists.ui.common.CategoryStripeBinder
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 /**
- * Строки редактора списка: свои предметы (как раньше — редактор количества,
- * удаление), ниже секции подсписков (фаза 9): заголовок с именем и весом,
- * под ним предметы подсписка — только отображение и долгий тап (контекстное
- * меню: редактировать / переложить / удалить).
+ * Строки редактора списка: свои предметы (редактор количества), ниже секции
+ * подсписков (фаза 9): заголовок с именем и весом, под ним предметы подсписка.
+ * Долгий тап на любом предмете включает массовый выбор (CAB шапки экрана):
+ * тапы отмечают строки; действия — править (один выбранный), переложить,
+ * убрать из списка.
  *
  * Состояние живёт в [ListsViewModel] (черновик + черновики подсписков);
  * адаптер только отображает, новые снимки приходят через setRows.
@@ -46,6 +48,9 @@ class ListItemsAdapter(
     }
 
     private var rows: List<EditorRow> = emptyList()
+
+    /** Выбранные строки массового выбора (stableKey); пусто — режим выключен. */
+    private var selectedKeys: Set<String> = emptySet()
 
     private var editingPosition: Int = RecyclerView.NO_POSITION
     private var editingHolder: ItemViewHolder? = null
@@ -90,6 +95,17 @@ class ListItemsAdapter(
 
     fun isCountEditing(): Boolean = editingPosition != RecyclerView.NO_POSITION
 
+    /** Строка по позиции (клик/долгий тап фрагмент разрешает в строку). */
+    fun rowAt(position: Int): EditorRow? = rows.getOrNull(position)
+
+    /** Выбранные строки массового выбора (для действий CAB). */
+    fun selectedRows(keys: Set<String>): List<EditorRow> = rows.filter { it.stableKey in keys }
+
+    fun setSelectedKeys(keys: Set<String>) {
+        selectedKeys = keys
+        notifyDataSetChanged()
+    }
+
     /**
      * Закрыть редактор количества, применив введённое значение.
      * Невалидный ввод откатывается к последнему валидному.
@@ -131,12 +147,19 @@ class ListItemsAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val selectionActive = selectedKeys.isNotEmpty()
         when (val row = rows[position]) {
             is EditorRow.SublistHeader -> (holder as HeaderViewHolder).bind(row.sublist)
 
             is EditorRow.OwnItem -> {
                 val editing = position == editingPosition
-                (holder as ItemViewHolder).bind(row.usedItem, editable = true, editing = editing)
+                (holder as ItemViewHolder).bind(
+                    row.usedItem,
+                    editable = true,
+                    editing = editing,
+                    selected = row.stableKey in selectedKeys,
+                    selectionActive = selectionActive,
+                )
                 if (editing) {
                     editingHolder = holder
                 } else if (editingHolder === holder) {
@@ -146,7 +169,12 @@ class ListItemsAdapter(
 
             is EditorRow.SublistItem ->
                 (holder as ItemViewHolder).bind(
-                    row.usedItem, editable = false, editing = false, sublistId = row.sublistId
+                    row.usedItem,
+                    editable = false,
+                    editing = false,
+                    sublistId = row.sublistId,
+                    selected = row.stableKey in selectedKeys,
+                    selectionActive = selectionActive,
                 )
         }
     }
@@ -165,6 +193,8 @@ class ListItemsAdapter(
             editable: Boolean,
             editing: Boolean,
             sublistId: Int? = null,
+            selected: Boolean = false,
+            selectionActive: Boolean = false,
         ) {
             val context = binding.root.context
 
@@ -189,6 +219,11 @@ class ListItemsAdapter(
                 binding.root.layoutParams = params
             }
 
+            // Выбранные строки массового выбора подсвечиваются фоном (как в инвентаре).
+            binding.root.setBackgroundResource(
+                if (selected) R.drawable.bg_row_selected else 0
+            )
+
             binding.itemElementNormalCluster.isVisible = !editing
             binding.itemElementEditCluster.isVisible = editing
 
@@ -202,18 +237,14 @@ class ListItemsAdapter(
                 binding.itemElementCount.text = "×${usedItem.count}"
             }
 
-            // В подсписках предмет не редактируется: без корзины и ввода количества.
-            binding.itemElementRemoveBtn.isVisible = editable
+            // В подсписках предмет не редактируется: без ввода количества.
+            // Во время массового выбора количество не трогаем — тап по строке
+            // переключает выбор.
             binding.itemElementCount.setOnClickListener(
-                if (editable) View.OnClickListener { onCountClicked(adapterPosition) } else null
+                if (editable && !selectionActive) View.OnClickListener {
+                    onCountClicked(adapterPosition)
+                } else null
             )
-
-            binding.itemElementRemoveBtn.setOnClickListener {
-                val position = adapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    itemClickListener.onItemRemoveClicked(position)
-                }
-            }
 
             binding.itemElementCountMinusBtn.setOnClickListener {
                 val position = adapterPosition
@@ -249,20 +280,25 @@ class ListItemsAdapter(
                 }
             }
 
-            // Тап по любой неактивной области строки (RecyclerView сам "съедает"
-            // касания, поэтому до root-обработчика экрана они не доходят):
-            // закрыть редактор количества с применением.
+            // Тап по строке: в режиме выбора — переключить отметку; иначе закрыть
+            // редактор количества с применением (RecyclerView сам "съедает"
+            // касания, поэтому до root-обработчика экрана они не доходят).
             binding.root.setOnClickListener {
-                if (adapterPosition != RecyclerView.NO_POSITION) {
-                    onDismissRequested()
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    if (selectionActive) {
+                        itemClickListener.onItemClicked(position)
+                    } else {
+                        onDismissRequested()
+                    }
                 }
             }
 
-            // Долгий тап — контекстное меню (редактировать / переложить / удалить).
+            // Долгий тап — включить массовый выбор этой строкой (CAB шапки).
             binding.root.setOnLongClickListener {
                 val position = adapterPosition
                 if (position != RecyclerView.NO_POSITION) {
-                    itemClickListener.onItemLongClicked(position, sublistId, usedItem, it)
+                    itemClickListener.onItemLongClicked(position)
                     true
                 } else {
                     false
@@ -309,19 +345,14 @@ class ListItemsAdapter(
     }
 
     interface OnItemClickListener {
-        /** Удаление своего предмета (корзина); [position] — индекс в черновике. */
-        fun onItemRemoveClicked(position: Int)
+        /** Тап по строке в режиме массового выбора: переключить отметку. */
+        fun onItemClicked(position: Int)
 
         /** Количество своего предмета; [position] — индекс в черновике. */
         fun onItemCountChanged(position: Int, count: Int)
 
-        /** Долгий тап: контекстное меню. [sublistId] == null — свой предмет. */
-        fun onItemLongClicked(
-            position: Int,
-            sublistId: Int?,
-            usedItem: InventoryList.UsedItem,
-            anchor: View,
-        )
+        /** Долгий тап: включить массовый выбор этой строкой. */
+        fun onItemLongClicked(position: Int)
     }
 
     private companion object {

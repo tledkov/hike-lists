@@ -164,6 +164,7 @@ class BackupRepositoryTest {
     fun `deleting an item through the repository removes its list relations`() = runBlocking {
         seedDemo()
         val itemRepo = InventoryItemRepositoryImpl(
+            db,
             db.itemDao(),
             CategoryRepositoryImpl(db.categoryDao()),
             db.relationItemToItemListsDao(),

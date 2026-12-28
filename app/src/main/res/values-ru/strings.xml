@@ -90,6 +90,11 @@
     <string name="sort_weight_desc">По весу (сначала тяжёлые)</string>
     <string name="inventory_empty">Предметы не найдены</string>
 
+    <!-- Мультиселект в инвентаре (массовые операции) -->
+    <string name="selection_count">Выбрано: %1$d</string>
+    <string name="change_category">Сменить категорию</string>
+    <string name="delete_items_confirm">Удалить выбранные предметы?</string>
+
     <!-- Categories editor -->
     <string name="categories_title">Категории</string>
     <string name="category_new">Новая категория</string>
@@ -112,7 +117,7 @@
 
     <string name="settings_about">О приложении</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="about_github">Исходный код на GitHub</string>
+    <string name="about_github">Проект на GitHub</string>
 
     <!-- Строка статистики над предметами в редакторе списка -->
     <string name="list_stats_total_weight">Итого: %1$s</string>

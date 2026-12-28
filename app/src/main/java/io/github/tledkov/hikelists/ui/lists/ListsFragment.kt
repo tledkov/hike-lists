@@ -4,9 +4,12 @@ import android.app.AlertDialog
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Bundle
+import android.view.Menu
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupMenu
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
@@ -16,12 +19,14 @@ import androidx.navigation.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentListsBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.domain.ListNode
 import io.github.tledkov.hikelists.domain.ListTree
+import io.github.tledkov.hikelists.ui.common.MenuIcons
 
 class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
 
@@ -217,6 +222,36 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         openEditor(item.id)
     }
 
+    override fun onItemLongClicked(view: View, item: InventoryList): Boolean {
+        showListMenu(view, item)
+        return true
+    }
+
+    /**
+     * Контекстное меню карточки списка (долгий тап): прямой вход в чеклист
+     * без захода в редактор. Иконка слева от названия — правило интерфейса
+     * (MenuIcons + тинт темы).
+     */
+    private fun showListMenu(anchor: View, item: InventoryList) {
+        val popup = PopupMenu(requireContext(), anchor)
+        MenuIcons.show(popup.menu)
+        val iconTint = MaterialColors.getColor(anchor, android.R.attr.colorControlNormal)
+        popup.menu.add(Menu.NONE, MENU_CHECKLIST, Menu.NONE, R.string.checklist).icon =
+            AppCompatResources.getDrawable(requireContext(), R.drawable.checklist_24px)
+                ?.apply { setTint(iconTint) }
+        popup.setOnMenuItemClickListener { menuItem ->
+            if (menuItem.itemId == MENU_CHECKLIST) {
+                requireView().findNavController().navigate(
+                    ListsFragmentDirections.actionNavigationListsToChecklistFragment(item.id)
+                )
+                true
+            } else {
+                false
+            }
+        }
+        popup.show()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -226,5 +261,8 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         /** Спокойные подсказки фона при свайпе: вправо — «углубить», влево — «поднять». */
         const val SWIPE_INDENT_HINT = 0xFFC8E6C9.toInt()
         const val SWIPE_PROMOTE_HINT = 0xFFCFD8DC.toInt()
+
+        /** Пункт контекстного меню карточки списка. */
+        const val MENU_CHECKLIST = Menu.FIRST
     }
 }

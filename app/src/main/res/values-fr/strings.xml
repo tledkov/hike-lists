@@ -91,6 +91,11 @@
     <string name="sort_weight_desc">Par poids (lourd d’abord)</string>
     <string name="inventory_empty">Aucun article trouvé</string>
 
+    <!-- Sélection multiple dans l'inventaire (opérations en masse) -->
+    <string name="selection_count">Sélection : %1$d</string>
+    <string name="change_category">Changer de catégorie</string>
+    <string name="delete_items_confirm">Supprimer les articles sélectionnés ?</string>
+
     <!-- Categories editor -->
     <string name="categories_title">Catégories</string>
     <string name="category_new">Nouvelle catégorie</string>
@@ -112,7 +117,7 @@
 
     <string name="settings_about">À propos</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_github">Code source sur GitHub</string>
+    <string name="about_github">Projet sur GitHub</string>
 
     <!-- List editor: summary row above the items -->
     <string name="list_stats_total_weight">Total : %1$s</string>

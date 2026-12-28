@@ -29,6 +29,10 @@ interface RelationItemToItemListsDao {
     @Query("DELETE FROM $TABLE_NAME WHERE itemId = :itemId")
     suspend fun deleteByItemId(itemId: Int)
 
+    /** Массовое удаление предметов (мультиселект): чистим связи, чтобы не росло «сирот». */
+    @Query("DELETE FROM $TABLE_NAME WHERE itemId IN (:itemIds)")
+    suspend fun deleteByItemIds(itemIds: List<Int>)
+
     /** Точечная отметка предмета в списке (чеклист) — без перезаписи всех связей списка. */
     @Query("UPDATE $TABLE_NAME SET checked = :checked WHERE listId = :listId AND itemId = :itemId")
     suspend fun setChecked(listId: Int, itemId: Int, checked: Boolean)
