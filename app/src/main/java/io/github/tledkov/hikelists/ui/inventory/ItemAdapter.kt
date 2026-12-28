@@ -10,7 +10,7 @@ import io.github.tledkov.hikelists.domain.InventoryItem
 
 /**
  * @param mode [CategoryItemsFragment.MODE_EDIT] или [CategoryItemsFragment.MODE_SELECT];
- * в режиме SELECT кружок предмета отражает факт выбора.
+ * в режиме SELECT выбранная строка подсвечивается фоном.
  */
 class ItemAdapter(
     private val mode: Int,
@@ -42,8 +42,8 @@ class ItemAdapter(
 
     override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
         val item = items[position]
-        val checked = mode == CategoryItemsFragment.MODE_SELECT && item.id in selectedIds
-        holder.bind(item, checked)
+        val selected = mode == CategoryItemsFragment.MODE_SELECT && item.id in selectedIds
+        holder.bind(item, selected)
     }
 
     override fun getItemCount() = items.size

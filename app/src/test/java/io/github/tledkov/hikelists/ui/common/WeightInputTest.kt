@@ -116,4 +116,42 @@ class WeightInputTest {
             assertTrue("$weightGr -> '$shown' -> $reread", abs(reread - weightGr) <= 1)
         }
     }
+
+    // --- «Итоговые» единицы (целевой вес списка): кг в метрике, lb в имперской.
+
+    @Test
+    fun `list units are kilograms and pounds`() {
+        assertEquals(Weight(20_000), WeightInput.parseList("20", WeightUnit.GRAM))
+        assertEquals(Weight(8_600), WeightInput.parseList("8.6", WeightUnit.GRAM))
+        assertEquals(Weight(8_600), WeightInput.parseList("8,6", WeightUnit.GRAM))
+        assertEquals(Weight(9_072), WeightInput.parseList("20", WeightUnit.POUND)) // 20 lb
+        assertEquals(Weight(2_268), WeightInput.parseList("5", WeightUnit.OUNCE)) // 5 lb
+    }
+
+    @Test
+    fun `list units format without trailing zeros and follow locale`() {
+        assertEquals("20", WeightInput.formatList(Weight(20_000), WeightUnit.GRAM, en))
+        assertEquals("8.6", WeightInput.formatList(Weight(8_600), WeightUnit.GRAM, en))
+        assertEquals("8,6", WeightInput.formatList(Weight(8_600), WeightUnit.GRAM, ru))
+        assertEquals("20", WeightInput.formatList(Weight(9_072), WeightUnit.POUND, en))
+    }
+
+    @Test
+    fun `list units round-trip and reject garbage`() {
+        // До 999.9 кг круговой пересчёт сходится; у самой границы (999 999 г)
+        // показанное «1000» уже выше лимита поля и парсером отсекается.
+        for (locale in listOf(en, ru)) {
+            for (weightGr in 0..999_900 step 7) {
+                val shown = WeightInput.formatList(Weight(weightGr), WeightUnit.GRAM, locale)
+                val reread = WeightInput.parseList(shown, WeightUnit.GRAM)!!.weightGr
+                // Шаг 0.1 кг = 100 г крупнее грамма: показанное значение может
+                // отличаться, но не более чем на 50 г — половина шага.
+                assertTrue("$weightGr -> '$shown' -> $reread", abs(reread - weightGr) <= 50)
+            }
+        }
+        assertNull(WeightInput.parseList("", WeightUnit.GRAM))
+        assertNull(WeightInput.parseList("abc", WeightUnit.POUND))
+        assertNull(WeightInput.parseList("-5", WeightUnit.GRAM))
+        assertNull(WeightInput.parseList("1000", WeightUnit.GRAM)) // выше MAX_WEIGHT_GR
+    }
 }

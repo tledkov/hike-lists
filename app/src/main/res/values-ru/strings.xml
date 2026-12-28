@@ -15,6 +15,7 @@
     <string name="weight_unit_gram">г</string>
     <string name="weight_unit_ounce">oz</string>
     <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">кг</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Рюкзак</string>
@@ -117,5 +118,39 @@
     <string name="list_stats_total_weight">Итого: %1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">Отмечено %1$d из %2$d</string>
+
+    <!-- Палитра: кнопка «свой цвет» -->
+    <string name="color_custom">Свой цвет</string>
+    <string name="color_hue">Тон</string>
+    <string name="color_saturation">Насыщенность</string>
+    <string name="color_value">Яркость</string>
+
+    <!-- Экран чеклиста -->
+    <string name="checklist">Чеклист</string>
+    <string name="checklist_empty">В списке пока нет предметов</string>
+
+    <!-- Флаги категорий и статистика списка -->
+    <string name="category_big_three">Большая тройка</string>
+    <string name="category_base">Базовая категория</string>
+    <string name="category_flags_hint">Выключите для расходников — еды, топлива и т. п.</string>
+    <string name="category_food_fuel">Еда и топливо</string>
+    <string name="stats_title">Статистика списка</string>
+    <string name="stats_base">Базовое снаряжение</string>
+    <string name="stats_variable">Расходуемое (еда, топливо…)</string>
+    <string name="stats_variable_short">Расходуемое</string>
+    <string name="stats_no_category">Без категории</string>
+    <string name="stats_open_a11y">Подробная статистика</string>
+    <string name="stats_share_via">Поделиться статистикой через</string>
+    <string name="menu_edit">Редактировать</string>
+    <string name="move_item">Переложить</string>
+    <string name="move_item_to">Переложить в…</string>
+    <string name="stats_sublists">Подсписки</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="target_weight_title">Целевой вес</string>
+    <string name="target_weight_hint">Целевой вес</string>
+    <string name="target_weight_clear">Снять</string>
+    <string name="list_stats_total_with_target">Итого: %1$s / %2$s</string>
+    <string name="stats_target">Целевой вес: %1$s</string>
+    <string name="stats_target_exceeded">Целевой вес: %1$s — превышение %2$s</string>
 
 </resources>

@@ -1,19 +1,27 @@
 package io.github.tledkov.hikelists.ui.lists
 
 import android.app.AlertDialog
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentListsBinding
 import io.github.tledkov.hikelists.domain.InventoryList
+import io.github.tledkov.hikelists.domain.ListNode
+import io.github.tledkov.hikelists.domain.ListTree
 
 class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
 
@@ -21,6 +29,7 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         ListsViewModelFactory(
             requireActivity().application,
             (requireActivity().application as App).inventoryListRepository,
+            (requireActivity().application as App).inventoryItemRepository,
         )
     }
 
@@ -43,10 +52,11 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         super.onViewCreated(view, savedInstanceState)
 
         initRecyclerView()
+        attachSwipeToReparent()
 
-        listsVm.listLd.observe(viewLifecycleOwner) { lists ->
-            listsAdapter.setLists(lists)
-            updateIdleMessage(lists)
+        listsVm.treeRowsLd.observe(viewLifecycleOwner) { rows ->
+            listsAdapter.setLists(rows)
+            updateIdleMessage(rows)
         }
 
         listsVm.duplicateCreatedLd.observe(viewLifecycleOwner) { event ->
@@ -71,15 +81,110 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         }
     }
 
-    private fun showDuplicateDialog() {
-        val lists = listsVm.listLd.value.orEmpty()
-        if (lists.isEmpty()) return
+    /**
+     * Свайпы переносят списки в иерархии (фаза 9): вправо — подсписок «списка
+     * сверху» (семантика аутлайнера, Q2 → a), влево — на уровень родителя.
+     * Перенос — вместе с поддеревом; недействительные свайпы просто возвращают
+     * строку на место (первый список, корень при повышении).
+     */
+    private fun attachSwipeToReparent() {
+        val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val callback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
 
-        val names = lists.map { it.name }.toTypedArray()
+            // Перетаскивание не используется — только свайпы.
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder,
+            ): Boolean = false
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val position = viewHolder.adapterPosition
+                if (position == RecyclerView.NO_POSITION) return
+                // Строку возвращаем на место сразу: ItemTouchHelper анимировал её
+                // за экран (translation + alpha=0) и сам не вернёт — свайп здесь
+                // действие, а не удаление. Дальше реальные перестановки анимирует
+                // поток БД, недействительный свайп не меняет ничего.
+                viewHolder.itemView.animate().cancel()
+                viewHolder.itemView.translationX = 0f
+                viewHolder.itemView.alpha = 1f
+                listsAdapter.notifyItemChanged(position)
+
+                val rows: List<ListNode> = listsVm.treeRowsLd.value.orEmpty()
+                val row = rows.getOrNull(position) ?: return
+                when (direction) {
+                    ItemTouchHelper.RIGHT ->
+                        ListTree.indentParent(rows, position)?.let { parent ->
+                            listsVm.moveListUnder(row.list.id, parent.id)
+                        }
+                    ItemTouchHelper.LEFT ->
+                        listsVm.promoteList(row.list.id)
+                }
+            }
+
+            override fun onChildDraw(
+                c: Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean,
+            ) {
+                val itemView = viewHolder.itemView
+                if (dX != 0f && isCurrentlyActive) {
+                    if (dX > 0) {
+                        c.drawRect(
+                            itemView.left.toFloat(), itemView.top.toFloat(),
+                            itemView.left + dX, itemView.bottom.toFloat(),
+                            hintPaint.apply { color = SWIPE_INDENT_HINT },
+                        )
+                        drawHint(
+                            c, itemView.left + hintEdge(itemView), itemView,
+                            R.drawable.baseline_chevron_right_24, "#1B5E20".toColorInt()
+                        )
+                    } else {
+                        c.drawRect(
+                            itemView.right + dX, itemView.top.toFloat(),
+                            itemView.right.toFloat(), itemView.bottom.toFloat(),
+                            hintPaint.apply { color = SWIPE_PROMOTE_HINT },
+                        )
+                        drawHint(
+                            c, itemView.right - hintEdge(itemView) - iconSize(itemView), itemView,
+                            R.drawable.baseline_chevron_left_24, "#455A64".toColorInt()
+                        )
+                    }
+                }
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+        }
+        ItemTouchHelper(callback).attachToRecyclerView(binding.listsList)
+    }
+
+    /** Шеврон-подсказка у края строки; x — левый край иконки. */
+    private fun drawHint(c: Canvas, x: Float, itemView: View, iconRes: Int, tint: Int) {
+        val icon = ContextCompat.getDrawable(requireContext(), iconRes) ?: return
+        icon.setTint(tint)
+        val size = iconSize(itemView)
+        val top = itemView.top + (itemView.height - size) / 2
+        icon.setBounds(x.toInt(), top, (x + size).toInt(), top + size)
+        icon.draw(c)
+    }
+
+    private fun iconSize(itemView: View): Int = (24 * itemView.resources.displayMetrics.density).toInt()
+
+    private fun hintEdge(itemView: View): Float = itemView.height / 4f
+
+    private fun showDuplicateDialog() {
+        val rows = listsVm.treeRowsLd.value.orEmpty()
+        if (rows.isEmpty()) return
+
+        // Подсписки помечаем отступом, чтобы имя было однозначным.
+        val names = rows.map { "— ".repeat(it.depth) + it.list.name }.toTypedArray()
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.duplicate_list)
             .setItems(names) { _, which ->
-                listsVm.duplicateList(lists[which])
+                listsVm.duplicateList(rows[which].list)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -102,10 +207,10 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         }
     }
 
-    private fun updateIdleMessage(lists: List<InventoryList>) {
-        binding.listsIdleMessageText.isVisible = lists.isEmpty()
+    private fun updateIdleMessage(rows: List<ListNode>) {
+        binding.listsIdleMessageText.isVisible = rows.isEmpty()
         // Дублировать нечего — прячем пункт меню.
-        binding.listsToolbar.menu.findItem(R.id.action_duplicate_list).isVisible = lists.isNotEmpty()
+        binding.listsToolbar.menu.findItem(R.id.action_duplicate_list).isVisible = rows.isNotEmpty()
     }
 
     override fun onItemClicked(view: View, item: InventoryList) {
@@ -115,5 +220,11 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private companion object {
+        /** Спокойные подсказки фона при свайпе: вправо — «углубить», влево — «поднять». */
+        const val SWIPE_INDENT_HINT = 0xFFC8E6C9.toInt()
+        const val SWIPE_PROMOTE_HINT = 0xFFCFD8DC.toInt()
     }
 }

@@ -13,6 +13,9 @@
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Кнопка overflow (⋮) задаётся в коде белой (EditListFragment.setupToolbar):
+             атрибута overflowIcon в XML у Toolbar нет, а иконка по умолчанию в светлой
+             теме тёмная. -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/list_main_edit_toolbar"
             android:layout_width="match_parent"
@@ -45,34 +48,67 @@
             android:textSize="20sp"
             tools:text="Winter packraft solo" />
 
-        <!-- Выбор цвета полоски списка: показывается по кнопке «палитра» в меню,
-             скрывается после выбора или повторного тапа. Цвет применяется сразу,
-             выбранный отмечен белым кольцом. -->
+        <!-- Выбор цвета полоски списка: показывается по кнопке «цвет списка» в меню
+             (overflow), скрывается после выбора или повторного тапа. Цвет применяется
+             сразу, выбранный отмечен белым кольцом. Свотчи прокручиваются
+             горизонтально (на узком экране ряд не выезжает за край), «ромашка»
+             произвольного цвета закреплена справа и всегда видна. -->
         <LinearLayout
             android:id="@+id/list_main_edit_color_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone"
-            tools:ignore="UseCompoundDrawables" />
+            android:paddingStart="8dp"
+            android:paddingTop="0dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="0dp"
+            android:visibility="gone">
+
+            <HorizontalScrollView
+                android:id="@+id/list_main_edit_color_scroll"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/list_main_edit_swatches"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp" />
+            </HorizontalScrollView>
+
+            <ImageView
+                android:id="@+id/list_main_edit_color_custom"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_color_flower"
+                android:contentDescription="@string/color_custom"
+                android:padding="6dp"
+                android:src="@drawable/ic_color_flower" />
+        </LinearLayout>
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Краткая статистика черновика: слева общий вес, справа «отмечено/всего».
-         Счётчик появляется с первой отметкой; пока отмечены не все — яркая кликабельная
-         плашка (тап прокручивает список к первой неотмеченной позиции), когда отмечены
-         все — спокойный зелёный текст. Вид задаёт EditListFragment.updateStats. -->
+    <!-- Строка статистики черновика: общий вес. Появляется с первым предметом;
+         клик по всей строке открывает подробную статистику (шеврон — подсказка).
+         Компактная, с выделением фоном (ripple — поверх, через foreground).
+         Отметки «собрано» и счётчик — на экране чеклиста. -->
     <LinearLayout
         android:id="@+id/list_main_edit_stats_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/subtle_row_bg"
+        android:clickable="true"
+        android:contentDescription="@string/stats_open_a11y"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="48dp"
+        android:minHeight="40dp"
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="8dp"
@@ -88,27 +124,14 @@
             android:textStyle="bold"
             tools:text="Total: 8.0 kg" />
 
-        <!-- Высота 48dp — зона касания; сама плашка (фон bg_stats_pill) отступает
-             на 8dp сверху и снизу, т.е. имеет высоту 32dp. -->
-        <TextView
-            android:id="@+id/list_main_edit_stats_checked"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_stats_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            android:drawablePadding="4dp"
-            app:drawableStartCompat="@drawable/baseline_check_24"
-            app:drawableTint="@android:color/white"
-            tools:text="2/12"
-            tools:visibility="visible" />
+        <ImageView
+            android:id="@+id/list_main_edit_stats_chevron"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/baseline_chevron_right_24"
+            app:tint="?android:attr/textColorSecondary"
+            tools:ignore="UseCompoundDrawables" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

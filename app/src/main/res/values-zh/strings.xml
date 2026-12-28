@@ -16,6 +16,7 @@
     <string name="weight_unit_gram">克</string>
     <string name="weight_unit_ounce">盎司</string>
     <string name="weight_unit_pound">磅</string>
+    <string name="weight_unit_kilogram">kg</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">背包</string>
@@ -115,5 +116,39 @@
     <string name="list_stats_total_weight">合计：%1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">已勾选 %1$d/%2$d</string>
+
+    <!-- 颜色选择器：自定义颜色按钮 -->
+    <string name="color_custom">自定义颜色</string>
+    <string name="color_hue">色调</string>
+    <string name="color_saturation">饱和度</string>
+    <string name="color_value">亮度</string>
+
+    <!-- 核对清单界面 -->
+    <string name="checklist">核对清单</string>
+    <string name="checklist_empty">列表中还没有物品</string>
+
+    <!-- 类别标记与列表统计 -->
+    <string name="category_big_three">三大件</string>
+    <string name="category_base">基础类别</string>
+    <string name="category_flags_hint">食物、燃料等消耗品请关闭</string>
+    <string name="category_food_fuel">食物与燃料</string>
+    <string name="stats_title">列表统计</string>
+    <string name="stats_base">基础装备</string>
+    <string name="stats_variable">消耗品（食物、燃料…）</string>
+    <string name="stats_variable_short">消耗品</string>
+    <string name="stats_no_category">无类别</string>
+    <string name="stats_open_a11y">详细统计</string>
+    <string name="stats_share_via">分享统计信息</string>
+    <string name="menu_edit">编辑</string>
+    <string name="move_item">移动</string>
+    <string name="move_item_to">移动到…</string>
+    <string name="stats_sublists">子列表</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="target_weight_title">目标重量</string>
+    <string name="target_weight_hint">目标重量</string>
+    <string name="target_weight_clear">清除</string>
+    <string name="list_stats_total_with_target">合计：%1$s / %2$s</string>
+    <string name="stats_target">目标重量：%1$s</string>
+    <string name="stats_target_exceeded">目标重量：%1$s — 超出 %2$s</string>
 
 </resources>

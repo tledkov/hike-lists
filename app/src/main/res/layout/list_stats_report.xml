@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Отчёт по весу багажа: имя, общий вес, кольцевая диаграмма по категориям,
+     три итога (большая тройка / базовое / расходуемое), таблица по категориям
+     и мини-таблица по подспискам (фаза 9). Один и тот же layout — на экране
+     статистики и в экспортируемой картинке (ListStatsReport). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/stats_report_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        tools:text="Weekend hike" />
+
+    <TextView
+        android:id="@+id/stats_report_total"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="16sp"
+        tools:text="Total: 8.6 kg" />
+
+    <!-- Целевой вес (лимит багажа); при превышении — красным (ListStatsReport) -->
+    <TextView
+        android:id="@+id/stats_report_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textSize="16sp"
+        android:visibility="gone"
+        tools:text="Target weight: 20 kg — over by 2.1 kg"
+        tools:visibility="visible" />
+
+    <io.github.tledkov.hikelists.ui.stats.CategoryDonutChart
+        android:id="@+id/stats_report_donut"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="16dp" />
+
+    <!-- Три итога: слева название, справа вес и доля от общего -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/stats_report_big_three"
+            layout="@layout/item_stats_total" />
+
+        <include
+            android:id="@+id/stats_report_base"
+            layout="@layout/item_stats_total" />
+
+        <include
+            android:id="@+id/stats_report_variable"
+            layout="@layout/item_stats_total" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="@color/separatorGray" />
+
+    <!-- Строки по категориям — заполняется в ListStatsReport -->
+    <LinearLayout
+        android:id="@+id/stats_report_categories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical" />
+
+    <!-- Мини-таблица «по подспискам» (фаза 9, Q5 → a): вес поддерева каждого
+         подсписка и его целевой вес; скрывается без подсписков. -->
+    <LinearLayout
+        android:id="@+id/stats_report_sublists_block"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/separatorGray" />
+
+        <TextView
+            android:id="@+id/stats_report_sublists_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/stats_sublists"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/stats_report_sublists"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+</LinearLayout>

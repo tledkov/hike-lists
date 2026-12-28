@@ -36,4 +36,18 @@ object WeightFormatter {
                 (weightGr / WeightUnit.POUND.gramsPerUnit * 10).roundToInt() / 10.0
             )
         }
+
+    /**
+     * Вес без потери мелких значений: в метрике до килограмма — граммы, дальше
+     * килограммы; в имперской до фунта — унции, дальше фунты. Для отчёта
+     * статистики, где рядом бывают и 30 г, и 2,6 кг.
+     */
+    fun formatWeight(context: Context, weightGr: Int): String =
+        when (SettingsRepository.weightUnit) {
+            WeightUnit.GRAM ->
+                if (weightGr >= 1000) formatListWeight(context, weightGr) else formatItemWeight(context, weightGr)
+            else ->
+                if (weightGr >= WeightUnit.POUND.gramsPerUnit) formatListWeight(context, weightGr)
+                else formatItemWeight(context, weightGr)
+        }
 }

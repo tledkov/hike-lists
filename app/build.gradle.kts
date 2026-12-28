@@ -5,6 +5,13 @@ plugins {
     // Kotlin: built-in (AGP 9), отдельный плагин kotlin-android не применяется.
     id("com.google.devtools.ksp")
     id("androidx.navigation.safeargs.kotlin")
+    id("androidx.room")
+}
+
+// Схема Room выгружается в app/schemas (версия = файл <n>.json, хранится в git):
+// по ней MigrationTestHelper проверяет будущие миграции.
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // Версия приложения — из файла VERSION в корне репо (фаза C1.6).

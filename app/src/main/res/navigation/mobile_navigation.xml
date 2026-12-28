@@ -56,6 +56,37 @@
         <action
             android:id="@+id/action_editListFragment_to_itemPickerFragment"
             app:destination="@id/itemPickerFragment" />
+        <action
+            android:id="@+id/action_editListFragment_to_checklistFragment"
+            app:destination="@id/checklistFragment" />
+        <action
+            android:id="@+id/action_editListFragment_to_listStatsFragment"
+            app:destination="@id/listStatsFragment" />
+        <!-- Правка предмета инвентаря из контекстного меню редактора. -->
+        <action
+            android:id="@+id/action_editListFragment_to_editItemFragment"
+            app:destination="@id/editItemFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/checklistFragment"
+        android:name="io.github.tledkov.hikelists.ui.checklist.ChecklistFragment"
+        android:label="ChecklistFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer" />
+    </fragment>
+
+    <!-- Подробная статистика списка; listId — аргумент редактора (-1 = новый список),
+         отчёт строится по его черновику. -->
+    <fragment
+        android:id="@+id/listStatsFragment"
+        android:name="io.github.tledkov.hikelists.ui.stats.ListStatsFragment"
+        android:label="ListStatsFragment">
+        <argument
+            android:name="listId"
+            app:argType="integer"
+            android:defaultValue="-1" />
     </fragment>
 
     <fragment

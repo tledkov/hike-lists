@@ -3,7 +3,8 @@
 > Файл для быстрой реориентации (после очистки контекста). План фич и открытые вопросы —
 > в [PLAN.md](PLAN.md). Этот файл — устройство проекта, конвенции, грабли, команды.
 > Обновляй оба файла по ходу работы. Точка входа для агентов — [AGENTS.md](AGENTS.md)
-> (автоматически читается клиентом). Публичная документация — [README.md](README.md).
+> (автоматически читается клиентом). Публичная документация — [README.md](README.md)
+> (русская версия) и [README.en.md](README.en.md) (английская; править синхронно).
 
 ## Что это
 
@@ -29,10 +30,14 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   CLI без java в PATH: `export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"`.
   Wrapper обновляется правкой `distributionUrl` в
   `gradle/wrapper/gradle-wrapper.properties` (старый wrapper-jar качает новый дистрибутив нормально).
-- **Тесты** (47 unit-тестов в 7 классах + 3 класса androidTest, все зелёные):
-  - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.11.1:
-    `WeightTest`, `WeightInputTest`, `InventoryListTest`, `CatalogFilterTest`, `CsvUtilTest`
-    (чистый JVM), `SettingsRepositoryTest`, `BackupRepositoryTest` (Robolectric).
+- **Схема Room** выгружается Room Gradle plugin (`androidx.room` 2.8.5, в root и app
+  `plugins`; `room { schemaDirectory("$projectDir/schemas") }` в `app/build.gradle.kts`)
+  в `app/schemas/…/HikeListsDatabase/<n>.json` — хранится в git. На AGP 9.5 завёлся.
+- **Тесты** (66 unit-тестов в 10 классах + 3 класса androidTest, все зелёные):
+  - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.18.1:
+    `WeightTest`, `WeightInputTest`, `InventoryListTest`, `ListStatsTest`, `CatalogFilterTest`,
+    `CsvUtilTest` (чистый JVM), `SettingsRepositoryTest`, `BackupRepositoryTest`,
+    `MigrationTest`, `InventoryListRepositoryTest` (Robolectric).
     В `build.gradle.kts`: `isIncludeAndroidResources = true` и
     `--add-opens java.base/java.io=ALL-UNNAMED` (+ `java.util`) для юнит-тестов.
   - `./gradlew :app:connectedDebugAndroidTest` — нужен эмулятор/устройство:
@@ -103,71 +108,155 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
   источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
   дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
-- `Category(id, name, description, color)` — `toString()` = name (для spinner/dropdown)
-- `InventoryList(id, name, description, items: List<UsedItem>, color)` + `weight()`
-  (вес с учётом ×count), `checkedCount()` (число отмеченных строк), `firstUncheckedIndex()`
-  (индекс первой неотмеченной или -1); `UsedItem(item, count, checked)`
+- `Category(id, name, description, color, isBigThree = false, isBase = true)` — `toString()`
+  = name (для spinner/dropdown). Флаги гонят статистику списка: «большая тройка»
+  (рюкзак, укрытие, спальник) и «базовая» (снятый флажок = расходуемое: еда, топливо).
+- `InventoryList(id, name, description, items: List<UsedItem>, color, savedAt = 0,
+  targetGr = null, path = "")` + `weight()` (вес с учётом ×count), `checkedCount()` (число
+  отмеченных строк), `checklistOrder()` (неотмеченные, потом отмеченные; внутри —
+  порядок списка); `UsedItem(item, count, checked)`. `savedAt` — время последнего
+  сохранения, мс; `targetGr` — целевой вес (лимит багажа) в граммах, null = не задан;
+  `path` — materialized path предков: `''` корень, `'3'` ребёнок списка 3, `'3/7'` — внук.
+- `ListNode(list, depth, children)` (дерево списков; `subtreeWeightGr`/`subtreeItemCount`)
+  и `object ListTree` — **вся иерархия считается чистыми функциями**: `chainOf` (позиция
+  узла), `of(lists)` (сборка дерева: сироты → корни, циклы обрезаются; внутри уровня
+  `savedAt DESC, id ASC`), `flatten` (DFS-строки), `subtreeOf(lists, rootId)` (поддерево
+  плоско, корень первый; для чеклиста и дубликата), `indentParent` (свайп вправо,
+  семантика аутлайнера: ближайшая выше строка с глубиной на 1 меньше, для корня —
+  ближайший выше корень), `promotedPath` (свайп влево), `reparentedPaths` (перенос
+  поддерева под нового родителя; null = запрет — родитель внутри переносимого
+  поддерева). Формулы путей выверены тестами `ListTreeTest`.
+- `ListStats.of(list)` / `ofLists(lists)` — статистика веса: общий вес, по категориям
+  (вес, доля), большая тройка, базовое (включая предметы без категории), расходуемое;
+  инвариант `base + variable = total`; `ofLists` — то же по всему дереву багажа.
 - **Конвенции домена**: цвет — ARGB `Int` (НЕ android.graphics.Color, НЕ строка);
   коллекции иммутабельные (`List`); Serializable не используется; никаких
   импортов `android.*` (юнит-тесты падают на заглушке android.jar).
 
 ### data/
-- Entities: `ItemEntity`, `CategoryEntity`, `ItemsListEntity`, `RelationItemToItemsListEntity`
+- Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isBase`),
+  `ItemsListEntity` (`savedAt`, `targetGr`, `path`), `RelationItemToItemsListEntity`
   (все color: Int; в entity-файлах НЕ удалять импорт `...Companion.TABLE_NAME` — Room/KSP падает).
-- DAO (в пакете `data/`, не `data/dao/`): `ItemDao`, `CategoryDao`, `ItemListsDao`,
-  `RelationItemToItemListsDao` (`deleteByListId`, `deleteByItemId`).
+  Новые колонки получают `@ColumnInfo(defaultValue = …)`, повторяющий миграцию.
+- DAO (в пакете `data/`, не `data/dao/`): `ItemDao`, `CategoryDao`, `ItemListsDao`
+  (`getAllItemsLists` — `ORDER BY savedAt DESC, id ASC`; `updatePath` — свайпы;
+  `deleteByIds` — каскадное удаление поддерева), `RelationItemToItemsListsDao`
+  (`deleteByListId`, `deleteByListIds`, `deleteByItemId`, `setChecked`, `setAllChecked`
+  — точечные UPDATE для чеклиста).
 - Репозитории: `InventoryItemRepositoryImpl(itemDao, categoryRepository, relationDao)`
   (категории читает **реактивно** через `combine`; `delete` чистит связи предмета),
-  `InventoryListRepositoryImpl` (`getAllInventoryLists` — один `combine` трёх
-  потоков, без N+1; `deleteById` чистит связи списка), `CategoryRepositoryImpl`.
+  `InventoryListRepositoryImpl(db, itemListsDao, relationDao, itemRepository)`
+  (`getAllInventoryLists` — один `combine` трёх потоков, без N+1; `upsert` штампует
+  `savedAt`; **`deleteById` — каскад по поддереву** (список + потомки по цепочке,
+  их связи); `observeById`, `setItemChecked`, `setAllChecked`; иерархия:
+  `moveUnder`/`promote` (переписывают path поддерева по `ListTree.reparentedPaths`,
+  транзакция), `duplicateDeep` (глубокая копия: структура, предметы, количества,
+  отметки, целевые веса; savedAt корня — сейчас), `saveTree` (Save редактора: список +
+  состав «грязных» подсписков, одна транзакция)),
+  `CategoryRepositoryImpl`.
 - `SettingsRepository` — object на SharedPreferences (`init` в App.kt); синхронный,
   не реактивный: экраны перечитывают при пересоздании вьюхи.
-- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`); restore = полная
-  замена в транзакции с валидацией ссылок; `importEquipment` — CSV с обязательным
-  заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без категории).
+- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=5`;
+  `items_list.csv` — 7 колонок, последняя `path`); restore = полная замена в
+  транзакции с валидацией ссылок + `sanitizePaths` (битые цепочки предков → корни);
+  заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7
+  колонок → флаги/время/лимит/path по умолчанию) и новые; `importEquipment` — CSV
+  с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
+  категории).
 - `data/csv/CsvUtil` (`line`/`rows`).
-- `HikeListsDatabase`: version 2 + `fallbackToDestructiveMigration()` (схема нестабильна;
-  TODO миграции). Внешних ключей в схеме НЕТ — целостность связей держится кодом.
-  **Сид демо-данных в `onOpen`** (НЕ onCreate! onCreate не вызывается
-  после destructive-миграции — уже обжигались), идемпотентно «только на полностью
-  пустой БД»: 5 категорий + 31 предмет (id 1..31) + списки Weekend hike (id 1, 12
-  позиций, 2 отмечены) и Day hike (id 2).
+- `HikeListsDatabase`: **version 5** + `MIGRATION_2_3` (флаги категорий, `savedAt`),
+  `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`) —
+  настоящие миграции (приложение опубликовано, destructive стёр бы данные);
+  `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)` — при апгрейде
+  **без** миграции Room падает (см. граблю 20). Внешних ключей в схеме НЕТ —
+  целостность связей и дерева держится кодом.
+  **Сид демо-данных в `onOpen`** (НЕ onCreate! onCreate не вызывается после
+  destructive-миграции — уже обжигались), идемпотентно «только на полностью пустой БД»:
+  6 категорий + 32 предмета (id 1..32) + списки Weekend hike (id 1, 13 позиций,
+  2 отмечены, `savedAt` = сейчас) и Day hike (id 2, `savedAt` = день раньше) —
+  оба корни (`path = ''`).
 - App.kt — ручной DI (без Hilt): `database.getInstance` → репозитории. Никакого
   `runBlocking` в onCreate.
 
 ### ui/
-- `ui/lists/`: `ListsFragment` (вкладка Lists; меню: add + duplicate) +
-  `InventoryListsAdapter` (НЕ называть ListAdapter — конфликт с androidx) +
-  `ListsViewModel` (черновик, `duplicateList`, `Event`) + `EditListFragment`
-  (меню Save / toggle-checked / palette / Delete / + / Share; строка краткой
-  статистики над списком — `updateStats(draft)`: общий вес и «отмечено/всего»,
-  тап по счётчику = `scrollToFirstUnchecked()`) +
-  `ListItemsAdapter` (строки `list_item_element.xml`, инлайн-редактор количества).
+- `ui/lists/`: `ListsFragment` (вкладка Lists: дерево списков в DFS-порядке, отступ
+  = глубина; **свайпы ItemTouchHelper**: вправо — подсписок «списка сверху»
+  (семантика аутлайнера), влево — на уровень родителя; фон-подсказка с шевронами
+  в `onChildDraw`; меню: add + duplicate — глубокая копия, диалог с отступами имён)
+  + `InventoryListsAdapter`/`ListViewHolder` (карточка показывает вес/счёт **всего
+  поддерева**; НЕ называть ListAdapter — конфликт с androidx) + `ListsViewModel`
+  (черновик `draftLd` + **черновики подсписков `SublistDraft`** с dirty-флагом;
+  `treeRowsLd` — DFS-строки; `editorTreeLd` — дерево редактора (черновики поверх
+  БД) для «Итого»/статистики/Share; `moveItem`/`removeSublistItem` — переносы
+  предметов через черновики; `moveListUnder`/`promoteList`/`duplicateList`;
+  `refreshItemSnapshots` — после правки предмета в инвентаре)
+  + `EditListFragment` (меню: иконки **+ / чеклист / Save**, overflow с иконками:
+  целевой вес / цвет списка / Share / Delete; строка статистики — вес всего багажа,
+  «Итого: X / Y» красным при превышении, тап → экран статистики; **долгий тап на
+  предмете — контекстное меню** PopupMenu с иконками: Редактировать (→ инвентарь) /
+  Переложить (диалог целей) / Удалить) + `ListItemsAdapter` (три типа строк:
+  свой предмет — редактор количества/корзина; заголовок секции подсписка
+  `item_list_section.xml` — имя, полоска, вес; предмет подсписка — только
+  просмотр и долгий тап; свои предметы идут первыми — индекс строки = индекс
+  в черновике). Отметок «собрано» в редакторе нет.
+- `ui/checklist/`: `ChecklistFragment` (arg listId) + `ChecklistViewModel`
+  (дерево багажа реактивно: `getAllInventoryLists` → `ListTree.subtreeOf`; отметка —
+  `setItemChecked(listId владельца, …)`; toggleAll — по всем спискам дерева)
+  + `ChecklistAdapter` (три типа строк: предмет, разделитель, заголовок секции
+  подсписка; отмеченные — ниже черты; счётчик в шапке по всему дереву). Работает
+  напрямую с базой, без Save.
+- `ui/stats/`: `ListStatsFragment` (arg listId; отчёт по `editorTreeLd` — что видно
+  в редакторе, включая несохранённые правки) + `ListStatsReport` (bind report-layout
+  по `List<ListNode>`: категории по `ListStats.ofLists`, мини-таблица «Sublists» —
+  прямые дети с весом поддерева и `вес / лимит` красным при превышении;
+  `renderBitmap` — тот же layout в светлой теме → PNG) + `CategoryDonutChart`
+  (Canvas, без библиотек). Share — PNG из `cacheDir/share` через FileProvider
+  (authority `${applicationId}.fileprovider`, `res/xml/file_paths.xml`, разрешений нет).
 - `ui/inventory/`: `AllInventoryFragment` (вкладка Inventory, табы+ViewPager),
   `CategoryItemsFragment` (общая вкладка каталога, режимы `MODE_EDIT`/`MODE_SELECT`
   через аргументы), `CategoryTabsPagerAdapter`, `ItemAdapter`/`ItemViewHolder` (строки
-  `item.xml`), `EditItemFragment`, `InventoryViewModel` (tabs/allItems/editingItem),
+  `item.xml`; в пикере выбранные строки подсвечиваются фоном `bg_row_selected`),
+  `EditItemFragment`, `InventoryViewModel` (tabs/allItems/editingItem),
   `CatalogFilter` (чистая фильтрация/сортировка), `SortMode`, `InventoryMenus`.
 - `ui/picker/`: `ItemPickerFragment` + `ItemPickerViewModel` (выбор предметов в список;
   применяется кнопкой Save, back — отмена).
 - `ui/settings/`: `SettingsFragment` (единицы веса, категории, Backup/Restore/Import,
   секция About: версия + ссылка на GitHub), `SettingsViewModel`, `EditCategoriesFragment`
-  + `EditCategoriesViewModel` + `CategoriesAdapter`.
-- `ui/common/`: `CheckCircleBinder` (кружок: цвет категории ↔ зелёная галочка — общий
-  для редактора списка, инвентаря и пикера), `ListColorPalette` (10 пастельных цветов +
-  random()), `SwatchRow`, `WeightFormatter` (отображение по настройкам), `WeightInput`
-  (поле ввода веса ⇄ `Weight`: чистый Kotlin, без Android), `Event` (одноразовое LiveData-событие).
+  (диалог категории: имя, палитра, «ромашка», чекбоксы «большая тройка»/«базовая»)
+  + `EditCategoriesViewModel` + `CategoriesAdapter` (метки нестандартных флагов).
+- `ui/common/`: `CategoryStripeBinder` (полоска цвета категории слева в строках
+  редактора списка, инвентаря и пикера; без категории — серый), `ListColorPalette`
+  (12 пастельных цветов Material 300 + random()), `SwatchRow` (класс: свотчи в
+  `HorizontalScrollView` + «ромашка» произвольного цвета, закреплённая вне скролла;
+  свой цвет помечается цветной обводкой), `ColorPickerDialogFragment` (тон/насыщенность/
+  яркость, результат через Fragment Result API), `WeightFormatter` (отображение по
+  настройкам; `formatWeight` — г до кг / oz до lb без потери мелких значений),
+  `WeightInput` (поле ввода веса ⇄ `Weight`: чистый Kotlin, без Android), `Event`
+  (одноразовое LiveData-событие), `MenuIcons` (иконки у пунктов overflow/PopupMenu-меню,
+  правило интерфейса «иконка слева от названия»).
 - Навигация: `res/navigation/mobile_navigation.xml`; destinations: navigation_lists,
   navigation_inventory, navigation_settings, editItemFragment, editListFragment (arg
-  listId, -1 = новый), itemPickerFragment (action из editListFragment).
+  listId, -1 = новый), itemPickerFragment, checklistFragment (listId),
+  listStatsFragment (listId; -1 = новый) — все три с actions из editListFragment.
 
-### Ключевые паттерны (НЕ нарушать)
+### Ключевые паттерны (НЕ нарушять)
 - **Черновик редактора списка — в `ListsViewModel`** (`draftLd` + loadDraft/setDraftName/
-  setDraftItemChecked/setDraftItemCount/removeDraftItemAt/applyItemSelection/saveDraft/
-  deleteDraft/resetDraft). `loadDraft` **пропускается**, если черновик уже загружен для
-  того же listId (иначе возврат из пикера/поворот затирают правки состоянием из БД —
-  это был баг). `resetDraft()` — при выходе из редактора (back/стрелка/Delete):
-  **вышел без Save — изменения потеряны** (задокументировано в README).
+  setDraftItemCount/removeDraftItemAt/applyItemSelection/saveDraft/deleteDraft/resetDraft)
+  и **черновики его подсписков — `SublistDraft(list, dirty)` в `sublistsLd`**
+  (загружаются вместе с черновиком: прямые дети по `path == chainOf(list)`).
+  `loadDraft` **пропускается**, если черновик уже загружен для того же listId (иначе
+  возврат из пикера/поворот затирают правки состоянием из БД — это был баг).
+  `resetDraft()` — при выходе из редактора (back/стрелка/Delete): **вышел без Save —
+  изменения потеряны**, включая переносы предметов между подсписками (задокументировано
+  в README). Save пишет дерево одной транзакцией: `saveTree(draft, грязные подсписки)`.
+- `editorTreeLd` (MediatorLiveData из draftLd/sublistsLd/listLd) — дерево редактора:
+  сам список и его дети — из черновиков, глубокие потомки — из БД; потребитель строк
+  «Итого», Share-текста и экрана статистики (корень — первый узел).
+- **Чеклист — единственное исключение:** пункт «Чеклист» делает неявный Save
+  (`saveDraft(name) { id -> navigate }`) и открывает экран отметок; тот пишет прямо в
+  базу, а при выходе вызывает `listsVm.reloadDraft(listId)` — иначе черновик с устаревшими
+  `checked` перезаписал бы отметки при следующем Save. Отметки в редакторе не живут.
+- Экран статистики читает тот же черновик (`loadDraft(args.listId)`), без Save.
 - Адаптеры: снимок списка + `DiffUtil.calculateDiff(...).dispatchUpdatesTo(this)`;
   локальные UI-состояния (например `editingPosition` кластера количества) — в адаптере.
 - Кнопка Save в редакторе списка — **сохраняет и остаётся** (Toast «Saved»), без
@@ -176,7 +265,10 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `saveDraft`/методы черновика защищены флагом `draftLoaded`.
 - Cancel = системный back + стрелка тулбара (без кнопок Cancel). Закрытие кластера
   количества: back-диспетчер, row-click, Done на клавиатуре, тап по пустому месту.
-- Все пункты меню редактора списка — `showAsAction="always"` (иначе прячутся в overflow).
+- Меню редактора списка: иконки `showAsAction="always"` (add, checklist, save),
+  остальное `never` → overflow. Иконка overflow задаётся **в коде**
+  (`toolbar.overflowIcon = …`, `baseline_more_vert_24`) — атрибута `overflowIcon` в XML
+  у Toolbar нет, а штатная в светлой теме тёмная.
 - При изменении состава табов инвентаря: пересобирать вкладки ДО уведомления LiveData,
   иначе вкладки залипают на старом состоянии.
 
@@ -204,7 +296,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 8. **Чекбокс/листенер при рецикле ViewHolder** — классическая ловушка; сейчас
    используется tap-логика, не onCheckedChange.
 9. **Изменение схемы БД без смены version** = рантайм-падение; меняя entities —
-   поднимай версию (пока destructive-миграция = потеря данных на устройствах).
+   поднимай версию и пиши миграцию с тестом (см. 20).
 10. **Room-сущности**: `@Entity(tableName = TABLE_NAME)` требует явного импорта
     Companion-константы, иначе KSP падает с малопонятным `ClassCastException
     ... KSErrorType`.
@@ -235,7 +327,17 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 16. **На эмуляторе может стоять старая сборка.** Снапшот сохраняет давно
     установленную версию (2026-12-25 там была сборка 1.0 со стандартной иконкой
     Android). Перед любой сверкой интерфейса или иконки — `./gradlew :app:installDebug`
-    и проверить `adb shell dumpsys package <pkg> | grep versionName`.
+    и проверить `adb shell dumpsys package <pkg> | grep versionName`. **Не путать
+    пакеты**: релиз — `io.github.tledkov.hikelists` (на эмуляторе стоит 0.3.0
+    поверх GitHub-APK), debug — `io.github.tledkov.hikelists.debug` (applicationIdSuffix).
+    `monkey`/`dumpsys`/`pm clear` по релизному пакету проверяют НЕ то, что вы
+    только что собрали (обжигались: свайпы «не работали» в релизной 0.3.0).
+    Эмуляторные хелперы: `adb` — `$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe`
+    (Git Bash), скриншот — `adb exec-out screencap -p > file.png`, UI-дамп —
+    `adb shell uiautomator dump` (перед дампом удалять старый `/sdcard/ui.xml`,
+    иначе `cat` вернёт вчерашний файл). Бинарники из app-кэша тянуть только
+    `adb exec-out run-as <pkg.debug> cat` — `adb shell` портит их (PTY-конвертация
+    CRLF).
 17. **Дробный ввод числа с локальным разделителем.** `editText.inputType = …numberDecimal`
     создаёт фильтр цифр, принимающий только «.» (на русской клавиатуре разделитель «,» —
     он молча отбрасывается). Явный `keyListener = DigitsKeyListener.getInstance(locale, false, true)`
@@ -256,20 +358,158 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     На устройстве с билдом 0.1.0 (в том числе debug-сборка из Studio) установка
     0.2.x/0.3.x поверх падает с `INSTALL_FAILED_VERSION_DOWNGRADE` — только
     удалить и поставить заново. С 0.2.0 код растёт монотонно (до 1.0.0 → 10000).
+20. **Смена схемы БД = версия + `Migration` + тест.** Приложение опубликовано, и
+    `fallbackToDestructiveMigrationOnDowngrade` теперь роняет Room при апгрейде без
+    миграции — так и задумано (забытая миграция не должна молча стирать данные).
+    Правило: новой колонке — `@ColumnInfo(defaultValue = …)`, в миграции — тот же
+    `DEFAULT`; тест — `MigrationTest` (файл БД старой версии создаётся руками; в нём
+    нужны `room_master_table` с чужим хешем — без этой таблицы Room считает файл
+    «предзаполненным» и миграцию не запускает). JSON схемы версии 2 не существует
+    (тогда не экспортировался); с версии 3 схемы лежат в `app/schemas/`.
+21. **LinearLayoutManager «уезжает» вниз, когда с самого верха уезжает первая строка**
+    (чеклист: первую неотмеченную отметили — она перенеслась вниз, а список
+    прокрутился почти на строку; в середине списка и на прокрученном — стабильно).
+    Лечение: если до обновления список был в начале (`!canScrollVertically(-1)`) —
+    после `setItems` сделать `scrollToPositionWithOffset(0, 0)`
+    (`ChecklistFragment.render`).
+22. **Атрибута `app:overflowIcon` у Toolbar в XML нет** — ошибка линковки ресурсов;
+    иконка overflow задаётся в коде: `toolbar.overflowIcon = …`.
+23. **`Fragment.setFragmentResultListener`** — extension без параметра
+    `LifecycleOwner` (всегда `viewLifecycleOwner`): `setFragmentResultListener(key) { _, bundle -> }`.
+24. **Foreground рисуется по всему View, включая padding** — кольцо выбора на кнопке
+    с padding делается `InsetDrawable`, иначе оно больше самого свотча.
+25. **Обычный апостроф в строковом ресурсе** ломает aapt («Invalid unicode escape
+    sequence»): в локализациях — типографский `’` или `\'`.
+26. **Картинка отчёта в светлой теме из тёмной**: `createConfigurationContext` с
+    `UI_MODE_NIGHT_NO` даёт контекст с системной темой, а не с темой приложения —
+    оборачивать в `ContextThemeWrapper(…, R.style.Theme_HikeLists)`.
+27. **Иконки в overflow-меню скрыты по умолчанию** (даже с `android:icon` у
+    never-пунктов). Включаются `MenuBuilder.setOptionalIconsVisible(true)` через
+    reflection — класс androidx, скрытых API не касается, при сбое просто без
+    иконок. Белые векторы на светлой панели невидимы: never-пунктам нужен
+    `iconTint="?attr/colorControlNormal"`; для PopupMenu в коде — тинт через
+    `MaterialColors.getColor(view, android.R.attr.colorControlNormal)`.
+28. **`bindingAdapterPosition` у RecyclerView.ViewHolder недоступен** — transitivный
+    recyclerview в проекте старый (1.0/1.1 через material 1.11): «Unresolved reference».
+    Позицию брать через `adapterPosition` (в т.ч. в `ItemTouchHelper.onSwiped`).
+29. **ItemTouchHelper «свайп-действие» уводит строку за экран, и сам её не
+    возвращает.** postDispatchSwipe анимирует view за границу (translationX ±width,
+    alpha=0) и вызывает `onSwiped` ПОСЛЕ анимации: свайп у нас не удаление, а перенос
+    в иерархии, поэтому строку надо возвращать руками —
+    `viewHolder.itemView.animate().cancel(); translationX = 0f; alpha = 1f` +
+    `notifyItemChanged(position)`; без этого строка «пропадала» до пересоздания
+    фрагмента. DB-поток затем переставит дерево DiffUtil-анимацией.
+30. **DiffUtil узлов дерева обязан сравнивать поддерево.** Когда ребёнок переезжает
+    под список (или уезжает), сам список узла не меняется — без `subtreeWeightGr`/
+    `subtreeItemCount` в `areContentsTheSame` карточка родителя не перебиндится и
+    показывает старые вес/счёт «всего багажа» (обожглись на эмуляторе: «13 items»
+    вместо 23).
+31. **Удаление списка — только каскадом по поддереву.** Удаляя список с подсписками
+    «в лоб» (только его id), оставляешь сирот: подсписки всплывают корнями на вкладке
+    «Списки» (ListTree честно делает их корнями). `deleteById` собирает поддерево по
+    `chainOf` и удаляет списки (`deleteByIds`) и все их связи (`deleteByListIds`)
+    одной транзакцией.
+32. **TextView без явного `textColor` — СЕРЫЙ, а не основной.** Дефолтный
+    textAppearance у внешнего TextView — `AppCompat.Small`, а у него
+    `textColor = ?attr/textColorSecondary` (54% чёрного): «главные» тексты
+    (имена предметов, названия списков) молча рисовались приглушёнными —
+    заметил пользователь. Правило: каждому тексту в layout — явный
+    `?android:attr/textColorPrimary` (главное) или `?android:attr/textColorSecondary`
+    (вторичное); никакой «наследственности по умолчанию». Заодно в теме
+    переопределён `android:textColorPrimary` до сплошного чёрного/белого:
+    у Material Components в светлой теме он 87% чёрного (#DE000000) и тоже
+    выглядит серым.
 
 ## Состояние (2026-12-28)
 
+- **Косметические правки UI по замечаниям пользователя (2026-12-28, в том же
+  незакоммиченном наборе).** Полоска категории в редакторе списка, инвентаре и
+  пикере — 8dp (было 4) с отступом 8dp от левого края; строка «Итого» редактора
+  и заголовок секции подсписка — 40dp (было 48) с фоном `subtle_row_bg`
+  (#F0F0F0 / #1E1E1E), у строки «Итого» ripple сохранён через foreground;
+  `android:textColorPrimary` в теме — сплошной чёрный/белый (в MDC светлой —
+  87%), именам во всех строках задан явный primary (грабля 32 — раньше имена
+  были 54% серыми от дефолтного AppCompat.Small); в карточке списка жёсткий
+  `darker_gray` заменён на вторичный цвет темы. Моргание чеклиста при отметке
+  верхней строки устранено: пост-скролл из грабли 21 заменён синхронным якорем
+  `scrollToPositionWithOffset(0, 0)` после diff — один layout-проход, вместо
+  «утянул-вернул» теперь виден только плавный переезд отмеченной строки.
+  Проверено пиксельно на эмуляторе в обеих темах (имя 0,0,0 / фон 240,240,240
+  и т.д.); скриншоты README пересняты (lists/list-editor/checklist/list-stats/
+  list-stats-sublists/inventory/item-picker). 86 тестов, lint — без новых
+  предупреждений.
+- **Иерархические списки (фаза 9 плана; 2026-12-28, в рабочем дереве `main`,
+  НЕ закоммичено).** Список может содержать подсписки («Багаж в самолёт» →
+  «Рюкзак»/«Сумка»/«Ручная кладь»); иерархия — materialized path (`ItemsListEntity.path`,
+  миграция 4→5, `version = 5`, схема `5.json`). Все правила переносов — чистые функции
+  `domain/ListTree` (`of/flatten/subtreeOf/indentParent/promotedPath/reparentedPaths`,
+  9 тестов). Решения пользователя: Q2 → a (свайп вправо — семантика аутлайнера),
+  Q3 → a (дубликат — глубокая копия), Q4/Q5 → a (чеклист и статистика родителя —
+  весь багаж). Экраны: Lists — дерево DFS с отступами, вес/счёт поддерева на карточке,
+  свайпы с фонами-подсказками, диалог дубликата с отступами имён; редактор — секции
+  подсписков (`item_list_section.xml`), долгий тап → контекстное меню
+  (Редактировать/Переложить/Удалить, иконки слева), переносы предметов через
+  мини-черновики `SublistDraft` (Save = `saveTree`, выход без Save — отмена
+  переносов); чеклист — дерево багажа секциями, счётчик по всему дереву, отметки
+  пишутся в список-владелец; статистика — `ListStats.ofLists` + мини-таблица
+  «Sublists» с целевыми весами (красным при превышении), всё то же в PNG-отчёте;
+  Share-текст — секции `##` по дереву. Бэкап: `schemaVersion=5`, колонка `path`,
+  приём заголовков v2–v5, `sanitizePaths` (битые цепочки → корни). Удаление списка —
+  каскад по поддереву (грабля 31 — поймали на эмуляторе). Строки ×7 (`menu_edit`,
+  `move_item`, `move_item_to`, `stats_sublists`, `list_copy_name`…), иконки
+  `baseline_edit/move/chevron_left`. README ×2 и карточка RuStore дополнены;
+  скриншоты пересняты (lists/list-editor/checklist/list-stats) + новый
+  `list-stats-sublists.png`. Проверено: `assembleDebug`, **86 юнит-тестов** (было 66),
+  `lintDebug` — 0 ошибок; эмулятор (debug-пакет `.debug`): реальное обновление
+  поверх БД версии 4 (данные фазы 7 на месте, все списки — корни), свайпы
+  (вправо/влево/no-op первого списка и корня), каскадное удаление, перенос
+  предмета между подсписками (с отменой при выходе без Save), правка предмета
+  из контекстного меню + обновление снимка при возврате, чеклист дерева
+  (секции, счётчик, отметка предмета подсписка), статистика с мини-таблицей
+  (красная «4.7 lb / 3.0 lb»), PNG-отчёт с Sublists, глубокий дубликат
+  (структура + целевой вес подсписка). Не проверялось руками: бэкап v4→v5
+  через restore (покрыт юнит-тестами), поворот экрана на обновлённых экранах,
+  `connectedDebugAndroidTest`. Замечено в этой сессии: у релизного пакета
+  0.3.0 на эмуляторе `pm clear` стёр тестовые данные (не критично, APK
+  переустановим).
+- **Чеклист, подробная статистика, флаги категорий, палитра, время сохранения,
+  целевой вес, README на двух языках (фазы 1–8 плана; 2026-12-28, в рабочем дереве
+  `main`, НЕ закоммичено; `VERSION` уже 0.4.0 — поднял пользователь)**.
+  Решения и шаги — в PLAN.md. Что сделано: отметки «собрано» вынесены из редактора
+  на экран чеклиста (`ui/checklist`, пишутся сразу, открытие = неявный Save); полоска
+  цвета категории вместо кружка в строках предмета; меню редактора — три иконки +
+  overflow с иконками; палитра — 12 цветов в горизонтальном скролле, «ромашка» и
+  `ColorPickerDialogFragment`; у категорий флаги «большая тройка»/«базовая» (чекбоксы
+  в диалоге, метки в списке); у списков `savedAt`, порядок «свежесохранённые сверху»
+  и целевой вес `targetGr` (диалог «Целевой вес…», строка «Итого: X / Y» красным при
+  превышении, строка в отчёте статистики); экран статистики (`ui/stats`) с кольцевой
+  диаграммой и «поделиться картинкой»; миграции БД 2→3 и 3→4, экспорт схемы
+  (`app/schemas`, Room Gradle plugin), бэкап со `schemaVersion=4` и приёмом старых
+  заголовков; новые строки в 7 локалях; README — русский `README.md` + английский
+  `README.en.md` (ссылки друг на друга), карточка RuStore, скриншоты (`checklist.png`,
+  `list-stats.png` новые, остальные пересняты).
+  Проверено: `assembleDebug`, 66 юнит-тестов (было 47), `lintDebug` — 0 ошибок, новых
+  предупреждений нет, 5 androidTest. Эмулятор: настоящее обновление поверх баз
+  версий 2 и 3 — данные на месте, миграции без исключений; чеклист (отметка/снятие,
+  переезд за черту, снять все, возврат в редактор и повторный вход, новый список);
+  overflow с иконками; целевой вес (обычный цвет, красный, PNG со строкой, «Снять»);
+  экран статистики и PNG-отчёт в светлой и тёмной теме
+  (картинка в обоих случаях светлая); диалог категории с флагами; порядок списков
+  после Save. Не проверялось: поворот экрана на новых экранах, `connectedDebugAndroidTest`,
+  путь обновления через RuStore. Известная косметика: в светлой теме стрелка «назад»
+  на новых экранах тёмная, как и раньше на остальных.
 - **Миграция тулчейна под новую Android Studio (Rabbit 3 / 2026.2.3, 2026-12-28,
-  не закоммичено)**: Gradle 8.2→9.6.0, AGP 8.2.2→9.5.0 с built-in Kotlin (убраны
+  закоммичена — `e458ae9`)**: Gradle 8.2→9.6.0, AGP 8.2.2→9.5.0 с built-in Kotlin (убраны
   `kotlin-android` и kapt — kapt и так не использовался), KSP→2.3.16,
   Room→2.8.5 (fallbackToDestructiveMigration → `dropAllTables = true`),
   Navigation/safeargs→2.9.8, Robolectric→4.18.1. compileSdk/target 34 не менялись.
   Проверено на JDK 25 (JBR студии): assembleDebug, 47 юнит-тестов, lint,
   компиляция androidTest — все зелёные. CI не менялся (JDK 21 совместим).
-  Известные предупреждения (не блокеры, существовали и раньше): Room
-  «Schema export directory», deprecated `Resources.getColor` (5 мест в сид-коде),
-  K2-warning на nullable `Writer` в vendored `CSVWriter`, «source/target 8
-  obsolete» от JDK 25. `.gitignore`: добавлены `*.db`, `q`, `pepk.jar`.
+  Известные предупреждения (не блокеры, существовали и раньше): K2-warning
+  на nullable `Writer` в vendored `CSVWriter`, «source/target 8 obsolete» от JDK 25.
+  Ушли с работой 2026-12-28: Room «Schema export directory» (Room Gradle plugin)
+  и deprecated `Resources.getColor` в сид-коде (`ContextCompat`). `.gitignore`:
+  добавлены `*.db`, `q`, `pepk.jar`.
 - **Открыто: пользователь сообщает о зависании обновления 0.2.0 → 0.3.0**
   (где именно — клиент RuStore, системный установщик или само приложение —
   не уточнено, 2026-12-28). Проверено на эмуляторе: слой данных между релизами
@@ -282,11 +522,11 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   с USB-отладкой (logcat во время обновления; `dumpsys package` → `signatures`).
   После проверки на эмуляторе остался релизный пакет `io.github.tledkov.hikelists`
   0.3.0 с тестовыми данными (`signatures:[aa382ce3]`).
-- **`main`** = `561fe74` = тег **v0.3.0** (PR #3–#10: интерфейс и демо-данные,
-  настройки и Share, сортировка/поиск/локализация, CI, тесты, About, Duplicate,
-  README; #9 — краткая статистика списка и ввод веса в выбранных единицах; #10 —
-  релиз). На GitHub опубликованы только v0.2.0 и v0.3.0 (оба 2026-12-25 UTC,
-  `hikelists-<версия>.aab/.apk`).
+- **`main`** = `e458ae9` (миграция тулчейна и план) поверх тега **v0.3.0** = `561fe74`
+  (PR #3–#10: интерфейс и демо-данные, настройки и Share, сортировка/поиск/локализация,
+  CI, тесты, About, Duplicate, README; #9 — краткая статистика списка и ввод веса
+  в выбранных единицах; #10 — релиз). На GitHub опубликованы только v0.2.0 и v0.3.0
+  (оба 2026-12-25 UTC, `hikelists-<версия>.aab/.apk`).
 - **Краткая статистика списка и ввод веса предмета в выбранных единицах** —
   работа 2026-12-26 в ветке `feature/stats` (исправление «в имперских единицах
   поле веса остаётся в граммах»); вошла в `main` через PR #9 и вышла в v0.3.0.
@@ -317,13 +557,14 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   стрелка «назад» в редакторе/пикере тёмные на фиолетовом тулбаре, тогда как
   иконки меню заданы белыми (`app:iconTint`).
 - Отложенные мелочи: кружок цвета категории в ExposedDropdownMenu,
-  динамическая иконка toggle-checked,
   `editingItem`/tabs-by-position в инвентаре (хрупко — переделать при ревизии
   inventory).
 
 ## Демо-данные (кратко)
 
-Категории: Backpack, To Sleep, Primary (снаряжение первой необходимости),
-Secondary (лагерь/кухня), Clothing — по 5–7 предметов, итого 31. Списки:
-Weekend hike (12 позиций, Headlamp и Socks отмечены, Socks ×2, цвет teal
-#4DB6AC), Day hike (10 позиций, цвет indigo #7986CB).
+Категории: Backpack и To Sleep («большая тройка»), Primary (снаряжение первой
+необходимости), Secondary (лагерь/кухня), Clothing, Food & fuel (`isBase=false`,
+расходуемое) — по 2–7 предметов, итого 32. Списки: Weekend hike (id 1, 13 позиций,
+Headlamp и Socks отмечены, Socks ×2, цвет teal #4DB6AC, `savedAt` = момент сида),
+Day hike (id 2, 10 позиций, цвет indigo #7986CB, `savedAt` = день раньше).
+Названия предметов — данные на английском; названия категорий — ресурсы локали.

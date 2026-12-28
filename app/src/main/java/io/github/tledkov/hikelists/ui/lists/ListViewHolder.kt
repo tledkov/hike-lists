@@ -1,9 +1,11 @@
 package io.github.tledkov.hikelists.ui.lists
 
+import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListItemBinding
 import io.github.tledkov.hikelists.domain.InventoryList
+import io.github.tledkov.hikelists.domain.ListNode
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
 
 class ListViewHolder(
@@ -11,23 +13,32 @@ class ListViewHolder(
     private val binding: ListItemBinding
 ) : RecyclerView.ViewHolder(binding.root) {
 
-    fun bind(inventoryList: InventoryList) {
-        inventoryList.run {
+    fun bind(node: ListNode) {
+        val context = binding.root.context
+        node.list.run {
             binding.listItemName.text = name
             binding.listItemDescription.text = description
 
+            // Карточка показывает весь «багаж» узла: свои предметы + поддерево.
             binding.listItemWeight.text =
-                WeightFormatter.formatListWeight(itemView.context, weight())
+                WeightFormatter.formatListWeight(context, node.subtreeWeightGr)
 
-            binding.listItemCount.text = itemView.context.resources.getQuantityString(
-                R.plurals.items_count_plural, items.size, items.size
+            binding.listItemCount.text = context.resources.getQuantityString(
+                R.plurals.items_count_plural, node.subtreeItemCount, node.subtreeItemCount
             )
 
             binding.listItemColor.setBackgroundColor(color)
+        }
 
-            binding.root.setOnClickListener {
-                itemClickListener.onItemClicked(it, inventoryList)
-            }
+        // Отступ = глубина: подсписки визуально вложены в родителя.
+        val density = context.resources.displayMetrics.density
+        (binding.root.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+            params.marginStart = (node.depth * 16 * density).toInt()
+            binding.root.layoutParams = params
+        }
+
+        binding.root.setOnClickListener {
+            itemClickListener.onItemClicked(it, node.list)
         }
     }
 

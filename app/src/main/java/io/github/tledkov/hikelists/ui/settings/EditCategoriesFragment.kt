@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.setFragmentResultListener
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.tledkov.hikelists.App
@@ -15,6 +16,7 @@ import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.DialogEditCategoryBinding
 import io.github.tledkov.hikelists.databinding.FragmentEditCategoriesBinding
 import io.github.tledkov.hikelists.domain.Category
+import io.github.tledkov.hikelists.ui.common.ColorPickerDialogFragment
 import io.github.tledkov.hikelists.ui.common.ListColorPalette
 import io.github.tledkov.hikelists.ui.common.SwatchRow
 
@@ -62,7 +64,16 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
         binding.editCategoriesAddFab.setOnClickListener {
             showCategoryDialog(null)
         }
+
+        // «Палитра» произвольного цвета отдаёт результат через Fragment Result API;
+        // применяет его открытый диалог категории.
+        setFragmentResultListener(ColorPickerDialogFragment.RESULT_KEY) { _, bundle ->
+            onCustomColorPicked?.invoke(bundle.getInt(ColorPickerDialogFragment.RESULT_COLOR))
+        }
     }
+
+    /** Приём цвета из «палитры» для открытого диалога категории (null — диалог закрыт). */
+    private var onCustomColorPicked: ((Int) -> Unit)? = null
 
     override fun onCategoryEditClicked(category: Category) {
         showCategoryDialog(category)
@@ -83,17 +94,27 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
     private fun showCategoryDialog(category: Category?) {
         val dialogBinding = DialogEditCategoryBinding.inflate(layoutInflater)
         var selectedColor = category?.color ?: ListColorPalette.random()
-        var swatches: List<Pair<View, Int>> = emptyList()
 
-        swatches = SwatchRow.populate(
-            dialogBinding.editCategoryColorRow,
+        lateinit var swatchRow: SwatchRow
+        swatchRow = SwatchRow.populate(
+            dialogBinding.editCategorySwatches,
+            dialogBinding.editCategoryColorCustom,
             selectedColor,
-        ) { color ->
+            onSwatch = { color ->
+                selectedColor = color
+                swatchRow.highlight(color)
+            },
+            onCustom = { ColorPickerDialogFragment.show(parentFragmentManager, selectedColor) },
+        )
+        // Цвет из «палитры» приходит, когда диалог категории уже открыт.
+        onCustomColorPicked = { color ->
             selectedColor = color
-            SwatchRow.highlight(swatches, color)
+            swatchRow.highlight(color)
         }
 
         dialogBinding.editCategoryNameInput.setText(category?.name.orEmpty())
+        dialogBinding.editCategoryBigThreeCheck.isChecked = category?.isBigThree ?: false
+        dialogBinding.editCategoryBaseCheck.isChecked = category?.isBase ?: true
 
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(
@@ -124,12 +145,15 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
                         name = name,
                         description = category?.description ?: "",
                         color = selectedColor,
+                        isBigThree = dialogBinding.editCategoryBigThreeCheck.isChecked,
+                        isBase = dialogBinding.editCategoryBaseCheck.isChecked,
                     )
                 )
                 dialog.dismiss()
             }
         }
 
+        dialog.setOnDismissListener { onCustomColorPicked = null }
         dialog.show()
     }
 

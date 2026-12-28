@@ -22,8 +22,20 @@ interface RelationItemToItemListsDao {
     @Query("DELETE FROM $TABLE_NAME WHERE listId = :listId")
     suspend fun deleteByListId(listId: Int)
 
+    /** Каскадное удаление поддерева списков (фаза 9): связи всех списков разом. */
+    @Query("DELETE FROM $TABLE_NAME WHERE listId IN (:listIds)")
+    suspend fun deleteByListIds(listIds: List<Int>)
+
     @Query("DELETE FROM $TABLE_NAME WHERE itemId = :itemId")
     suspend fun deleteByItemId(itemId: Int)
+
+    /** Точечная отметка предмета в списке (чеклист) — без перезаписи всех связей списка. */
+    @Query("UPDATE $TABLE_NAME SET checked = :checked WHERE listId = :listId AND itemId = :itemId")
+    suspend fun setChecked(listId: Int, itemId: Int, checked: Boolean)
+
+    /** Отметка всех предметов списка: снять все / отметить все. */
+    @Query("UPDATE $TABLE_NAME SET checked = :checked WHERE listId = :listId")
+    suspend fun setAllChecked(listId: Int, checked: Boolean)
 
     @Query("SELECT * FROM $TABLE_NAME")
     suspend fun getAllSnapshot(): List<RelationItemToItemsListEntity>

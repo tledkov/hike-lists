@@ -1,15 +1,17 @@
 package io.github.tledkov.hikelists.data
 
 import android.content.Context
+import androidx.core.content.ContextCompat
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
+import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
-import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import kotlinx.coroutines.runBlocking
 
 @Database(
@@ -19,7 +21,7 @@ import kotlinx.coroutines.runBlocking
         ItemsListEntity::class,
         RelationItemToItemsListEntity::class
     ],
-    version = 2
+    version = 5
 )
 abstract class HikeListsDatabase : RoomDatabase() {
 
@@ -34,6 +36,54 @@ abstract class HikeListsDatabase : RoomDatabase() {
     companion object {
         private const val DATABASE_NAME = "hiking-list.db"
 
+        /**
+         * 2 → 3: флаги категорий («большая тройка», «базовая») и время
+         * сохранения списка. Настоящая миграция, а не пересоздание: приложение
+         * опубликовано, destructive-пересоздание стёрло бы данные пользователей.
+         * DEFAULT повторяют @ColumnInfo(defaultValue) entity — свежая установка
+         * и мигрированная БД имеют одинаковую схему (проверяет MigrationTest).
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
+                        "ADD COLUMN isBigThree INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
+                        "ADD COLUMN isBase INTEGER NOT NULL DEFAULT 1"
+                )
+                db.execSQL(
+                    "ALTER TABLE ${ItemsListEntity.TABLE_NAME} " +
+                        "ADD COLUMN savedAt INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+        /**
+         * 3 → 4: целевой вес списка (лимит багажа), граммы, NULL = не задан.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE ${ItemsListEntity.TABLE_NAME} ADD COLUMN targetGr INTEGER"
+                )
+            }
+        }
+
+        /**
+         * 4 → 5: иерархия списков — materialized path (путь предков,
+         * '' — корень). Миграция ничего не меняет у существующих списков:
+         * все остаются корнями.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE ${ItemsListEntity.TABLE_NAME} ADD COLUMN path TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: HikeListsDatabase? = null
 
@@ -45,11 +95,13 @@ abstract class HikeListsDatabase : RoomDatabase() {
         fun buildDatabase(context: Context): HikeListsDatabase {
             return Room
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
-                // Схема ещё нестабильна: при смене версии просто пересоздаём БД.
-                // TODO: заменить на миграции, когда схема устаканится.
-                // dropAllTables = true — эквивалент прежнего безаргументного
-                // fallbackToDestructiveMigration() (deprecated с Room 2.7).
-                .fallbackToDestructiveMigration(dropAllTables = true)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                // Деструктивный фоллбэк — только при даунгрейде (БД более новой
+                // версии открыли старой сборкой). При апгрейде без миграции Room
+                // падает: забыть миграцию больше нельзя «молча», ценой данных.
+                // dropAllTables = true — эквивалент безаргументного варианта
+                // (deprecated с Room 2.7).
+                .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                 .addCallback(object : Callback() {
                     // Сидим данные в onOpen, а не в onCreate: onCreate вызывается
                     // только при самом первом создании файла БД и не вызывается
@@ -80,47 +132,14 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 return
             }
 
-            // --- Категории
-            db.categoryDao().upsert(
-                CategoryEntity(
-                    1,
-                    context.resources.getString(R.string.category_backpack),
-                    "",
-                    context.resources.getColor(R.color.category_backpack)
-                )
-            )
-            db.categoryDao().upsert(
-                CategoryEntity(
-                    2,
-                    context.resources.getString(R.string.category_to_sleep),
-                    "",
-                    context.resources.getColor(R.color.category_to_sleep)
-                )
-            )
-            db.categoryDao().upsert(
-                CategoryEntity(
-                    3,
-                    context.resources.getString(R.string.category_primary),
-                    "",
-                    context.resources.getColor(R.color.category_primary)
-                )
-            )
-            db.categoryDao().upsert(
-                CategoryEntity(
-                    4,
-                    context.resources.getString(R.string.category_secondary),
-                    "",
-                    context.resources.getColor(R.color.category_secondary)
-                )
-            )
-            db.categoryDao().upsert(
-                CategoryEntity(
-                    5,
-                    context.resources.getString(R.string.category_clothing),
-                    "",
-                    context.resources.getColor(R.color.category_clothing)
-                )
-            )
+            // --- Категории. Backpack и To Sleep — «большая тройка»; «Еда и топливо» —
+            // расходуемое (не базовое): так демо-статистика показывает все три веса.
+            insertCategory(db, context, 1, R.string.category_backpack, R.color.category_backpack, isBigThree = true)
+            insertCategory(db, context, 2, R.string.category_to_sleep, R.color.category_to_sleep, isBigThree = true)
+            insertCategory(db, context, 3, R.string.category_primary, R.color.category_primary)
+            insertCategory(db, context, 4, R.string.category_secondary, R.color.category_secondary)
+            insertCategory(db, context, 5, R.string.category_clothing, R.color.category_clothing)
+            insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isBase = false)
 
             // --- Предметы инвентаря (демо)
             // Backpack
@@ -145,7 +164,6 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertItem(db, 17, 3, 40, "Fire starter")
             // Secondary (camp / kitchen)
             insertItem(db, 18, 4, 330, "Gas stove")
-            insertItem(db, 19, 4, 380, "Gas canister 230 g")
             insertItem(db, 20, 4, 140, "Titanium pot 0.9 L")
             insertItem(db, 21, 4, 20, "Spork")
             insertItem(db, 22, 4, 310, "Water filter")
@@ -159,13 +177,29 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertItem(db, 29, 5, 70, "Hiking socks pair")
             insertItem(db, 30, 5, 60, "Warm hat")
             insertItem(db, 31, 5, 90, "Sun cap")
+            // Food & fuel (расходуемое)
+            insertItem(db, 19, 6, 380, "Gas canister 230 g")
+            insertItem(db, 32, 6, 600, "Trail food, 1 day")
 
-            // --- Демо-списки
+            // --- Демо-списки. Weekend hike сохранён позже Day hike — он и сверху.
+            val now = System.currentTimeMillis()
             db.itemListsDao().upsert(
-                ItemsListEntity(1, "Weekend hike", "Two-day hike checklist", 0xFF4DB6AC.toInt())
+                ItemsListEntity(
+                    id = 1,
+                    name = "Weekend hike",
+                    description = "Two-day hike checklist",
+                    color = 0xFF4DB6AC.toInt(),
+                    savedAt = now,
+                )
             )
             db.itemListsDao().upsert(
-                ItemsListEntity(2, "Day hike", "One-day hike checklist", 0xFF7986CB.toInt())
+                ItemsListEntity(
+                    id = 2,
+                    name = "Day hike",
+                    description = "One-day hike checklist",
+                    color = 0xFF7986CB.toInt(),
+                    savedAt = now - 24 * 60 * 60 * 1000L,
+                )
             )
 
             // Weekend hike
@@ -176,6 +210,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertRelation(db, itemId = 1, listId = 1)
             insertRelation(db, itemId = 18, listId = 1)
             insertRelation(db, itemId = 19, listId = 1)
+            insertRelation(db, itemId = 32, listId = 1)
             insertRelation(db, itemId = 20, listId = 1)
             insertRelation(db, itemId = 21, listId = 1)
             insertRelation(db, itemId = 22, listId = 1)
@@ -192,6 +227,28 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertRelation(db, itemId = 15, listId = 2)
             insertRelation(db, itemId = 5, listId = 2)
             insertRelation(db, itemId = 24, listId = 2)
+        }
+
+        private suspend fun insertCategory(
+            db: HikeListsDatabase,
+            context: Context,
+            id: Int,
+            nameRes: Int,
+            colorRes: Int,
+            isBigThree: Boolean = false,
+            isBase: Boolean = true,
+        ) {
+            db.categoryDao().upsert(
+                CategoryEntity(
+                    id = id,
+                    // Название категории — ресурс локали устройства на момент сида.
+                    name = context.getString(nameRes),
+                    description = "",
+                    color = ContextCompat.getColor(context, colorRes),
+                    isBigThree = isBigThree,
+                    isBase = isBase,
+                )
+            )
         }
 
         private suspend fun insertItem(

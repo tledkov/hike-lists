@@ -15,6 +15,7 @@
     <string name="weight_unit_gram">g</string>
     <string name="weight_unit_ounce">oz</string>
     <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">kg</string>
 
     <!-- Predefined categories -->
     <string name="category_backpack">Backpack</string>
@@ -115,5 +116,39 @@
     <string name="list_stats_total_weight">Total: %1$s</string>
     <string name="list_stats_checked_progress">%1$d/%2$d</string>
     <string name="list_stats_checked_progress_a11y">Checked %1$d of %2$d</string>
+
+    <!-- Color picker: custom color button -->
+    <string name="color_custom">Custom color</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Saturation</string>
+    <string name="color_value">Brightness</string>
+
+    <!-- Checklist screen -->
+    <string name="checklist">Checklist</string>
+    <string name="checklist_empty">No items in this list yet</string>
+
+    <!-- Category flags and list statistics -->
+    <string name="category_big_three">Big three</string>
+    <string name="category_base">Base category</string>
+    <string name="category_flags_hint">Turn off for consumables such as food or fuel</string>
+    <string name="category_food_fuel">Food &amp; fuel</string>
+    <string name="stats_title">List statistics</string>
+    <string name="stats_base">Base gear</string>
+    <string name="stats_variable">Variable (food, fuel…)</string>
+    <string name="stats_variable_short">Variable</string>
+    <string name="stats_no_category">No category</string>
+    <string name="stats_open_a11y">Detailed statistics</string>
+    <string name="stats_share_via">Share statistics via</string>
+    <string name="menu_edit">Edit</string>
+    <string name="move_item">Move</string>
+    <string name="move_item_to">Move to…</string>
+    <string name="stats_sublists">Sublists</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="target_weight_title">Target weight</string>
+    <string name="target_weight_hint">Target weight</string>
+    <string name="target_weight_clear">Remove</string>
+    <string name="list_stats_total_with_target">Total: %1$s / %2$s</string>
+    <string name="stats_target">Target weight: %1$s</string>
+    <string name="stats_target_exceeded">Target weight: %1$s — over by %2$s</string>
 
 </resources>

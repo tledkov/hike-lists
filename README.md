@@ -3,138 +3,226 @@
 [![CI](https://github.com/tledkov/hike-lists/actions/workflows/ci.yml/badge.svg)](https://github.com/tledkov/hike-lists/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tledkov/hike-lists)](https://github.com/tledkov/hike-lists/releases/latest)
 
-**HikeLists** is an offline Android app for hikers and backpackers. Keep an inventory of
-your gear, build packing checklists from it, see the total weight of your pack before
-you leave home — and check things off as you pack.
+**Русский** · [English](README.en.md)
 
-- Works fully offline: no account, no ads, no analytics
-- Requests no permissions at all, not even network access — your data stays on the device
-- Metric and imperial weight units, light and dark theme
+**HikeLists** — офлайн-приложение для Android для туристов и походов (калькулятор рюкзака). 
+Ведите каталог своего снаряжения, собирайте из него списки вещей в дорогу, 
+узнавайте общий вес рюкзака ещё дома — и отмечайте собранное по чек-листу.
+
+- Полностью офлайн: без аккаунта, рекламы и аналитики
+- Не запрашивает ни одного разрешения — даже доступа в интернет; данные не покидают устройство
+- Отметки сборки — на отдельном чек-листе; видно, куда уходит вес — по категориям,
+  базовое снаряжение и расходники — отчётом можно поделиться картинкой
+- Целевой вес списка — приложение предупредит, если лимит превышен
+- Метрические и имперские единицы веса, светлая и тёмная тема
 - English, Русский, Español, Deutsch, Français, Italiano, 中文
 
-[Download](https://github.com/tledkov/hike-lists/releases/latest) ·
-[User guide](#user-guide) ·
-[For developers](#for-developers)
+[Скачать](https://github.com/tledkov/hike-lists/releases/latest) ·
+[Руководство пользователя](#руководство-пользователя) ·
+[Для разработчиков](#для-разработчиков)
 
-## Screenshots
+## Скриншоты
 
-| Lists | List editor | Item picker |
+| Списки | Редактор списка | Чек-лист |
 |:---:|:---:|:---:|
-| <img alt="Lists" src="docs/screenshots/lists.png" width="220"> | <img alt="List editor" src="docs/screenshots/list-editor.png" width="220"> | <img alt="Item picker" src="docs/screenshots/item-picker.png" width="220"> |
-| **Inventory** | **Settings** | |
-| <img alt="Inventory" src="docs/screenshots/inventory.png" width="220"> | <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | |
+| <img alt="Списки" src="docs/screenshots/lists.png" width="220"> | <img alt="Редактор списка" src="docs/screenshots/list-editor.png" width="220"> | <img alt="Чек-лист" src="docs/screenshots/checklist.png" width="220"> |
+| **Статистика списка** | **Инвентарь** | **Выбор предметов** |
+| <img alt="Статистика списка" src="docs/screenshots/list-stats.png" width="220"> | <img alt="Инвентарь" src="docs/screenshots/inventory.png" width="220"> | <img alt="Выбор предметов" src="docs/screenshots/item-picker.png" width="220"> |
+| **Настройки** | **Статистика: подсписки** | |
+| <img alt="Настройки" src="docs/screenshots/settings.png" width="220"> | <img alt="Подсписки в статистике" src="docs/screenshots/list-stats-sublists.png" width="220"> | |
 
-## User guide
+## Руководство пользователя
 
-### Installation
+### Установка
 
-1. Download the APK from the [Releases page](https://github.com/tledkov/hike-lists/releases/latest).
-   The file is named `hikelists-<version>.apk`.
-2. Open the downloaded file. Android will ask you to let the app you downloaded it with
-   (browser or file manager) install unknown apps — allow it.
-3. Follow the installation prompts.
+1. Скачайте APK со [страницы релизов](https://github.com/tledkov/hike-lists/releases/latest).
+   Файл называется `hikelists-<версия>.apk`.
+2. Откройте скачанный файл. Android попросит разрешить приложению, которым вы скачивали
+   (браузеру или файловому менеджеру), устанавливать неизвестные приложения — разрешите.
+3. Следуйте шагам установки.
 
-Requirements: Android 8.0 or newer. To update, install a newer APK over the installed
-app — your data is kept.
+Требования: Android 8.0 и новее. Для обновления установите новый APK поверх
+установленного — данные сохранятся.
 
-### First steps
+### Первые шаги
 
-On the first launch HikeLists comes with sample data — 5 categories, about 30 gear items
-and two sample lists — so you can try everything right away. Edit or delete the samples
-and add your own gear.
+При первом запуске HikeLists уже заполнен примером: 6 категорий, около 30 предметов
+и два списка — на них удобно попробовать всё сразу. Пример можно изменить или удалить
+и добавить своё снаряжение.
 
-### Inventory
+### Инвентарь
 
-The **Inventory** tab is the catalogue of your gear. Each item has a name, a category,
-a weight and optional notes.
+Вкладка **Инвентарь** — каталог снаряжения. У каждого предмета есть название, категория,
+вес и необязательные заметки. Цветная полоска слева в строке — цвет категории; у
+предметов без категории она серая.
 
-- Swipe through the tabs above the list to browse categories. **All items** shows
-  everything, including items without a category.
-- The magnifier searches items by name; the arrows button sorts by name or by weight.
-- **+** adds an item. Tap an item to edit or delete it. The weight is entered in the
-  units selected in the settings: whole grams, or ounces to one decimal place (`12.5`).
-- A deleted item disappears from all lists that contained it.
+- Листайте вкладки над списком, чтобы переходить между категориями. **Все предметы**
+  показывает всё, включая предметы без категории.
+- Лупа ищет предметы по названию; кнопка со стрелками сортирует по имени или по весу.
+- **+** добавляет предмет. Тап по предмету открывает редактирование или удаление.
+  Вес вводится в единицах из настроек: целые граммы или унции с одним знаком (`12.5`).
+- Удалённый предмет исчезает из всех списков, где он был.
 
-### Lists
+### Списки
 
-The **Lists** tab shows your checklists with the total weight and the number of items.
-The colored stripe on the left is the list color.
+На вкладке **Списки** видны общий вес и число предметов каждого списка. Цветная полоска
+слева — цвет списка. Недавно сохранённые списки стоят первыми.
 
-- **+** creates a new list.
-- The copy button duplicates an existing list (handy for a recurring trip) and opens
-  the copy for editing.
-- Tap a list to open it in the [list editor](#list-editor).
+- **+** создаёт новый список.
+- Кнопка копирования дублирует существующий список — вместе со всеми его
+  подсписками, предметами, отметками и целевыми весами — и открывает копию
+  для редактирования.
+- Тап по списку открывает [редактор списка](#редактор-списка).
 
-### List editor
+**Иерархические списки.** Список может содержать другие списки — удобно, когда
+багаж собирается больше чем в одно место: рюкзак, багажная сумка, ручная кладь.
 
-- The list name is edited right in the header.
-- Tap the circle to mark an item as packed, tap it again to unmark.
-- Tap **×N** to change the quantity: use the − / + buttons or type a number.
-- The trash icon removes an item from the list. The item itself stays in the inventory.
-- **+** opens the [item picker](#item-picker).
+- Карточка родителя показывает **весь багаж**: суммарный вес и число предметов
+  всех его подсписков; подсписки вложены в неё с отступом.
+- **Свайп вправо** делает список подсписком списка над ним (как в аутлайнерах),
+  **свайп влево** — поднимает на уровень выше. Переносится всё поддерево целиком.
+  Подсписок настраивается как обычный список: свой цвет и целевой вес.
+- Удаление списка удаляет и всё его содержимое — подсписки и их предметы.
 
-Between the header and the items, a summary row shows the **total weight** of the list.
-It is updated as you edit — no need to save first. Once you start checking items off,
-the row also shows how many are packed, for example `2/12`:
+### Редактор списка
 
-- While some items are still unpacked, the counter is highlighted. Tap it to scroll the
-  list to the first unpacked item.
-- When everything is packed, the counter turns green and no longer reacts to taps.
-- With nothing checked the counter is hidden. An empty list has no summary row.
+- Имя списка редактируется прямо в заголовке.
+- Тап по **×N** меняет количество: кнопки − / + или ввод с клавиатуры.
+- Корзина убирает предмет из списка. Сам предмет остаётся в инвентаре.
+- Цветная полоска слева в строке — цвет категории предмета.
 
-Toolbar buttons, left to right:
+Ниже предметов самого списка идут **секции его подсписков**: разделитель с именем,
+цветом и весом подсписка, под ним — его предметы. Долгий тап на предмете (своём
+или из подсписка) открывает контекстное меню:
 
-| Button | Icon | Action |
+- **Редактировать** — правка предмета в инвентаре (имя, вес, категория);
+- **Переложить** — перенос предмета в другой подсписок или обратно в сам список;
+  количество и отметка переходят вместе с предметом;
+- **Удалить** — убрать предмет из того списка, в котором он лежит.
+
+Перенос предметов — такая же правка, как и всё остальное в редакторе: она
+записывается кнопкой **Сохранить** (или открытием чек-листа). Выйдя без
+сохранения, вы отмените и переносы.
+
+Между заголовком и предметами — строка статистики с **общим весом багажа**:
+свои предметы плюс предметы всех подсписков. Она обновляется по ходу
+редактирования, до сохранения. Тап по строке открывает
+[статистику списка](#статистика-списка).
+
+Кнопки панели, слева направо:
+
+| Кнопка | Иконка | Действие |
 |---|---|---|
-| Save | Floppy disk | Writes the changes and stays in the editor. |
-| Toggle checked | Checked box | Checks all items, or unchecks them all if they are already checked. |
-| Color | Painter's palette | Shows the color palette of the list. |
-| Share | Connected dots | Sends the checklist as text — see [Sharing a list](#sharing-a-list). |
-| Delete | Trash can | Deletes the list. |
+| Добавить предмет | **+** | Открывает [выбор предметов](#выбор-предметов). |
+| Чеклист | Список с галочками | Сохраняет список и открывает [чек-лист](#чек-лист) для сборов. |
+| Сохранить | Дискета | Записывает изменения и остаётся в редакторе. |
+| Ещё | Три вертикальные точки | Открывает меню: **Целевой вес**, **Цвет списка**, **Поделиться** и **Удалить**. |
 
-> **Changes are not saved automatically.** Tap **Save** to keep them. Leaving the editor
-> with the back button or the arrow without saving discards unsaved changes.
+Цвет списка выбирается из палитры из 12 цветов; на узком экране палитра прокручивается
+вбок. Пёстрая кнопка-**ромашка** открывает выбор любого цвета: тон, насыщенность
+и яркость.
 
-### Item picker
+**Целевой вес** в меню задаёт лимит веса для списка — например, норму багажа
+авиакомпании. Строка статистики показывает `Итого: 10.0 кг / 20.0 кг`, а при
+превышении лимита становится красной. [Статистика](#статистика-списка) показывает,
+на сколько вес перебран.
 
-The picker shows your whole inventory with the same search and sort. A green check mark
-means the item is already in the list. Tap a row to add the item or to remove it from the
-selection, then tap **Save** to apply. Going back without saving cancels the changes.
+> **Изменения не сохраняются автоматически.** Нажимайте **Сохранить**. Если выйти
+> из редактора кнопкой «Назад» или стрелкой без сохранения, несохранённые правки
+> будут потеряны. Исключение — чек-лист: он сначала сохраняет список.
 
-### Sharing a list
+### Чек-лист
 
-**Share** sends the checklist as plain text in Markdown. It reads well in any messenger
-and renders as a real checklist where Markdown is supported:
+Чек-лист — для сборов рюкзака. У каждого предмета есть чекбокс; тап по строке или
+чекбоксу отмечает предмет собранным. Отметки сохраняются сразу — кнопки «Сохранить»
+здесь нет.
+
+Чек-лист родителя охватывает **весь багаж**: сначала предметы самого списка, ниже —
+секции его подсписков с их предметами. Счётчик в шапке считает всё дерево, например
+`2/23`.
+
+Отмеченные предметы уезжают под разделитель, зачёркиваются и тускнеют — как в обычном
+чек-листе. Порядок внутри обеих половин — порядок списка. Счётчик зеленеет, когда
+собрано всё.
+
+Кнопка с отмеченным чекбоксом на панели отмечает все предметы — или снимает все
+отметки, если все уже отмечены. Удобно перед следующим походом.
+
+### Статистика списка
+
+Экран статистики показывает, куда уходит вес багажа — по всем предметам списка
+и его подсписков:
+
+- кольцевая диаграмма веса по категориям, в центре — общий вес;
+- вес **большой тройки** (рюкзак, укрытие, спальник), **базового** снаряжения
+  и **расходуемого** (еда, топливо и прочие расходники);
+- таблица веса и доли каждой категории;
+- мини-таблица **по подспискам**: вес каждого подсписка и его целевой вес,
+  если задан, — `4.7 кг / 3.0 кг`, красным при превышении;
+- **целевой вес** самого списка, если задан, — с величиной превышения красным,
+  когда лимит превышен.
+
+Три группы задаются флагами категорий — см. [Настройки](#настройки). Предметы без
+категории считаются базовыми. Отчёт строится по тому, что вы видите в редакторе,
+включая несохранённые правки.
+
+**Поделиться** на панели отправляет отчёт картинкой (PNG). Картинка всегда светлая,
+в любой теме приложения, — чтобы читалась в любом мессенджере.
+
+### Выбор предметов
+
+Пикер показывает весь инвентарь с тем же поиском и сортировкой. Подсвеченные строки —
+предметы, уже добавленные в список. Тап по строке добавляет предмет или убирает его
+из выбора, затем **Сохранить** применяет изменения. Возврат без сохранения отменяет
+выбор.
+
+### Поделиться списком
+
+**Поделиться** в меню редактора отправляет чек-лист обычным текстом в Markdown. Он
+читается в любом мессенджере, а там, где поддерживается Markdown, — оформленным
+чек-листом:
 
 ```
 # Weekend hike
 
-**Total: 8.0 kg — 12 items**
+**Итого: 10.7 кг — 23 предмета**
 
-- [ ] Tent 2 person — 2600 g
-- [x] Headlamp — 120 g
-- [x] Hiking socks pair ×2 — 70 g
+- [ ] Tent 2 person — 2600 г
+- [x] Headlamp — 120 г
+- [x] Hiking socks pair ×2 — 70 г
+
+## Day hike — 2.1 кг
+
+- [ ] Daypack 20 L — 450 г
 ```
 
-### Settings
+Итог считается по всему багажу — свои предметы плюс подсписки секциями `##`.
 
-- **Weight units** — metric (g, kg) or imperial (oz, lb). The default is picked from
-  your device locale. Items are shown and entered in g or oz, list totals in kg or lb.
-  The weight itself is always stored in grams, so switching the units never loses data.
-- **Edit categories** — add, rename, recolor and delete categories. When a category is
-  deleted, its items stay in the inventory under **All items** without a category —
-  open an item to assign it to another one.
+У статистики своя кнопка **Поделиться** — см. [Статистика списка](#статистика-списка).
 
-### Backup, restore and import
+### Настройки
 
-| Setting | What it does |
+- **Единицы веса** — метрические (г, кг) или имперские (oz, lb). По умолчанию — по
+  локали устройства. Предметы показываются и вводятся в г или oz, итоги списков —
+  в кг или lb. Вес всегда хранится в граммах, поэтому переключение единиц ничего
+  не теряет.
+- **Редактировать категории** — добавить, переименовать, перекрасить и удалить
+  категорию. При удалении её предметы остаются в инвентаре без категории, под
+  **Все предметы**, — откройте предмет, чтобы назначить другую. Два флага управляют
+  [статистикой](#статистика-списка): **Большая тройка** (рюкзак, укрытие, спальник)
+  и **Базовая категория**. Выключите вторую для расходников — еды, топлива: их вес
+  считается отдельно.
+
+### Резервная копия, восстановление и импорт
+
+| Настройка | Что делает |
 |---|---|
-| **Backup data (ZIP)** | Saves all data — categories, items, lists with quantities and check marks — to a ZIP file you choose. |
-| **Restore data (ZIP)** | **Replaces all current data** with the content of a backup (asks for confirmation first). |
-| **Import equipment (CSV)** | Adds items from a CSV file. The existing data is kept; imported items have no category. |
+| **Резервная копия (ZIP)** | Сохраняет все данные — категории с флагами, предметы, списки с количеством, отметками, целевым весом и иерархией подсписков — в выбранный ZIP-файл. |
+| **Восстановить из копии (ZIP)** | **Полностью заменяет текущие данные** содержимым копии (сначала спрашивает подтверждение). Копии прежних версий принимаются; их категории получают флаги по умолчанию. |
+| **Импорт снаряжения (CSV)** | Добавляет предметы из CSV-файла. Текущие данные сохраняются; у импортированных предметов нет категории. |
 
-The CSV file must start with the header line `name,description,weightGr`. The weight is a
-whole number of grams; fields containing commas or quotes are enclosed in double quotes:
+CSV-файл должен начинаться со строки `name,description,weightGr`. Вес — целое число
+граммов; поля с запятыми или кавычками берутся в двойные кавычки:
 
 ```csv
 name,description,weightGr
@@ -142,40 +230,43 @@ Tent 2 person,Factory weight without stakes,2600
 "Sleeping bag, comfort 0 °C",,1500
 ```
 
-### Privacy
+### Приватность
 
-HikeLists requests no permissions — not even network access — and contains no ads or
-analytics. Your data never leaves the device on its own: it can only leave when you
-create a backup or share a list yourself.
+HikeLists не запрашивает разрешений — даже доступа в интернет — и не содержит рекламы
+и аналитики. Данные не покидают устройство сами: только когда вы создадите резервную
+копию или поделитесь списком либо отчётом статистики.
 
-### Feedback
+### Обратная связь
 
-Found a bug or have an idea? Please
-[open an issue](https://github.com/tledkov/hike-lists/issues).
+Нашли ошибку или есть идея? Пожалуйста,
+[откройте issue](https://github.com/tledkov/hike-lists/issues).
 
-## For developers
+## Для разработчиков
 
-- **Stack**: Kotlin, XML Views + ViewBinding (no Compose), Material Components,
-  Navigation Component, Room, ViewModel + LiveData/Flow, coroutines. No DI framework —
-  dependencies are wired manually in `App.kt`.
-- **Layers**: `domain` (pure Kotlin models) → `data` (Room, repositories) →
-  `ui` (fragments, view models, adapters).
-- **Requirements**: Android SDK 34 and JDK 17+ (CI uses JDK 21).
-- **Build**: `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
-- **Tests**: `./gradlew :app:testDebugUnitTest` (JUnit 4 + Robolectric) and
-  `./gradlew :app:connectedDebugAndroidTest` (a device or an emulator is required);
-  `./gradlew :app:lintDebug` for lint.
-- **CI**: every push and pull request is built and checked with unit tests and lint
-  (`.github/workflows/ci.yml`). Instrumented tests run on demand (`instrumented.yml`).
-- **Release**: the version lives in the `VERSION` file (`major.minor.patch`); `versionCode`
-  is derived from it. A change of `VERSION` on `main` (or a manual workflow run) triggers
-  `release.yml`: it builds a signed AAB and APK, creates the `v<version>` tag and publishes
-  a GitHub Release with `hikelists-<version>.apk` and `hikelists-<version>.aab`. Signing
-  keys are kept in GitHub Secrets and are never committed.
-- **Project documentation** (in Russian): [AGENTS.md](AGENTS.md) — rules and the entry
-  point for AI agents and contributors; [PROJECT.md](PROJECT.md) — architecture,
-  conventions and known pitfalls; [PLAN.md](PLAN.md) — roadmap.
+- **Стек**: Kotlin, XML Views + ViewBinding (без Compose), Material Components,
+  Navigation Component, Room, ViewModel + LiveData/Flow, корутины. Без DI-фреймворка —
+  зависимости собираются вручную в `App.kt`.
+- **Слои**: `domain` (чистые модели Kotlin) → `data` (Room, репозитории) →
+  `ui` (фрагменты, вью-модели, адаптеры).
+- **Требования**: Android SDK 34 и JDK 17+ (CI использует JDK 21).
+- **Сборка**: `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- **Тесты**: `./gradlew :app:testDebugUnitTest` (JUnit 4 + Robolectric) и
+  `./gradlew :app:connectedDebugAndroidTest` (нужно устройство или эмулятор);
+  `./gradlew :app:lintDebug` — линт.
+- **CI**: каждый push и pull request собираются и проверяются юнит-тестами и линтом
+  (`.github/workflows/ci.yml`). Инструментальные тесты — по требованию
+  (`instrumented.yml`).
+- **Релизы**: версия лежит в файле `VERSION` (`major.minor.patch`); `versionCode`
+  выводится из неё. Изменение `VERSION` в `main` (или ручной запуск workflow)
+  запускает `release.yml`: собираются подписанные AAB и APK, создаётся тег
+  `v<версия>` и публикуется GitHub Release с файлами `hikelists-<версия>.apk`
+  и `hikelists-<версия>.aab`. Ключи подписи хранятся в GitHub Secrets и в репозиторий
+  не попадают.
+- **Документация проекта**: [AGENTS.md](AGENTS.md) — правила и точка входа для
+  AI-агентов и контрибьюторов; [PROJECT.md](PROJECT.md) — архитектура, конвенции
+  и известные грабли; [PLAN.md](PLAN.md) — план развития. Английская версия README —
+  [README.en.md](README.en.md).
 
-## License
+## Лицензия
 
 [MIT](LICENSE) © Taras Ledkov <tledkov@apache.org>
