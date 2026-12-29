@@ -1,17 +1,15 @@
 package io.github.tledkov.hikelists.ui.lists
 
 import android.app.AlertDialog
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.os.Bundle
 import android.view.Menu
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.PopupMenu
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -25,10 +23,15 @@ import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentListsBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.domain.ListNode
+import io.github.tledkov.hikelists.domain.ListSort
 import io.github.tledkov.hikelists.domain.ListTree
 import io.github.tledkov.hikelists.ui.common.MenuIcons
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
+class ListsFragment : Fragment(),
+    ListViewHolder.OnItemClickListener,
+    ListViewHolder.OnDragStartListener {
 
     private val listsVm: ListsViewModel by activityViewModels {
         ListsViewModelFactory(
@@ -43,6 +46,8 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     private val binding get() = _binding!!
 
     private lateinit var listsAdapter: InventoryListsAdapter
+    private lateinit var itemTouchHelper: ItemTouchHelper
+    private lateinit var dragCallback: DragReorderCallback
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -57,11 +62,16 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         super.onViewCreated(view, savedInstanceState)
 
         initRecyclerView()
-        attachSwipeToReparent()
+        attachDragToReorder()
 
         listsVm.treeRowsLd.observe(viewLifecycleOwner) { rows ->
             listsAdapter.setLists(rows)
             updateIdleMessage(rows)
+        }
+
+        // «Ручки» перетаскивания — только в ручной сортировке.
+        listsVm.sortLd.observe(viewLifecycleOwner) { mode ->
+            listsAdapter.dragEnabled = mode == ListSort.MANUAL
         }
 
         listsVm.duplicateCreatedLd.observe(viewLifecycleOwner) { event ->
@@ -72,6 +82,10 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
 
         binding.listsToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.action_sort_lists -> {
+                    showSortPopup()
+                    true
+                }
                 R.id.action_add_item -> {
                     val action = ListsFragmentDirections.actionNavigationListsToEditListFragment()
                     requireView().findNavController().navigate(action)
@@ -87,98 +101,220 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     }
 
     /**
-     * Свайпы переносят списки в иерархии (фаза 9): вправо — подсписок «списка
-     * сверху» (семантика аутлайнера, Q2 → a), влево — на уровень родителя.
-     * Перенос — вместе с поддеревом; недействительные свайпы просто возвращают
-     * строку на место (первый список, корень при повышении).
+     * Перетаскивание списков (ручная сортировка): вертикально — порядок,
+     * горизонтальный сдвиг карточки — глубина в иерархии (семантика
+     * аутлайнера: «ниже и правее родителя» → подсписок). Блок едет вместе
+     * с поддеревом; иерархия без перетаскивания — «Переместить список»
+     * в контекстном меню карточки. Свайпов больше нет.
+     *
+     * Тянуть можно с любого места карточки (как в Google Tasks): слушатель
+     * ниже ловит движение за порогом slop и запускает drag раньше, чем
+     * RecyclerView включил бы прокрутку; «ручка» на карточке — то же самое,
+     * но мгновенно, без порога.
      */
-    private fun attachSwipeToReparent() {
-        val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val callback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+    private fun attachDragToReorder() {
+        dragCallback = DragReorderCallback()
+        attachDragFromCardBody()
+        itemTouchHelper = ItemTouchHelper(dragCallback)
+        itemTouchHelper.attachToRecyclerView(binding.listsList)
+    }
 
-            // Перетаскивание не используется — только свайпы.
-            override fun onMove(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                target: RecyclerView.ViewHolder,
-            ): Boolean = false
+    /**
+     * Запуск перетаскивания движением с любого места карточки. Слушатель
+     * добавляется ДО ItemTouchHelper: когда мы вызвали startDrag и вернули
+     * false, ItemTouchHelper перехватывает ЭТОТ же MOVE (mSelected уже
+     * установлен) и ведёт drag — RecyclerView не успевает включить прокрутку.
+     * Порог slop оставляет тап (открытие редактора) и долгий тап (контекстное
+     * меню) карточки нетронутыми.
+     */
+    private fun attachDragFromCardBody() {
+        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var downChild: View? = null
 
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                val position = viewHolder.adapterPosition
-                if (position == RecyclerView.NO_POSITION) return
-                // Строку возвращаем на место сразу: ItemTouchHelper анимировал её
-                // за экран (translation + alpha=0) и сам не вернёт — свайп здесь
-                // действие, а не удаление. Дальше реальные перестановки анимирует
-                // поток БД, недействительный свайп не меняет ничего.
-                viewHolder.itemView.animate().cancel()
-                viewHolder.itemView.translationX = 0f
-                viewHolder.itemView.alpha = 1f
-                listsAdapter.notifyItemChanged(position)
-
-                val rows: List<ListNode> = listsVm.treeRowsLd.value.orEmpty()
-                val row = rows.getOrNull(position) ?: return
-                when (direction) {
-                    ItemTouchHelper.RIGHT ->
-                        ListTree.indentParent(rows, position)?.let { parent ->
-                            listsVm.moveListUnder(row.list.id, parent.id)
+        binding.listsList.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.x
+                        downY = e.y
+                        downChild = rv.findChildViewUnder(e.x, e.y)
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val child = downChild
+                        if (listsAdapter.dragEnabled && dragCallback.drag == null &&
+                            child != null &&
+                            (abs(e.x - downX) > slop || abs(e.y - downY) > slop)
+                        ) {
+                            val holder = rv.findContainingViewHolder(child) as? ListViewHolder
+                            if (holder != null) {
+                                downChild = null
+                                itemTouchHelper.startDrag(holder)
+                            }
                         }
-                    ItemTouchHelper.LEFT ->
-                        listsVm.promoteList(row.list.id)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> downChild = null
                 }
+                return false
             }
 
-            override fun onChildDraw(
-                c: Canvas,
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                dX: Float,
-                dY: Float,
-                actionState: Int,
-                isCurrentlyActive: Boolean,
-            ) {
-                val itemView = viewHolder.itemView
-                if (dX != 0f && isCurrentlyActive) {
-                    if (dX > 0) {
-                        c.drawRect(
-                            itemView.left.toFloat(), itemView.top.toFloat(),
-                            itemView.left + dX, itemView.bottom.toFloat(),
-                            hintPaint.apply { color = SWIPE_INDENT_HINT },
-                        )
-                        drawHint(
-                            c, itemView.left + hintEdge(itemView), itemView,
-                            R.drawable.baseline_chevron_right_24, "#1B5E20".toColorInt()
-                        )
-                    } else {
-                        c.drawRect(
-                            itemView.right + dX, itemView.top.toFloat(),
-                            itemView.right.toFloat(), itemView.bottom.toFloat(),
-                            hintPaint.apply { color = SWIPE_PROMOTE_HINT },
-                        )
-                        drawHint(
-                            c, itemView.right - hintEdge(itemView) - iconSize(itemView), itemView,
-                            R.drawable.baseline_chevron_left_24, "#455A64".toColorInt()
-                        )
-                    }
-                }
-                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {}
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {}
+        })
+    }
+
+    /**
+     * Колбэк перетаскивания. [drag] — состояние активного жеста (null —
+     * карточку не тянут): его видит и RV-слушатель с тела карточки, чтобы
+     * не запустить drag повторно поверх уже идущего (за «ручку»).
+     */
+    private inner class DragReorderCallback : ItemTouchHelper.Callback() {
+
+        var drag: DragState? = null
+
+        override fun getMovementFlags(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+        ): Int {
+            // Горизонталь обязательна: смещение карточки вправо при
+            // перетаскивании кодирует глубину («ниже и правее родителя»).
+            // Без флагов START/END ItemTouchHelper зануляет dX в updateDxDy
+            // и карточка не едет вбок. Свайпов нет (второй аргумент 0).
+            val dragDirs = if (listsVm.currentSortMode() == ListSort.MANUAL) {
+                ItemTouchHelper.UP or ItemTouchHelper.DOWN or
+                    ItemTouchHelper.START or ItemTouchHelper.END
+            } else {
+                0
+            }
+            return makeMovementFlags(dragDirs, 0)
+        }
+
+        // Старт drag — из кода (ручка или движение по карточке): долгий тап
+        // занят контекстным меню.
+        override fun isLongPressDragEnabled() = false
+
+        override fun canDropOver(
+            recyclerView: RecyclerView,
+            current: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ): Boolean {
+            val from = current.adapterPosition
+            val to = target.adapterPosition
+            val span = drag?.span ?: return super.canDropOver(recyclerView, current, target)
+            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+            // Внутрь собственного поддерева не кладём.
+            if (to > from && to < from + span) return false
+            return super.canDropOver(recyclerView, current, target)
+        }
+
+        override fun onMove(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ): Boolean {
+            val st = drag ?: return false
+            val from = viewHolder.adapterPosition
+            val to = target.adapterPosition
+            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+            return listsAdapter.moveDraggedBlock(from, to, st.span) != null
+        }
+
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+            // Свайпов нет (swipeDirs = 0) — сюда не попасть, но переопределение
+            // обязательно: onSwiped абстрактен в базовом Callback.
+        }
+
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            super.onSelectedChanged(viewHolder, actionState)
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                val position = viewHolder.adapterPosition
+                val node = listsAdapter.nodeAt(position) ?: return
+                drag = DragState(
+                    draggedId = node.list.id,
+                    originalDepth = node.depth,
+                    span = listsAdapter.subtreeSizeAt(position),
+                    originalIds = listsAdapter.currentNodes().map { it.list.id },
+                )
+            } else if (actionState == ItemTouchHelper.ACTION_STATE_IDLE) {
+                drag?.let(::finalizeDrag)
+                drag = null
             }
         }
-        ItemTouchHelper(callback).attachToRecyclerView(binding.listsList)
+
+        override fun onChildDraw(
+            c: android.graphics.Canvas,
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            dX: Float,
+            dY: Float,
+            actionState: Int,
+            isCurrentlyActive: Boolean,
+        ) {
+            // Последний сдвиг перед отпусканием задаёт «глубину», на которую
+            // пользователь положил карточку.
+            drag?.lastDx = dX
+            super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+        }
     }
 
-    /** Шеврон-подсказка у края строки; x — левый край иконки. */
-    private fun drawHint(c: Canvas, x: Float, itemView: View, iconRes: Int, tint: Int) {
-        val icon = ContextCompat.getDrawable(requireContext(), iconRes) ?: return
-        icon.setTint(tint)
-        val size = iconSize(itemView)
-        val top = itemView.top + (itemView.height - size) / 2
-        icon.setBounds(x.toInt(), top, (x + size).toInt(), top + size)
-        icon.draw(c)
+    /** Отпускание карточки: план (пути + порядок) считает ListTree.dragPlan. */
+    private fun finalizeDrag(state: DragState) {
+        val rows = listsAdapter.currentNodes()
+        val stepPx = 16 * resources.displayMetrics.density
+        val visualDepth = state.originalDepth + (state.lastDx / stepPx).roundToInt()
+
+        // Никуда не уехали и глубина та же — ничего не пишем.
+        if (rows.map { it.list.id } == state.originalIds && visualDepth == state.originalDepth) {
+            return
+        }
+        listsVm.applyDrag(rows, state.draggedId, state.span, visualDepth)
     }
 
-    private fun iconSize(itemView: View): Int = (24 * itemView.resources.displayMetrics.density).toInt()
+    /** Состояние активного перетаскивания карточки. */
+    private class DragState(
+        val draggedId: Int,
+        val originalDepth: Int,
+        /** Размер блока: строка + потомки, едут вместе. */
+        val span: Int,
+        /** Порядок строк до перетаскивания — детект no-op. */
+        val originalIds: List<Int>,
+    ) {
+        /** Последний горизонтальный сдвиг карточки (px), «глубина» на отпускании. */
+        var lastDx: Float = 0f
+    }
 
-    private fun hintEdge(itemView: View): Float = itemView.height / 4f
+    private fun showSortPopup() {
+        val popup = PopupMenu(requireContext(), binding.listsToolbar)
+        popup.menuInflater.inflate(R.menu.menu_lists_sort, popup.menu)
+
+        when (listsVm.currentSortMode()) {
+            ListSort.NAME_ASC -> popup.menu.findItem(R.id.sort_lists_name_asc).isChecked = true
+            ListSort.NAME_DESC -> popup.menu.findItem(R.id.sort_lists_name_desc).isChecked = true
+            ListSort.WEIGHT_ASC -> popup.menu.findItem(R.id.sort_lists_weight_asc).isChecked = true
+            ListSort.WEIGHT_DESC -> popup.menu.findItem(R.id.sort_lists_weight_desc).isChecked = true
+            ListSort.SAVED_AT_DESC -> popup.menu.findItem(R.id.sort_lists_date_desc).isChecked = true
+            ListSort.SAVED_AT_ASC -> popup.menu.findItem(R.id.sort_lists_date_asc).isChecked = true
+            ListSort.MANUAL -> popup.menu.findItem(R.id.sort_lists_manual).isChecked = true
+        }
+
+        popup.setOnMenuItemClickListener { item ->
+            val mode = when (item.itemId) {
+                R.id.sort_lists_name_desc -> ListSort.NAME_DESC
+                R.id.sort_lists_weight_asc -> ListSort.WEIGHT_ASC
+                R.id.sort_lists_weight_desc -> ListSort.WEIGHT_DESC
+                R.id.sort_lists_date_asc -> ListSort.SAVED_AT_ASC
+                R.id.sort_lists_date_desc -> ListSort.SAVED_AT_DESC
+                R.id.sort_lists_manual -> ListSort.MANUAL
+                else -> ListSort.NAME_ASC
+            }
+            listsVm.setSortMode(mode)
+            true
+        }
+
+        popup.show()
+    }
 
     private fun showDuplicateDialog() {
         val rows = listsVm.treeRowsLd.value.orEmpty()
@@ -195,13 +331,43 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
             .show()
     }
 
+    /**
+     * «Переместить список» из контекстного меню: выбор нового родителя
+     * (дерево с отступами) или «Верхний уровень». Себя и своё поддерево
+     * не показываем — недопустимые цели.
+     */
+    private fun showMoveDialog(item: InventoryList) {
+        val rows = listsVm.treeRowsLd.value.orEmpty()
+        if (rows.isEmpty()) return
+
+        val p = rows.indexOfFirst { it.list.id == item.id }
+        if (p < 0) return
+        val span = ListTree.subtreeSize(rows, p)
+        val targets = rows.subList(0, p) + rows.subList(p + span, rows.size)
+
+        val names = mutableListOf(getString(R.string.move_list_to_root))
+        targets.forEach { names.add("— ".repeat(it.depth) + it.list.name) }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.move_list)
+            .setItems(names.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    listsVm.moveListTo(item.id, null)
+                } else {
+                    listsVm.moveListTo(item.id, targets[which - 1].list.id)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun openEditor(listId: Int) {
         val action = ListsFragmentDirections.actionNavigationListsToEditListFragment(listId)
         requireView().findNavController().navigate(action)
     }
 
     private fun initRecyclerView() {
-        listsAdapter = InventoryListsAdapter(this)
+        listsAdapter = InventoryListsAdapter(this, this)
 
         with(binding.listsList) {
             layoutManager = LinearLayoutManager(context)
@@ -227,10 +393,14 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
         return true
     }
 
+    override fun onDragHandleTouched(holder: ListViewHolder) {
+        itemTouchHelper.startDrag(holder)
+    }
+
     /**
      * Контекстное меню карточки списка (долгий тап): прямой вход в чеклист
-     * без захода в редактор и удаление списка (каскад — с поддеревом, как
-     * Delete в редакторе, без подтверждения). Иконки слева от названий —
+     * без захода в редактор, перемещение в иерархии и удаление (каскад —
+     * с поддеревом, без подтверждения). Иконки слева от названий —
      * правило интерфейса (MenuIcons + тинт темы).
      */
     private fun showListMenu(anchor: View, item: InventoryList) {
@@ -244,6 +414,7 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
                     ?.apply { setTint(iconTint) }
         }
         menuItem(MENU_CHECKLIST, R.string.checklist, R.drawable.checklist_24px)
+        menuItem(MENU_MOVE, R.string.move_list, R.drawable.baseline_move_24)
         menuItem(MENU_DELETE, R.string.delete, R.drawable.baseline_delete_24)
 
         popup.setOnMenuItemClickListener { menuItem ->
@@ -252,6 +423,10 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
                     requireView().findNavController().navigate(
                         ListsFragmentDirections.actionNavigationListsToChecklistFragment(item.id)
                     )
+                    true
+                }
+                MENU_MOVE -> {
+                    showMoveDialog(item)
                     true
                 }
                 MENU_DELETE -> {
@@ -270,12 +445,9 @@ class ListsFragment : Fragment(), ListViewHolder.OnItemClickListener {
     }
 
     private companion object {
-        /** Спокойные подсказки фона при свайпе: вправо — «углубить», влево — «поднять». */
-        const val SWIPE_INDENT_HINT = 0xFFC8E6C9.toInt()
-        const val SWIPE_PROMOTE_HINT = 0xFFCFD8DC.toInt()
-
         /** Пункты контекстного меню карточки списка. */
         const val MENU_CHECKLIST = Menu.FIRST
-        const val MENU_DELETE = Menu.FIRST + 1
+        const val MENU_MOVE = Menu.FIRST + 1
+        const val MENU_DELETE = Menu.FIRST + 2
     }
 }

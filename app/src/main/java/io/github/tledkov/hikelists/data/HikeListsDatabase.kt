@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
         ItemsListEntity::class,
         RelationItemToItemsListEntity::class
     ],
-    version = 5
+    version = 6
 )
 abstract class HikeListsDatabase : RoomDatabase() {
 
@@ -86,6 +86,27 @@ abstract class HikeListsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 5 → 6: ручная сортировка списков. Существующим спискам назначается
+         * плоский индекс текущего порядка отображения (savedAt DESC, id ASC):
+         * включение ручной сортировки не переставляет списки местами.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE ${ItemsListEntity.TABLE_NAME} " +
+                        "ADD COLUMN manualOrder INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE ${ItemsListEntity.TABLE_NAME} SET manualOrder = (" +
+                        "SELECT COUNT(*) FROM ${ItemsListEntity.TABLE_NAME} t2 " +
+                        "WHERE t2.savedAt > ${ItemsListEntity.TABLE_NAME}.savedAt " +
+                        "OR (t2.savedAt = ${ItemsListEntity.TABLE_NAME}.savedAt " +
+                        "AND t2.${ItemsListEntity.ID} < ${ItemsListEntity.TABLE_NAME}.${ItemsListEntity.ID}))"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: HikeListsDatabase? = null
 
@@ -97,7 +118,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
         fun buildDatabase(context: Context): HikeListsDatabase {
             return Room
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 // Деструктивный фоллбэк — только при даунгрейде (БД более новой
                 // версии открыли старой сборкой). При апгрейде без миграции Room
                 // падает: забыть миграцию больше нельзя «молча», ценой данных.

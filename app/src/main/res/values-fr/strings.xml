@@ -89,6 +89,12 @@
     <string name="sort_name_desc">Par nom (Z–A)</string>
     <string name="sort_weight_asc">Par poids (léger d’abord)</string>
     <string name="sort_weight_desc">Par poids (lourd d’abord)</string>
+
+    <!-- Lists tab sorting -->
+    <string name="sort_lists_date_asc">Par date (anciennes d’abord)</string>
+    <string name="sort_lists_date_desc">Par date (récentes d’abord)</string>
+    <string name="sort_lists_manual">Manuel</string>
+
     <string name="inventory_empty">Aucun article trouvé</string>
 
     <!-- Sélection multiple dans l'inventaire (opérations en masse) -->
@@ -151,6 +157,8 @@
     <string name="menu_edit">Modifier</string>
     <string name="move_item">Déplacer</string>
     <string name="move_item_to">Déplacer vers…</string>
+    <string name="move_list">Déplacer la liste</string>
+    <string name="move_list_to_root">Niveau supérieur</string>
     <string name="stats_sublists">Sous-listes</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
     <string name="edit_list_meta">Édition</string>

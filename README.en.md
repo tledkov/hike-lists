@@ -14,6 +14,8 @@ you leave home — and check things off as you pack.
 - Check things off in a dedicated checklist; see where the weight goes — by category,
   base gear and consumables — and share the report as a picture
 - Set a target weight for the list — the app warns you when it is exceeded
+- Sort lists by name, weight or date — or drag them into your own order
+- Hierarchical lists: sublists for a backpack, a duffel bag and carry-on luggage
 - Metric and imperial weight units, light and dark theme
 - English, Русский, Español, Deutsch, Français, Italiano, 中文
 
@@ -28,8 +30,8 @@ you leave home — and check things off as you pack.
 | <img alt="Lists" src="docs/screenshots/lists.png" width="220"> | <img alt="List editor" src="docs/screenshots/list-editor.png" width="220"> | <img alt="Checklist" src="docs/screenshots/checklist.png" width="220"> |
 | **List statistics** | **Inventory** | **Item picker** |
 | <img alt="List statistics" src="docs/screenshots/list-stats.png" width="220"> | <img alt="Inventory" src="docs/screenshots/inventory.png" width="220"> | <img alt="Item picker" src="docs/screenshots/item-picker.png" width="220"> |
-| **Settings** | **Statistics: sublists** | |
-| <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | <img alt="Sublists in statistics" src="docs/screenshots/list-stats-sublists.png" width="220"> | |
+| **Settings** | **Statistics: sublists** | **Lists: manual order** |
+| <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | <img alt="Sublists in statistics" src="docs/screenshots/list-stats-sublists.png" width="220"> | <img alt="Lists in manual sort mode with drag handles" src="docs/screenshots/lists-manual.png" width="220"> |
 
 ## User guide
 
@@ -70,25 +72,33 @@ color; items without a category have a gray one.
 
 ### Lists
 
-The **Lists** tab shows your lists with the total weight and the number of items.
-The colored stripe on the left is the list color. Recently saved lists come first.
+The **Lists** tab shows your lists with the total weight, the number of items and
+the last saved time. The colored stripe on the left is the list color.
 
+- The arrow button sorts the lists: **by name** (A–Z or Z–A), **by weight**
+  (light or heavy first), **by date modified** (newest or oldest first;
+  newest first is the default) or **manually**. The choice is remembered.
+- **Manual mode**: cards get a drag handle on the right — drag it to arrange
+  the lists in your own order. Drag-and-drop works only in this mode.
 - **+** creates a new list.
 - The copy button duplicates an existing list — along with all of its sublists,
   items, check marks and target weights — and opens the copy for editing.
 - Tap a list to open it in the [list editor](#list-editor).
 - Long-press a list to open a menu: **Checklist** — a direct jump to the
   [checklist](#checklist) for packing, without entering the editor;
-  **Delete** — removes the list along with all of its sublists.
+  **Move list** — moves it in the hierarchy; **Delete** — removes the list
+  along with all of its sublists.
 
 **Hierarchical lists.** A list can contain other lists — handy when your luggage
 is packed in more than one place: a backpack, a duffel bag, carry-on luggage.
 
 - The parent card shows the **whole luggage**: the combined weight and item count
   of all of its sublists; sublists are nested under it with an indent.
-- **Swipe right** makes a list a sublist of the list above it (as in outliners),
-  **swipe left** lifts it one level up. The whole subtree moves together.
-  A sublist is configured like any other list: its own color and target weight.
+- In manual mode, drag a list **below and to the right** of another one — it
+  becomes its sublist (as in outliners); the whole subtree moves together.
+- **Move list** from the context menu shows all valid targets: the list tree
+  plus the **Top level** entry — works in any sort mode, not just manual.
+- A sublist is configured like any other list: its own color and target weight.
 - Deleting a list deletes its contents too — sublists and their items.
 
 ### List editor

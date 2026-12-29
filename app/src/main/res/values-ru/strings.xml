@@ -88,6 +88,12 @@
     <string name="sort_name_desc">По имени (Я–А)</string>
     <string name="sort_weight_asc">По весу (сначала лёгкие)</string>
     <string name="sort_weight_desc">По весу (сначала тяжёлые)</string>
+
+    <!-- Lists tab sorting -->
+    <string name="sort_lists_date_asc">По дате (сначала старые)</string>
+    <string name="sort_lists_date_desc">По дате (сначала новые)</string>
+    <string name="sort_lists_manual">Ручная</string>
+
     <string name="inventory_empty">Предметы не найдены</string>
 
     <!-- Мультиселект в инвентаре (массовые операции) -->
@@ -151,6 +157,8 @@
     <string name="menu_edit">Редактировать</string>
     <string name="move_item">Переложить</string>
     <string name="move_item_to">Переложить в…</string>
+    <string name="move_list">Переместить список</string>
+    <string name="move_list_to_root">Верхний уровень</string>
     <string name="stats_sublists">Подсписки</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
     <string name="edit_list_meta">Редактирование</string>

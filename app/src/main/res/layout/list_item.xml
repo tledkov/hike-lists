@@ -6,13 +6,32 @@
     android:layout_height="wrap_content"
     android:padding="16dp">
 
+    <!-- Ручка перетаскивания (стиль Google Tasks: шесть точек), видна только
+         в ручной сортировке. Схлопнута (gone) — превращается в точку у левого
+         края, и полоска цвета встаёт на прежнее место. Перетащить карточку
+         можно и просто движением с любого её места (ListsFragment). -->
+    <ImageView
+        android:id="@+id/list_item_drag_handle"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="@string/move_list"
+        android:padding="8dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/baseline_drag_handle_24"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="?attr/colorControlNormal"
+        tools:visibility="visible" />
+
     <View
         android:id="@+id/list_item_color"
         android:layout_width="8dp"
         android:layout_height="0dp"
         android:background="@color/category_backpack"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@id/list_item_drag_handle"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
@@ -37,10 +56,27 @@
         android:layout_marginTop="4dp"
         android:layout_marginEnd="8dp"
         android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintEnd_toStartOf="@+id/list_item_count"
+        app:layout_constraintEnd_toStartOf="@id/list_item_count"
         app:layout_constraintStart_toEndOf="@id/list_item_color"
         app:layout_constraintTop_toBottomOf="@id/list_item_name"
         tools:text="Summer packraft solo trip staff" />
+
+    <!-- Время последнего сохранения (savedAt = 0 — скрыто). -->
+    <TextView
+        android:id="@+id/list_item_saved_at"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/list_item_color"
+        app:layout_constraintTop_toBottomOf="@id/list_item_description"
+        tools:text="Dec 28, 2026, 2:32 PM"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/list_item_weight"

@@ -1,6 +1,7 @@
 package io.github.tledkov.hikelists.data
 
 import androidx.test.core.app.ApplicationProvider
+import io.github.tledkov.hikelists.domain.ListSort
 import io.github.tledkov.hikelists.domain.WeightUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,5 +59,16 @@ class SettingsRepositoryTest {
     fun `round trip set get`() {
         SettingsRepository.weightUnit = WeightUnit.POUND
         assertEquals(WeightUnit.POUND, SettingsRepository.weightUnit)
+    }
+
+    @Test
+    fun `lists sort defaults to newest first and keeps stored value`() {
+        assertEquals(ListSort.SAVED_AT_DESC, SettingsRepository.listsSort)
+
+        SettingsRepository.listsSort = ListSort.MANUAL
+        assertEquals(ListSort.MANUAL, SettingsRepository.listsSort)
+
+        SettingsRepository.listsSort = ListSort.WEIGHT_ASC
+        assertEquals(ListSort.WEIGHT_ASC, SettingsRepository.listsSort)
     }
 }

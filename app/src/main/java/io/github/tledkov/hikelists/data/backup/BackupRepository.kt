@@ -75,7 +75,8 @@ class BackupRepository(
                     snapshot.lists.map {
                         listOf(
                             it.id.toString(), it.name, it.description, it.color.toString(),
-                            it.savedAt.toString(), it.targetGr?.toString() ?: "", it.path
+                            it.savedAt.toString(), it.targetGr?.toString() ?: "", it.path,
+                            it.manualOrder.toString()
                         )
                     }
                 )
@@ -229,7 +230,7 @@ class BackupRepository(
     private fun parseLists(content: String?): List<ItemsListEntity> {
         val rows = expectRows(
             content, FILE_ITEMS_LIST,
-            LIST_HEADER_V2, LIST_HEADER_V3, LIST_HEADER_V4, LIST_HEADER
+            LIST_HEADER_V2, LIST_HEADER_V3, LIST_HEADER_V4, LIST_HEADER_V5, LIST_HEADER
         )
         return rows.map { row ->
             ItemsListEntity(
@@ -240,6 +241,7 @@ class BackupRepository(
                 savedAt = row.long(4) ?: 0L,
                 targetGr = row.intOrNull(5),
                 path = row.text(6),
+                manualOrder = row.intOrNull(7) ?: 0,
             )
         }
     }
@@ -330,20 +332,21 @@ class BackupRepository(
     }
 
     private companion object {
-        const val SCHEMA_VERSION = 5
+        const val SCHEMA_VERSION = 6
         const val FILE_CATEGORY = "category.csv"
         const val FILE_ITEM = "item.csv"
         const val FILE_ITEMS_LIST = "items_list.csv"
         const val FILE_RELATION = "relation_item_to_items_list.csv"
         val EQUIPMENT_HEADER = listOf("name", "description", "weightGr")
 
-        /** Заголовки копий схем 2–4 и текущей (v5 с иерархией). */
+        /** Заголовки копий схем 2–5 и текущей (v6 с ручным порядком). */
         val CATEGORY_HEADER_V2 = listOf("id", "name", "description", "color")
         val CATEGORY_HEADER = CATEGORY_HEADER_V2 + listOf("isBigThree", "isVariable")
         val LIST_HEADER_V2 = CATEGORY_HEADER_V2
         val LIST_HEADER_V3 = LIST_HEADER_V2 + listOf("savedAt")
         val LIST_HEADER_V4 = LIST_HEADER_V3 + listOf("targetGr")
-        val LIST_HEADER = LIST_HEADER_V4 + listOf("path")
+        val LIST_HEADER_V5 = LIST_HEADER_V4 + listOf("path")
+        val LIST_HEADER = LIST_HEADER_V5 + listOf("manualOrder")
     }
 }
 

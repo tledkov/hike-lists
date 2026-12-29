@@ -16,6 +16,11 @@ data class InventoryList(
      * '3/7' — внук. Поддерево — по префиксу цепочки (см. [ListTree]).
      */
     val path: String = "",
+    /**
+     * Позиция в ручной сортировке — сравнивается только среди соседей
+     * (детей одного родителя / корней); 0 — не задан.
+     */
+    val manualOrder: Int = 0,
 ) {
     fun weight(): Int {
         return items.sumOf { it.item.weight.value() * it.count }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Радио-режимы сортировки вкладки «Списки» (PopupMenu у пункта Sort).
+     Имя и вес переиспользуют подписи сортировки инвентаря. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/sort_lists_name_asc"
+            android:title="@string/sort_name_asc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_name_desc"
+            android:title="@string/sort_name_desc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_weight_asc"
+            android:title="@string/sort_weight_asc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_weight_desc"
+            android:title="@string/sort_weight_desc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_date_asc"
+            android:title="@string/sort_lists_date_asc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_date_desc"
+            android:checked="true"
+            android:title="@string/sort_lists_date_desc"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/sort_lists_manual"
+            android:title="@string/sort_lists_manual"
+            app:showAsAction="never" />
+    </group>
+
+</menu>

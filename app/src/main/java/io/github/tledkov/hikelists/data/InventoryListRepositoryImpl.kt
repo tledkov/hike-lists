@@ -18,7 +18,14 @@ class InventoryListRepositoryImpl(
 ) : InventoryListRepository {
 
     override suspend fun upsert(inventoryList: InventoryList): Long {
-        var listId = itemListsDao.upsert(toEntity(inventoryList))
+        // Новая вставка встаёт последней в ручной сортировке (max+1);
+        // при обновлении ручной порядок переносится из домена как есть.
+        val entity = if (inventoryList.id == 0) {
+            toEntity(inventoryList).copy(manualOrder = (itemListsDao.maxManualOrder() ?: -1) + 1)
+        } else {
+            toEntity(inventoryList)
+        }
+        var listId = itemListsDao.upsert(entity)
         if (listId == -1L) {
             listId = inventoryList.id.toLong()
         }
@@ -130,43 +137,20 @@ class InventoryListRepositoryImpl(
         relationItemToItemListsDao.setAllChecked(listId, checked)
     }
 
-    /** Списки без предметов — для операций над путями (свайпы, дубликат). */
+    /** Списки без предметов — для операций над путями (перенос, дубликат). */
     private suspend fun snapshotLists(): List<InventoryList> =
         itemListsDao.getAllSnapshot().map { toList(it, emptyList()) }
 
     /**
-     * Свайп вправо: список становится подсписком [parentId] (семантика
-     * аутлайнера — цель выбирает экран списков). Переписывает path всего
-     * переносимого поддерева. No-op, если цель внутри переносимого.
+     * Применяет порядок/иерархию списков одной транзакцией: новые пути
+     * (перетаскивание, «Переместить список») и ручные порядки. Планы
+     * считает ListTree — здесь только запись.
      */
-    override suspend fun moveUnder(id: Int, parentId: Int) {
-        val all = snapshotLists()
-        val x = all.firstOrNull { it.id == id } ?: return
-        val parent = all.firstOrNull { it.id == parentId } ?: return
-        val moves = ListTree.reparentedPaths(x, all, parent) ?: return
+    override suspend fun applyTreeOrder(paths: Map<Int, String>, manualOrders: Map<Int, Int>) {
+        if (paths.isEmpty() && manualOrders.isEmpty()) return
         db.withTransaction {
-            moves.forEach { (listId, path) -> itemListsDao.updatePath(listId, path) }
-        }
-    }
-
-    /**
-     * Свайп влево: список поднимается на уровень родителя (становится его
-     * соседом), поддерево едет с ним. Корень — no-op; сирота становится корнем.
-     */
-    override suspend fun promote(id: Int) {
-        val all = snapshotLists()
-        val x = all.firstOrNull { it.id == id } ?: return
-        val newPath = ListTree.promotedPath(x, all) ?: return
-        val oldChain = ListTree.chainOf(x)
-        val newChain = if (newPath.isEmpty()) "$id" else "$newPath/$id"
-        val moves = mutableMapOf(id to newPath)
-        all
-            .filter { it.id != id && (it.path == oldChain || it.path.startsWith("$oldChain/")) }
-            .forEach { descendant ->
-                moves[descendant.id] = newChain + descendant.path.removePrefix(oldChain)
-            }
-        db.withTransaction {
-            moves.forEach { (listId, path) -> itemListsDao.updatePath(listId, path) }
+            paths.forEach { (id, path) -> itemListsDao.updatePath(id, path) }
+            manualOrders.forEach { (id, order) -> itemListsDao.updateManualOrder(id, order) }
         }
     }
 
@@ -234,6 +218,7 @@ class InventoryListRepositoryImpl(
             savedAt = entity.savedAt,
             targetGr = entity.targetGr,
             path = entity.path,
+            manualOrder = entity.manualOrder,
         )
 
     private fun toEntity(list: InventoryList) = ItemsListEntity(
@@ -244,5 +229,6 @@ class InventoryListRepositoryImpl(
         savedAt = System.currentTimeMillis(),
         targetGr = list.targetGr,
         path = list.path,
+        manualOrder = list.manualOrder,
     )
 }

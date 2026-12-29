@@ -65,7 +65,7 @@ class BackupRepositoryTest {
             )
             // Подсписок для проверки иерархии в round-trip.
             db.itemListsDao().upsert(
-                ItemsListEntity(2, "Sub", "", 0xFF4DB6AC.toInt(), path = "1")
+                ItemsListEntity(2, "Sub", "", 0xFF4DB6AC.toInt(), path = "1", manualOrder = 7)
             )
             db.relationItemToItemListsDao()
                 .upsert(RelationItemToItemsListEntity(0, 1, 1, 2, true))
@@ -129,6 +129,7 @@ class BackupRepositoryTest {
         assertEquals(1_700_000_000_000L, lists.first { it.id == 1 }.savedAt) // время — туда и обратно
         assertEquals(20_000, lists.first { it.id == 1 }.targetGr)            // лимит — туда и обратно
         assertEquals("1", lists.first { it.id == 2 }.path)                  // иерархия — туда и обратно
+        assertEquals(7, lists.first { it.id == 2 }.manualOrder)          // ручной порядок — туда и обратно
         val relations = db.relationItemToItemListsDao().getAllSnapshot()
         assertEquals(3, relations.size) // 2 в списке + 1 в подсписке
         assertTrue(relations.any { it.itemId == 1 && it.count == 2 && it.checked })
@@ -231,11 +232,11 @@ class BackupRepositoryTest {
         repo.backup(Uri.fromFile(file))
         ZipFile(file).use { zip ->
             fun text(name: String) = zip.getInputStream(zip.getEntry(name)).readBytes().toString(Charsets.UTF_8)
-            assertTrue(text("manifest.txt").contains("schemaVersion=5"))
+            assertTrue(text("manifest.txt").contains("schemaVersion=6"))
             assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isVariable")
             assertTrue(
                 text("items_list.csv").lineSequence().first() ==
-                    "id,name,description,color,savedAt,targetGr,path"
+                    "id,name,description,color,savedAt,targetGr,path,manualOrder"
             )
         }
     }
@@ -295,5 +296,30 @@ class BackupRepositoryTest {
         assertEquals("", lists.first { it.id == 2 }.path) // предка нет — корень
         assertEquals("", lists.first { it.id == 3 }.path) // сам себе предок — корень
         assertEquals("1", lists.first { it.id == 4 }.path) // корректная цепочка сохранена
+    }
+
+    /** Копия версии 5 (без ручного порядка): заголовок принимается, порядок — 0. */
+    @Test
+    fun `restore of a schema 5 backup fills manual order with default`() = runBlocking {
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color\n1,Cat,,${0xFF112233.toInt()}\n")
+            put("item.csv", "id,categoryId,weightGr,name,description,img\n1,1,500,Item,,\n")
+            put("items_list.csv", "id,name,description,color,savedAt,targetGr,path\n1,List,,${0xFF445566.toInt()},5,20000,\n")
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n1,1,1,1,false\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=5\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val list = db.itemListsDao().getAllSnapshot().single()
+        assertEquals(20_000, list.targetGr)
+        assertEquals("", list.path)
+        assertEquals(0, list.manualOrder)
     }
 }

@@ -7,6 +7,7 @@ import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.InventoryList
+import io.github.tledkov.hikelists.domain.ListTree
 import io.github.tledkov.hikelists.domain.Weight
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -93,63 +94,80 @@ class InventoryListRepositoryTest {
         assertNull(repo.getById(id)!!.targetGr)
     }
 
-    // --- Иерархия (фаза 9): переносы, глубокий дубликат, сохранение дерева.
+    // --- Иерархия: переносы планами ListTree, глубокий дубликат, сохранение дерева.
 
     private fun item(id: Int, w: Int = 100) = InventoryItem(id = id, weight = Weight(w), name = "i$id")
 
+    /** Перенос списка под родителя через план ListTree — как экран «Списки». */
+    private suspend fun moveUnder(id: Int, parentId: Int) {
+        val all = repo.getAllInventoryLists().first()
+        val rows = ListTree.flatten(ListTree.of(all))
+        val plan = ListTree.movePlan(rows, id, parentId, all) ?: return
+        repo.applyTreeOrder(plan.paths, plan.manualOrders)
+    }
+
+    /** Перенос списка в корень («Верхний уровень» диалога перемещения). */
+    private suspend fun moveToRoot(id: Int) {
+        val all = repo.getAllInventoryLists().first()
+        val rows = ListTree.flatten(ListTree.of(all))
+        val plan = ListTree.movePlan(rows, id, null, all) ?: return
+        repo.applyTreeOrder(plan.paths, plan.manualOrders)
+    }
+
     @Test
-    fun `moveUnder rewrites the path of the whole subtree`() = runBlocking {
+    fun `move under rewrites the path of the whole subtree`() = runBlocking {
         val bag = repo.upsert(list("Bag", id = 0)).toInt()
         val backpack = repo.upsert(list("Backpack", id = 0)).toInt()
         val other = repo.upsert(list("Other", id = 0)).toInt()
 
-        repo.moveUnder(backpack, bag)
+        moveUnder(backpack, bag)
         var all = repo.getAllInventoryLists().first()
         assertEquals("", all.first { it.id == bag }.path)
         assertEquals("$bag", all.first { it.id == backpack }.path)
         assertEquals("", all.first { it.id == other }.path)
 
         // Перенос «Other» под «Backpack»: родитель уже не корень — путь «Bag/Backpack».
-        repo.moveUnder(other, backpack)
+        moveUnder(other, backpack)
         all = repo.getAllInventoryLists().first()
         assertEquals("$bag/$backpack", all.first { it.id == other }.path)
     }
 
     @Test
-    fun `promote lifts a list to its parent's level with the subtree`() = runBlocking {
+    fun `move to root lifts the subtree with it`() = runBlocking {
         val root = repo.upsert(list("Root")).toInt()
         val child = repo.upsert(list("Child")).toInt()
         val grand = repo.upsert(list("Grand")).toInt()
 
-        repo.moveUnder(child, root)
-        repo.moveUnder(grand, child)
-        repo.promote(grand)
-        var all = repo.getAllInventoryLists().first()
-        assertEquals("$root", all.first { it.id == grand }.path) // сосед «child»
+        moveUnder(child, root)
+        moveUnder(grand, child)
+        moveToRoot(child) // «Child» в корень — внук едет вместе с ним
 
-        // Возвращаем внука под «child» и поднимаем «child»: внук уезжает вместе
-        // с родителем — он по-прежнему ребёнок «child» (уже корня).
-        repo.moveUnder(grand, child)
-        repo.promote(child)
-        all = repo.getAllInventoryLists().first()
+        val all = repo.getAllInventoryLists().first()
         assertEquals("", all.first { it.id == child }.path)
         assertEquals("$child", all.first { it.id == grand }.path)
-
-        repo.promote(root) // корень — no-op
-        all = repo.getAllInventoryLists().first()
-        assertEquals("", all.first { it.id == root }.path)
+        assertEquals("", all.first { it.id == root }.path) // сосед не тронут
     }
 
     @Test
-    fun `moveUnder refuses to move a list under its own descendant`() = runBlocking {
+    fun `move under own descendant is refused`() = runBlocking {
         val a = repo.upsert(list("A")).toInt()
         val b = repo.upsert(list("B")).toInt()
-        repo.moveUnder(b, a)
+        moveUnder(b, a)
 
-        repo.moveUnder(a, b) // «A» под собственного ребёнка «B»
+        moveUnder(a, b) // «A» под собственного ребёнка «B»
 
         val all = repo.getAllInventoryLists().first()
         assertEquals("", all.first { it.id == a }.path) // не тронут
+    }
+
+    @Test
+    fun `new list is inserted last in manual order`() = runBlocking {
+        repo.upsert(list("A"))
+        repo.upsert(list("B"))
+
+        val all = repo.getAllInventoryLists().first()
+        assertEquals(0, all.first { it.name == "A" }.manualOrder)
+        assertEquals(1, all.first { it.name == "B" }.manualOrder)
     }
 
     @Test
@@ -159,7 +177,7 @@ class InventoryListRepositoryTest {
             InventoryList(0, "Bag", "", items.map { InventoryList.UsedItem(it, 1, false) }, 0, targetGr = 20_000)
         ).toInt()
         val backpack = repo.upsert(list("Backpack")).toInt()
-        repo.moveUnder(backpack, bag)
+        moveUnder(backpack, bag)
         db.relationItemToItemListsDao().upsert(
             io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity(0, 1, backpack, 2, true)
         )
@@ -186,7 +204,7 @@ class InventoryListRepositoryTest {
     fun `saveTree writes the draft and dirty sublists atomically`() = runBlocking {
         val bag = repo.upsert(list("Bag")).toInt()
         val backpack = repo.upsert(list("Backpack")).toInt()
-        repo.moveUnder(backpack, bag)
+        moveUnder(backpack, bag)
         db.itemDao().upsert(io.github.tledkov.hikelists.data.entity.ItemEntity(1, null, 100, "i1", "", ""))
 
         // черновик родителя: 1 предмет; подсписку кладём 2 предмета.
@@ -222,8 +240,8 @@ class InventoryListRepositoryTest {
         ).toInt()
         val grand = repo.upsert(list("Grand")).toInt()
         repo.upsert(list("Sibling")).toInt()
-        repo.moveUnder(child, root)
-        repo.moveUnder(grand, child)
+        moveUnder(child, root)
+        moveUnder(grand, child)
 
         repo.deleteById(root)
 
