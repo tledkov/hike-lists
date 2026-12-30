@@ -33,11 +33,11 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **Схема Room** выгружается Room Gradle plugin (`androidx.room` 2.8.5, в root и app
   `plugins`; `room { schemaDirectory("$projectDir/schemas") }` в `app/build.gradle.kts`)
   в `app/schemas/…/HikeListsDatabase/<n>.json` — хранится в git. На AGP 9.5 завёлся.
-- **Тесты** (66 unit-тестов в 10 классах + 3 класса androidTest, все зелёные):
-  - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.18.1:
-    `WeightTest`, `WeightInputTest`, `InventoryListTest`, `ListStatsTest`, `CatalogFilterTest`,
-    `CsvUtilTest` (чистый JVM), `SettingsRepositoryTest`, `BackupRepositoryTest`,
-    `MigrationTest`, `InventoryListRepositoryTest` (Robolectric).
+- **Тесты** (102 unit-теста в 10 классах + 3 класса androidTest, все зелёные):
+    - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.18.1:
+    `WeightTest`, `WeightInputTest`, `InventoryListTest`, `ListStatsTest`, `ListTreeTest`,
+    `CatalogFilterTest`, `CsvUtilTest` (чистый JVM), `SettingsRepositoryTest`,
+    `BackupRepositoryTest`, `MigrationTest`, `InventoryListRepositoryTest` (Robolectric).
     В `build.gradle.kts`: `isIncludeAndroidResources = true` и
     `--add-opens java.base/java.io=ALL-UNNAMED` (+ `java.util`) для юнит-тестов.
   - `./gradlew :app:connectedDebugAndroidTest` — нужен эмулятор/устройство:
@@ -90,7 +90,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   - установка+сброс базы: `adb install -r ...apk && adb shell pm clear io.github.tledkov.hikelists.debug`
   - запуск: `adb shell am start -n io.github.tledkov.hikelists.debug/io.github.tledkov.hikelists.MainActivity`
   - иконка приложения крупно (сверка с витриной): `adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:io.github.tledkov.hikelists.debug`
-  - скриншот: `adb exec-out screencap -p > /tmp/x.png` (экран 1080x2220; слепые adb-тапы
+  - скриншот: `adb exec-out screencap -p > /tmp/x.png` (экран 1080x2340, density
+    2.75 → 16dp = 44px; слепые adb-тапы
     легко промахиваются). Надёжный способ тапнуть по виджету — взять центр его
     `bounds` из `adb shell uiautomator dump /sdcard/ui.xml` по resource-id.
   Исключение — выпадающий список категорий в редакторе предмета: в дампе его не видно,
@@ -104,7 +105,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 Слои: `domain` (чистые модели) → `data` (Room + репозитории, Flow) → `ui` (Fragment + ViewModel + Adapter).
 
 ### domain/
-- `InventoryItem(id, category?, Weight(weightGr), name, description, img)`
+- `InventoryItem(id, category?, Weight(weightGr), name, description)`
 - `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
   источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
   дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
@@ -112,20 +113,31 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   = name (для spinner/dropdown). Флаги гонят статистику списка: «большая тройка»
   (палатка, спальник, рюкзак) и «переменный вес» (еда, топливо).
 - `InventoryList(id, name, description, items: List<UsedItem>, color, savedAt = 0,
-  targetGr = null, path = "")` + `weight()` (вес с учётом ×count), `checkedCount()` (число
-  отмеченных строк), `checklistOrder()` (неотмеченные, потом отмеченные; внутри —
-  порядок списка); `UsedItem(item, count, checked)`. `savedAt` — время последнего
-  сохранения, мс; `targetGr` — целевой вес (лимит багажа) в граммах, null = не задан;
-  `path` — materialized path предков: `''` корень, `'3'` ребёнок списка 3, `'3/7'` — внук.
-- `ListNode(list, depth, children)` (дерево списков; `subtreeWeightGr`/`subtreeItemCount`)
+  targetGr = null, path = "", manualOrder = 0)` + `weight()` (вес с учётом ×count),
+  `checkedCount()` (число отмеченных строк), `checklistOrder()` (неотмеченные, потом
+  отмеченные; внутри — порядок списка); `UsedItem(item, count, checked)`. `savedAt` —
+  время последнего сохранения, мс (0 — неизвестно, карточка его прячет); `targetGr` —
+  целевой вес (лимит багажа) в граммах, null = не задан; `path` — materialized path
+  предков: `''` корень, `'3'` ребёнок списка 3, `'3/7'` — внук; `manualOrder` — позиция
+  в ручной сортировке, сравнивается ТОЛЬКО среди соседей (детей одного родителя).
+- `ListNode(list, depth, children)` (дерево списков; `subtreeWeightGr`/`subtreeItemCount`),
+  enum `ListSort` (7 режимов: `NAME_ASC/DESC`, `WEIGHT_ASC/DESC`, `SAVED_AT_ASC/DESC` — дефолт DESC — и `MANUAL`; при равенстве стабильный id), `TreeOrderPlan(paths, manualOrders)`
   и `object ListTree` — **вся иерархия считается чистыми функциями**: `chainOf` (позиция
-  узла), `of(lists)` (сборка дерева: сироты → корни, циклы обрезаются; внутри уровня
-  `savedAt DESC, id ASC`), `flatten` (DFS-строки), `subtreeOf(lists, rootId)` (поддерево
-  плоско, корень первый; для чеклиста и дубликата), `indentParent` (свайп вправо,
-  семантика аутлайнера: ближайшая выше строка с глубиной на 1 меньше, для корня —
-  ближайший выше корень), `promotedPath` (свайп влево), `reparentedPaths` (перенос
-  поддерева под нового родителя; null = запрет — родитель внутри переносимого
-  поддерева). Формулы путей выверены тестами `ListTreeTest`.
+  узла), `of(lists, sort)` (сборка дерева: сироты → корни, циклы обрезаются; порядок
+  соседей — по режиму сортировки, вес — по поддереву), `flatten` (DFS-строки),
+  `subtreeOf(lists, rootId)` (поддерево плоско, корень первый; для чеклиста и дубликата),
+  `subtreeSize(rows, position)` (блок «строка + потомки» в плоском списке),
+  `dragPlan(rows, draggedId, span, visualDepth, lists)` (план после перетаскивания:
+  допустимая глубина на «шве» — от глубины строки снизу до «строка сверху + 1»
+  (между корнями допускает 1 — карточка на месте вкладывается в соседа сверху),
+  родитель — ближайшая строка сверху с глубиной на 1 меньше, порядок
+  перенумеровывается плоско; span передаёт вызывающий —
+  глубины строк блока при drag «застряли» старыми), `movePlan(rows, movedId, parentId,
+  lists)` («Переместить список»: последним ребёнком / последним корнем, пишет один
+  manualOrder = max+1, чужой порядок не трогает; null — уже на месте/цель внутри
+  поддерева), `reparentedPaths`/`reparentedToRootPaths` (перенос поддерева под родителя
+  / в корень; null = запрет — родитель внутри переносимого поддерева). Формулы путей и
+  «швов» выверены тестами `ListTreeTest` (20 тестов).
 - `ListStats.of(list)` / `ofLists(lists)` — статистика веса: общий вес, по категориям
   (вес, доля), большая тройка, базовое (включая предметы без категории), расходуемое;
   инвариант `base + variable = total`; `ofLists` — то же по всему дереву багажа.
@@ -135,60 +147,98 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 
 ### data/
 - Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isVariable`),
-  `ItemsListEntity` (`savedAt`, `targetGr`, `path`), `RelationItemToItemsListEntity`
+  `ItemsListEntity` (`savedAt`, `targetGr`, `path`, `manualOrder`),
+  `RelationItemToItemsListEntity`
   (все color: Int; в entity-файлах НЕ удалять импорт `...Companion.TABLE_NAME` — Room/KSP падает).
   Новые колонки получают `@ColumnInfo(defaultValue = …)`, повторяющий миграцию.
 - DAO (в пакете `data/`, не `data/dao/`): `ItemDao`, `CategoryDao`, `ItemListsDao`
-  (`getAllItemsLists` — `ORDER BY savedAt DESC, id ASC`; `updatePath` — свайпы;
-  `deleteByIds` — каскадное удаление поддерева), `RelationItemToItemsListsDao`
+  (`getAllItemsLists` — `ORDER BY savedAt DESC, id ASC`; `updatePath` + `updateManualOrder`
+  — переносы/порядок; `maxManualOrder` — новой вставке max+1; `deleteByIds` —
+  каскадное удаление поддерева), `RelationItemToItemListsDao`
   (`deleteByListId`, `deleteByListIds`, `deleteByItemId`, `setChecked`, `setAllChecked`
   — точечные UPDATE для чеклиста).
 - Репозитории: `InventoryItemRepositoryImpl(itemDao, categoryRepository, relationDao)`
   (категории читает **реактивно** через `combine`; `delete` чистит связи предмета),
   `InventoryListRepositoryImpl(db, itemListsDao, relationDao, itemRepository)`
   (`getAllInventoryLists` — один `combine` трёх потоков, без N+1; `upsert` штампует
-  `savedAt`; **`deleteById` — каскад по поддереву** (список + потомки по цепочке,
+  `savedAt`, новой вставке даёт `manualOrder = max+1` — последней в ручной
+  сортировке; **`deleteById` — каскад по поддереву** (список + потомки по цепочке,
   их связи); `observeById`, `setItemChecked`, `setAllChecked`; иерархия:
-  `moveUnder`/`promote` (переписывают path поддерева по `ListTree.reparentedPaths`,
-  транзакция), `duplicateDeep` (глубокая копия: структура, предметы, количества,
+  `applyTreeOrder(paths, manualOrders)` — единственный писатель переносов (планы
+  считают `ListTree.dragPlan`/`movePlan`; свайповые `moveUnder`/`promote` удалены),
+  `duplicateDeep` (глубокая копия: структура, предметы, количества,
   отметки, целевые веса; savedAt корня — сейчас), `saveTree` (Save редактора: список +
   состав «грязных» подсписков, одна транзакция)),
   `CategoryRepositoryImpl`.
 - `SettingsRepository` — object на SharedPreferences (`init` в App.kt); синхронный,
-  не реактивный: экраны перечитывают при пересоздании вьюхи.
-- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=5`;
-  `items_list.csv` — 7 колонок, последняя `path`); restore = полная замена в
+  не реактивный: экраны перечитывают при пересоздании вьюхи. Ключи: `weightUnit`,
+  `listsSort` (режим сортировки вкладки «Списки», дефолт — по дате).
+- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=7`;
+  `items_list.csv` — 8 колонок, последняя `manualOrder`; `item.csv` — 5 колонок,
+  `img` удалено в v7); restore = полная замена в
   транзакции с валидацией ссылок + `sanitizePaths` (битые цепочки предков → корни);
-  заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7
-  колонок → флаги/время/лимит/path по умолчанию) и новые; `importEquipment` — CSV
+  заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7/8
+  колонок → флаги/время/лимит/path по умолчанию) и новые; заголовок `item.csv`
+  с `img` (копии до v6) принимается, колонка отбрасывается; `importEquipment` — CSV
   с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
   категории).
 - `data/csv/CsvUtil` (`line`/`rows`).
-- `HikeListsDatabase`: **version 5** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
-  `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`) —
+- `HikeListsDatabase`: **version 7** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
+  `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`),
+  `MIGRATION_5_6` (`manualOrder INTEGER NOT NULL DEFAULT 0`, затем UPDATE —
+  плоский индекс текущего порядка `savedAt DESC, id ASC`: ручная сортировка
+  ничего не переставляет), `MIGRATION_6_7` (удаление спящего `item.img`
+  копией таблицы — `ALTER TABLE DROP COLUMN` требует SQLite 3.35+, на
+  minSdk 26 встроенный SQLite старее) —
   настоящие миграции (приложение опубликовано, destructive стёр бы данные);
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)` — при апгрейде
   **без** миграции Room падает (см. граблю 20). Внешних ключей в схеме НЕТ —
   целостность связей и дерева держится кодом.
   **Сид демо-данных в `onOpen`** (НЕ onCreate! onCreate не вызывается после
   destructive-миграции — уже обжигались), идемпотентно «только на полностью пустой БД»:
-  6 категорий + 32 предмета (id 1..32) + списки Weekend hike (id 1, 13 позиций,
-  2 отмечены, `savedAt` = сейчас) и Day hike (id 2, `savedAt` = день раньше) —
-  оба корни (`path = ''`).
+  6 категорий + 34 предмета (id 1..34) + иерархия «Поход на Енисей» (id 1,
+  корень без своих предметов) → «Багаж» (id 3, `path='1'`, targetGr 23000,
+  16 позиций) + «Ручная кладь» (id 4, `path='1'`, 11 позиций, документы и
+  фонарик отмечены), отдельно корень «Однодневный поход» (id 2, `savedAt` =
+  день раньше). `savedAt` корня Енисея = сейчас (сверху по дате); manualOrder:
+  Енисей 0 / Однодневный 1, Багаж 0 / Ручная кладь 1. Имена предметов и
+  списков — строковые ресурсы `demo_*` из `values{,-ru}/demo_data.xml`
+  (`tools:ignore="MissingTranslation"`: en дефолт + ru, остальные локали —
+  английский фолбэк; сеются ресурсами локали устройства на момент сида,
+  как категории).
 - App.kt — ручной DI (без Hilt): `database.getInstance` → репозитории. Никакого
   `runBlocking` в onCreate.
 
 ### ui/
 - `ui/lists/`: `ListsFragment` (вкладка Lists: дерево списков в DFS-порядке, отступ
-  = глубина; **свайпы ItemTouchHelper**: вправо — подсписок «списка сверху»
-  (семантика аутлайнера), влево — на уровень родителя; фон-подсказка с шевронами
-  в `onChildDraw`; меню: add + duplicate — глубокая копия, диалог с отступами имён)
+  = глубина; **перетаскивание ItemTouchHelper во всех режимах сортировки**:
+  ручки на карточке НЕТ (drag стартует движением с любого места карточки —
+  RV-слушатель добавлен ДО ItemTouchHelper: после slop вызывает startDrag и
+  возвращает false, ITH перехватывает тот же MOVE, прокрутка не включается;
+  тап и лонг-тап живы), вертикально — порядок (пишется только в MANUAL),
+  горизонтальный сдвиг карточки — глубина («ниже и правее родителя» → подсписок;
+  блок едет с поддеревом построчными notifyItemMoved); **свайпов больше нет**;
+  меню: sort (радио-PopupMenu `menu_lists_sort.xml`, 7 режимов — имя/вес/дата
+  по возрастанию и убыванию + ручная; подписи имени/веса переиспользуют строки
+  сортировки инвентаря) + add + duplicate — глубокая
+  копия, диалог с отступами имён; контекстное меню карточки: Чеклист /
+  **Копировать** (глубокая копия «X (копия)», копия открывается в редакторе —
+  тот же `duplicateList`, что у тулбарного duplicate) /
+  **Переместить список** (диалог: дерево целей с отступами, себя и потомков нет,
+  сверху «Верхний уровень») / Удалить)
   + `InventoryListsAdapter`/`ListViewHolder` (карточка показывает вес/счёт **всего
-  поддерева**; НЕ называть ListAdapter — конфликт с androidx) + `ListsViewModel`
+  поддерева** и время последнего сохранения `savedAt` (0 — скрыто); drag-поддержка:
+  `moveDraggedBlock` — блочный перенос с уведомлениями; НЕ называть ListAdapter —
+  конфликт с androidx) + `ListsViewModel`
   (черновик `draftLd` + **черновики подсписков `SublistDraft`** с dirty-флагом;
-  `treeRowsLd` — DFS-строки; `editorTreeLd` — дерево редактора (черновики поверх
+  `sortLd` — режим сортировки (persist в SettingsRepository), `treeRowsLd` —
+  MediatorLiveData поверх listLd+sortLd; `editorTreeLd` — дерево редактора (черновики поверх
   БД) для «Итого»/статистики/Share; `moveItem`/`removeSublistItem` — переносы
-  предметов через черновики; `moveListUnder`/`promoteList`/`duplicateList`;
+  предметов через черновики; `applyDrag` (режимная логика: MANUAL —
+  `paths + manualOrders`, автрежимы — только `paths`, пустой paths —
+  no-op с `rebuildTreeRows()`)/`moveListTo`/`duplicateList` (глубокая копия
+  «X (копия)» + событие `duplicateCreatedLd` → редактор копии; тот же путь —
+  «Копировать» из контекстного меню карточки);
   `refreshItemSnapshots` — после правки предмета в инвентаре)
   + `EditListFragment` (меню: иконки **+ / чеклист / Save**, overflow с иконками:
   целевой вес / цвет списка / Share / Delete; строка статистики — вес всего багажа,
@@ -442,8 +492,149 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     инвентаря: ночью 0.0 белых пикселей в зоне иконки). Решение — тинтовать
     явно, как иконки меню (`iconTint="@android:color/white"`):
     `AppCompatResources.getDrawable(...)?.apply { setTint(Color.WHITE) }`.
+35. **ItemTouchHelper без горизонтальных флагов зануляет dX.** `updateDxDy`
+    режет смещение по осям, которых нет в `getMovementFlags`: dragDirs только
+    `UP|DOWN` → карточка не едет вбок, `onChildDraw` всегда получает dX=0 —
+    «перетащить ниже и правее родителя» невозможно. Для жеста глубины нужны
+    `UP|DOWN|START|END` (свайпы при этом по-прежнему выключены — swipeDirs 0).
+    Связанное: дефолтный `chooseDropTarget` требует, чтобы карточка проехала
+    ЦЕЛЬ ЦЕЛИКОМ (для движения вниз — её bottom ниже target.bottom), короткий
+    свайп «на полстроки» цель не выберет; и `onSelectedChanged(IDLE)` при
+    отпускании приходит с `viewHolder=null`, горизонтальный сдвиг надо брать
+    из последнего `onChildDraw` dX.
+36. **Чтение БД приложения через `run-as`: копировать WAL вместе с файлом.**
+    База в WAL-режиме: свежие записи лежат в `databases/hiking-list.db-wal`,
+    и если скопировать только `.db` (или переименовать копию — sqlite ищет
+    `имя-wal`), python-sqlite3 увидит СТАРОЕ состояние и «проверка» солжёт.
+    Копировать все три файла (.db/-wal/-shm) под ОДНИМИ именами и открывать
+    основной файл.
+37. **Внешняя запись в БД (`run-as sqlite3 INSERT/UPDATE`) не обновляет UI**
+    — Room-инвалидация от постороннего процесса не срабатывает (поймано
+    2026-12-31: вставленный список появился только после перезапуска).
+    Записанные через sqlite3 данные видимы приложению, но чтобы UI их
+    показал — `am force-stop` + `am start`. ЧИТАТЬ через sqlite3 можно
+    свободно (WAL — см. 36).
 
-## Состояние (2026-12-29)
+## Состояние (2026-12-31)
+
+- **Фаза 16: удаление спящего поля img (2026-12-31, НЕ закоммичено).**
+  Домен/entity/мапперы/`EditItemFragment` без `img`; миграция 6→7 копией
+  таблицы (`DROP COLUMN` недоступен на minSdk 26), схема `7.json`;
+  бэкап `schemaVersion=7`, `item.csv` — 5 колонок, старый 6-колоночный
+  заголовок (с `img`) принимается, колонка отбрасывается. Проверено:
+  106 юнит-тестов (было 104), lint; эмулятор — debug 0.5.0 поверх живой
+  БД v6: миграция без ошибок, `user_version`=7, колонки `item` без
+  `img`, данные на месте (34/4/37), списки на экране. Restore старого
+  ZIP на устройстве не гонялся (SAF-диалог; покрыт юнит-тестами).
+  Решение пользователя: изображений в приложении нет вовсе — это
+  условие концепции онлайн-версии (локальный `ONLINE.md`).
+
+- **Фаза 15: «Копировать» в меню карточки, русские демо-данные, скриншоты
+  ru-локали (2026-12-31, НЕ закоммичено).** Контекстное меню карточки списка:
+  Чеклист / **Копировать** / Переместить список / Удалить — «Копировать» =
+  существующий `duplicateList` (глубокая копия «X (копия)», событие
+  `duplicateCreatedLd` открывает копию в редакторе, как тулбарный Duplicate);
+  строка `copy` ×7 локалей, иконка `baseline_content_copy_24`. Демо-сид
+  переписан: имена предметов/списков — ресурсы `demo_*`
+  (`values{,-ru}/demo_data.xml`, en дефолт + ru, прочие локали — фолбэк en,
+  `tools:ignore="MissingTranslation"` на корне файла — иначе lint
+  MissingTranslation роняет сборку); иерархия «Поход на Енисей» (корень без
+  предметов) → Багаж (targetGr 23000, еда ×7) + Ручная кладь (2 отмечены),
+  корень «Однодневный поход»; +2 предмета (Документы и наличные id 33,
+  Репеллент от комаров id 34); схема БД не менялась, тесты от сида не зависят.
+  Проверено на эмуляторе (обе локали): ru — «Поход на Енисей»/«Багаж»/
+  «Ручная кладь» с отступами, 14,8 кг/27 предметов; en — Yenisei trip/Luggage/
+  Carry-on; БД: path='1', manualOrder, targetGr (run-as sqlite3); «Копировать»:
+  копия «Багаж (копия)» path='1', targetGr скопирован, открылась в редакторе.
+  Скриншоты: en-набор переснят (docs/screenshots, демо изменилось), ru-набор
+  добавлен (docs/screenshots/ru, светлая тема, метрика; для en после pm clear
+  единицы включались руками — дефолт en-US имперский); RuStore — 4 кропа
+  1080×1920 (docs/rustore/screenshots). README ×2 (пути/подписи, «Копировать»,
+  «Первые шаги», примеры Share с новыми именами, 2/27) и card.md (первый
+  запуск, скриншоты готовы) обновлены. Сборка, 104 юнит-теста, lint — зелёные.
+  Замечено: `duplicateDeep` не назначает копии manualOrder=max+1 среди соседей
+  (копия получает 0, при равенстве порядок стабильный по id — терпимо);
+  PopupMenu контекстного меню и sort-меню не попадают в uiautomator dump —
+  тапать по пересчитанным координатам скриншота (коэф. 2340/2000).
+
+- **Фаза 14: drag иерархии во всех режимах сортировки; карточка без ручки;
+  равномерная рамка карточек 16dp (2026-12-31, НЕ закоммичено).** Drag
+  разрешён в автрежимах (имя/вес/дата): `getMovementFlags` —
+  UP|DOWN|START|END всегда; `ListsViewModel.applyDrag` режимная: MANUAL
+  пишет `paths + manualOrders`, автрежимы — только `paths` (manualOrder
+  не трогается — иначе drag «по имени» затёр бы ручной порядок), пустой
+  paths — no-op (БД не пишется, `rebuildTreeRows()` + DiffUtil молча
+  возвращают карточку на сортированное место). Чистка: ручка
+  `list_item_drag_handle` и drawable `baseline_drag_handle_24` удалены,
+  полоска цвета крепится к левому краю строки; `ListViewHolder.bind`
+  без `dragEnabled`, `OnDragStartListener`/`onDragHandleTouched` и
+  свойство `InventoryListsAdapter.dragEnabled` удалены (условие
+  RV-слушателя drag — просто `dragCallback.drag == null`). Рамка: у
+  строки `paddingTop/start/end=16dp`, `paddingBottom=0`; RecyclerView —
+  `paddingBottom=16dp`: зазор между карточками 16dp вместо двойных 32dp,
+  и 16dp над первой / под последней. Проверено на эмуляторе (debug):
+  «по имени» Weekend утащен вниз-вправо под Day → `path='2'`,
+  `manualOrder` не изменился (sqlite3, дважды), карточка в сортированной
+  позиции, у Day 23 items; чеклист Day — 2/23 с секцией Weekend;
+  вертикальный drag в автрежиме — no-op; ручной режим цел: порядок
+  (плоская перенумерация manualOrder) и вынос подсписка влево в корень
+  (`path=''`). Рамка пиксельно: 44px (density 2.75) сверху, между
+  карточками и до верха BottomNav под последней; тап и лонг-тап живы.
+  Скриншоты `lists.png` и `lists-manual.png` пересняты (ручки нет,
+  новая рамка, метрика); README ×2 и карточка RuStore обновлены.
+  Сборка, 104 юнит-теста, lint — зелёные. Не проверялось: поворот
+  экрана во время drag.
+
+- **Фаза 13, доработка по замечаниям пользователя (2026-12-31, НЕ закоммичено).**
+  1) Сортировки — в обе стороны: `ListSort` = 7 режимов (имя/вес/дата asc+desc +
+  ручная; дефолт — дата, новые сверху); подписи имени/веса переиспользуют строки
+  сортировки инвентаря, новые строки только для даты (×8 локалей). 2) Баг
+  drag-иерархии исправлен (шов, см. выше) + тесты. 3) Ручка — шесть точек слева
+  (Google Tasks), полоска цвета после неё; в немануальном режиме gone → вид как
+  раньше. 4) Drag стартует с любого места карточки (RV-слушатель до ITH).
+  5) `lists-manual.png` переснят (ручки слева, Weekend вложен в Day); README ×2
+  и карточка RuStore обновлены. Проверено на эмуляторе: сценарий пользователя с
+  тремя списками (Day → ребёнок Weekend правым сдвигом на месте, Copy остаётся
+  корнем), обратно влево → корень, reorder за ручку, тап → редактор, лонг-тап →
+  меню; записи сверены run-as sqlite3. Сборка, 104 юнит-теста, lint — зелёные.
+
+- **Фаза 13: сортировка и ручной порядок списков, время сохранения на карточке,
+  иерархия перетаскиванием (2026-12-29, НЕ закоммичено).** Вкладка Lists:
+  пункт меню сортировки (радио-PopupMenu, как в инвентаре): имя / вес поддерева /
+  дата изменения — в обе стороны, плюс ручная (7 режимов; дефолт — дата, новые
+  сверху); выбор в SharedPreferences
+  (`SettingsRepository.listsSort`). `ItemsListEntity.manualOrder` (миграция
+  5→6, схема `6.json`; инициализация — плоский индекс порядка savedAt;
+  новая вставка — max+1, последней); бэкап `schemaVersion=6`, 8-я колонка
+  `manualOrder`, старые заголовки (7 колонок) принимаются. Карточка списка
+  показывает время последнего сохранения (`DateFormat MEDIUM/SHORT`,
+  `savedAt=0` — скрыто). Ручной режим: drag handle слева, шесть точек (Google
+  Tasks; за него — `ItemTouchHelper.startDrag`; долгий тап занят контекстным
+  меню; drag также стартует движением с любого места карточки),
+  вертикально — порядок (плоская перенумерация manualOrder), горизонтальный
+  сдвиг — глубина («ниже и правее родителя» → подсписок; блок с поддеревом
+  едет построчными notifyItemMoved, план — `ListTree.dragPlan`: шов между
+  строками ограничивает глубину — от «строка снизу» до «строка сверху + 1»
+  (исправлено: было max(below, above), из-за чего карточка НА МЕСТЕ между
+  корнями не вкладывалась в соседа сверху — баг пользователя с тремя
+  списками), родитель — ближайшая строка сверху с
+  глубиной на 1 меньше). **Свайпы удалены** (грабли-контекст: `moveUnder`/
+  `promote` репозитория и `indentParent`/`promotedPath` ListTree удалены);
+  вместо них контекстное меню карточки: Чеклист / **Переместить список**
+  (диалог: дерево целей с отступами, себя+потомков нет, сверху «Верхний
+  уровень»; `ListTree.movePlan` — последним ребёнком/корнем, пишет один
+  manualOrder=max+1, чужой порядок не затирает) / Удалить. Проверено на
+  эмуляторе (debug): реальное обновление БД v5→v6 с сохранением данных и
+  инициализацией порядка; сортировки (имя/вес/ручная + рестарт приложения);
+  drag-переупорядочивание (запись в БД сверена run-as sqlite3, грабля 36);
+  drag ниже-правее → подсписок (path + отступ 16dp); «Переместить список» →
+  конкретный родитель и «Верхний уровень»; время на карточке и ручка в обеих
+  темах пиксельно (ручка — `app:tint` colorControlNormal). Попутно пойманы
+  грабли 35 (dX без горизонтальных флагов = 0) и снят устаревший скриншот:
+  `lists.png` переснят, добавлен `lists-manual.png` (ручки + подсписок);
+  README ×2 и карточка RuStore переписаны со свайпов на drag/меню.
+  Сборка: 102 юнит-теста (было 88), lint 0 ошибок/без новых предупреждений.
+  Не проверялось: поворот экрана во время drag, `connectedDebugAndroidTest`.
 
 - **Фаза 12: CAB и в редакторе списка; сброс выбора при смене вкладки инвентаря
   (2026-12-29, в том же незакоммиченном наборе).** Инвентарь: смена вкладки
@@ -645,7 +836,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **RuStore**: все работы завершены успешно (со слов пользователя, 2026-12-26);
   прежние шаги фазы R — в истории PLAN.md.
 - Открыто: первый ручной запуск `instrumented.yml`.
-- Локальные файлы пользователя в корне репо — НЕ добавлять в git: `pepk.jar`, `q`.
+- Локальные файлы в корне репо — НЕ добавлять в git: `pepk.jar`, `q`,
+  `ONLINE.md` (концепция онлайн-версии, исключён через `.git/info/exclude`).
 - **Локализация**: `values-ru`, `values-es`, `values-de`, `values-fr`,
   `values-it`, `values-zh` (упрощённый китайский) — полный перевод UI + plurals
   `items_count_plural` (в коде — `getQuantityString`).
@@ -672,9 +864,15 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 
 ## Демо-данные (кратко)
 
-Категории: Backpack и To Sleep («большая тройка»), Primary (снаряжение первой
-необходимости), Secondary (лагерь/кухня), Clothing, Food & fuel (`isVariable=true`,
-расходуемое) — по 2–7 предметов, итого 32. Списки: Weekend hike (id 1, 13 позиций,
-Headlamp и Socks отмечены, Socks ×2, цвет teal #4DB6AC, `savedAt` = момент сида),
-Day hike (id 2, 10 позиций, цвет indigo #7986CB, `savedAt` = день раньше).
-Названия предметов — данные на английском; названия категорий — ресурсы локали.
+Категории: Backpack («большая тройка»), To Sleep («большая тройка»), Primary
+(первая необходимость), Secondary (лагерь/кухня), Clothing, Food & fuel
+(`isVariable=true`, расходуемое) — 34 предмета. Списки (фаза 15, 2026-12-31):
+«Поход на Енисей» (id 1, teal #4DB6AC, «Летний поход, 7 дней», корень без своих
+предметов — вес 14,8 кг/27 предметов складывается из подсписков) → «Багаж»
+(id 3, orange #FFB74D, 16 позиций, целевой вес 23 000 г — авиа-лимит) и
+«Ручная кладь» (id 4, light green #AED581, 11 позиций, Документы и Фонарик
+отмечены); отдельно «Однодневный поход» (id 2, indigo #7986CB, 10 позиций,
+`savedAt` = день раньше). Еда ×7 — переменный вес. Имена предметов/списков —
+ресурсы `demo_*` (values = en, values-ru = ru; прочие локали — английский
+фолбэк), сеются локалью устройства при первом запуске; названия категорий —
+ресурсы локали ×7.

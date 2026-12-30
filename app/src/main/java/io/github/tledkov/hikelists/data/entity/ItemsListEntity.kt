@@ -30,6 +30,12 @@ data class ItemsListEntity(
      */
     @ColumnInfo(defaultValue = "")
     val path: String = "",
+    /**
+     * Позиция в ручной сортировке — сравнивается только среди соседей
+     * (детей одного родителя / корней). defaultValue повторяет миграцию 5→6.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val manualOrder: Int = 0,
 ) {
 
     companion object {

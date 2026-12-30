@@ -73,8 +73,7 @@ class InventoryItemRepositoryImpl(
             category = item.categoryId?.let(categoriesById::get),
             Weight.from(item.weightGr),
             item.name,
-            item.description,
-            ""
+            item.description
         )
 
     private fun convert(item: InventoryItem): ItemEntity =
@@ -83,7 +82,6 @@ class InventoryItemRepositoryImpl(
             item.category?.id,
             item.weight.value(),
             item.name,
-            item.description,
-            ""
+            item.description
         )
 }

@@ -22,11 +22,12 @@ interface InventoryListRepository {
 
     suspend fun setAllChecked(listId: Int, checked: Boolean)
 
-    /** Свайп вправо: сделать список подсписком parentId (path поддерева переписывается). */
-    suspend fun moveUnder(id: Int, parentId: Int)
-
-    /** Свайп влево: поднять список на уровень родителя; корень — no-op. */
-    suspend fun promote(id: Int)
+    /**
+     * Применяет порядок/иерархию списков: новые пути (id → path) и ручные
+     * порядки (id → manualOrder) одной транзакцией. Планы считает ListTree
+     * (dragPlan — перетаскивание, movePlan — «Переместить список»).
+     */
+    suspend fun applyTreeOrder(paths: Map<Int, String>, manualOrders: Map<Int, Int>)
 
     /** Глубокий дубликат со всеми подсписками; id копии корня или -1. */
     suspend fun duplicateDeep(sourceId: Int, rootName: String): Long

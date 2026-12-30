@@ -32,8 +32,15 @@ interface ItemListsDao {
     @Query("DELETE FROM ${ItemsListEntity.TABLE_NAME}")
     suspend fun deleteAll()
 
-    /** Перенос списка в иерархии (свайпы вкладки «Списки»); пути поддерева
-     *  вычисляет InventoryListRepositoryImpl/ListTree. */
+    /** Перенос списка в иерархии; пути поддерева вычисляет InventoryListRepositoryImpl/ListTree. */
     @Query("UPDATE ${ItemsListEntity.TABLE_NAME} SET path = :path WHERE ${ItemsListEntity.ID} = :id")
     suspend fun updatePath(id: Int, path: String)
+
+    /** Ручная сортировка списков; значения вычисляет ListTree. */
+    @Query("UPDATE ${ItemsListEntity.TABLE_NAME} SET manualOrder = :manualOrder WHERE ${ItemsListEntity.ID} = :id")
+    suspend fun updateManualOrder(id: Int, manualOrder: Int)
+
+    /** Максимальный ручной порядок — новая вставка получает max+1 (последним). */
+    @Query("SELECT MAX(manualOrder) FROM ${ItemsListEntity.TABLE_NAME}")
+    suspend fun maxManualOrder(): Int?
 }

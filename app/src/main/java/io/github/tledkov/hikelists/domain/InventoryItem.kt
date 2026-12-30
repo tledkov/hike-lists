@@ -40,6 +40,5 @@ data class InventoryItem(
     val category: Category? = null,
     val weight: Weight,
     val name: String,
-    val description: String = "",
-    val img: String = ""
+    val description: String = ""
 )

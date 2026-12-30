@@ -2,6 +2,7 @@ package io.github.tledkov.hikelists.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.tledkov.hikelists.domain.ListSort
 import io.github.tledkov.hikelists.domain.WeightUnit
 import java.util.Locale
 
@@ -15,6 +16,7 @@ object SettingsRepository {
 
     private const val PREFS_NAME = "settings"
     private const val KEY_WEIGHT_UNIT = "weight_unit"
+    private const val KEY_LISTS_SORT = "lists_sort"
 
     private lateinit var prefs: SharedPreferences
 
@@ -34,6 +36,18 @@ object SettingsRepository {
         set(value) {
             if (!::prefs.isInitialized) return
             prefs.edit().putString(KEY_WEIGHT_UNIT, value.name).apply()
+        }
+
+    /** Режим сортировки вкладки «Списки»; не задан — по дате сохранения. */
+    var listsSort: ListSort
+        get() {
+            if (!::prefs.isInitialized) return ListSort.SAVED_AT_DESC
+            val stored = prefs.getString(KEY_LISTS_SORT, null) ?: return ListSort.SAVED_AT_DESC
+            return runCatching { ListSort.valueOf(stored) }.getOrDefault(ListSort.SAVED_AT_DESC)
+        }
+        set(value) {
+            if (!::prefs.isInitialized) return
+            prefs.edit().putString(KEY_LISTS_SORT, value.name).apply()
         }
 
     private fun defaultUnit(): WeightUnit =

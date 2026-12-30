@@ -6,15 +6,17 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
-import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.data.InventoryItemRepository
 import io.github.tledkov.hikelists.data.InventoryListRepository
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.domain.InventoryItem
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.domain.ListNode
+import io.github.tledkov.hikelists.domain.ListSort
 import io.github.tledkov.hikelists.domain.ListTree
+import io.github.tledkov.hikelists.domain.TreeOrderPlan
 import io.github.tledkov.hikelists.ui.common.Event
 import io.github.tledkov.hikelists.ui.common.ListColorPalette
 import kotlinx.coroutines.flow.first
@@ -28,9 +30,31 @@ class ListsViewModel(
 
     val listLd: LiveData<List<InventoryList>> = inventoryListRepository.getAllInventoryLists().asLiveData()
 
+    /** Режим сортировки вкладки «Списки» (сохраняется в настройках). */
+    private val _sortLd = MutableLiveData(SettingsRepository.listsSort)
+    val sortLd: LiveData<ListSort> = _sortLd
+
+    fun currentSortMode(): ListSort = _sortLd.value ?: ListSort.SAVED_AT_DESC
+
+    fun setSortMode(mode: ListSort) {
+        if (_sortLd.value == mode) return
+        SettingsRepository.listsSort = mode
+        _sortLd.value = mode
+    }
+
     /** Строки вкладки «Списки»: дерево в DFS-порядке, глубина — в узлах. */
-    val treeRowsLd: LiveData<List<ListNode>> =
-        listLd.map { ListTree.flatten(ListTree.of(it)) }
+    private val _treeRowsLd = MediatorLiveData<List<ListNode>>(emptyList())
+    val treeRowsLd: LiveData<List<ListNode>> = _treeRowsLd
+
+    init {
+        _treeRowsLd.addSource(listLd) { rebuildTreeRows() }
+        _treeRowsLd.addSource(_sortLd) { rebuildTreeRows() }
+    }
+
+    private fun rebuildTreeRows() {
+        val lists = listLd.value.orEmpty()
+        _treeRowsLd.value = ListTree.flatten(ListTree.of(lists, currentSortMode()))
+    }
 
     /** Одноразовое событие: создан дубликат → id копии (открывается для правки). */
     private val _duplicateCreatedLd = MutableLiveData<Event<Int>>()
@@ -330,17 +354,40 @@ class ListsViewModel(
         }
     }
 
-    /** Свайп вправо: список становится подсписком родителя (path поддерева в БД). */
-    fun moveListUnder(id: Int, parentId: Int) {
-        viewModelScope.launch {
-            inventoryListRepository.moveUnder(id, parentId)
+    /**
+     * Отпускание перетащенной карточки (все режимы сортировки): [rows] — текущие
+     * плоские строки из адаптера (блок уже на месте), [span] — размер блока
+     * (строка + потомки), [visualDepth] — глубина, на которую пользователь
+     * положил карточку. План считает ListTree.dragPlan (режим-агностичен).
+     *
+     * Ручная сортировка: применяются пути и ручной порядок. Автрежимы
+     * (имя/вес/дата): только пути — drag меняет лишь родителя, иначе
+     * перетаскивание «по имени» затёрло бы собранный вручную плоский порядок;
+     * карточка доанимируется DiffUtil-ом в свою сортированную позицию нового
+     * поддерева. Пустой paths (родитель не сменился, например случайный
+     * вертикальный сдвиг) — no-op: БД не пишется, строки пересобираются из
+     * тех же данных и DiffUtil молча возвращает карточку на место.
+     */
+    fun applyDrag(rows: List<ListNode>, draggedId: Int, span: Int, visualDepth: Int) {
+        val plan =
+            ListTree.dragPlan(rows, draggedId, span, visualDepth, listLd.value.orEmpty()) ?: return
+        when {
+            currentSortMode() == ListSort.MANUAL -> applyPlan(plan)
+            plan.paths.isNotEmpty() -> applyPlan(TreeOrderPlan(paths = plan.paths))
+            else -> rebuildTreeRows()
         }
     }
 
-    /** Свайп влево: поднять список на уровень родителя; корень — no-op. */
-    fun promoteList(id: Int) {
+    /** «Переместить список» из контекстного меню: под parentId (null — верхний уровень). */
+    fun moveListTo(id: Int, parentId: Int?) {
+        val rows = treeRowsLd.value.orEmpty()
+        val plan = ListTree.movePlan(rows, id, parentId, listLd.value.orEmpty()) ?: return
+        applyPlan(plan)
+    }
+
+    private fun applyPlan(plan: TreeOrderPlan) {
         viewModelScope.launch {
-            inventoryListRepository.promote(id)
+            inventoryListRepository.applyTreeOrder(plan.paths, plan.manualOrders)
         }
     }
 

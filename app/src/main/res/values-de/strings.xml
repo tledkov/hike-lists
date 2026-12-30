@@ -89,6 +89,12 @@
     <string name="sort_name_desc">Nach Name (Z–A)</string>
     <string name="sort_weight_asc">Nach Gewicht (leicht zuerst)</string>
     <string name="sort_weight_desc">Nach Gewicht (schwer zuerst)</string>
+
+    <!-- Lists tab sorting -->
+    <string name="sort_lists_date_asc">Nach Datum (älteste zuerst)</string>
+    <string name="sort_lists_date_desc">Nach Datum (neueste zuerst)</string>
+    <string name="sort_lists_manual">Manuell</string>
+
     <string name="inventory_empty">Keine Gegenstände gefunden</string>
 
     <!-- Multiselektion im Inventar (Massenoperationen) -->
@@ -112,6 +118,7 @@
         <item quantity="other">%1$d Gegenstände</item>
     </plurals>
 
+    <string name="copy">Kopieren</string>
     <string name="duplicate_list">Liste duplizieren</string>
     <string name="list_copy_name">%1$s (Kopie)</string>
 
@@ -150,6 +157,8 @@
     <string name="menu_edit">Bearbeiten</string>
     <string name="move_item">Verschieben</string>
     <string name="move_item_to">Verschieben nach…</string>
+    <string name="move_list">Liste verschieben</string>
+    <string name="move_list_to_root">Oberste Ebene</string>
     <string name="stats_sublists">Unterlisten</string>
     <string name="stats_weight_share">%1$s · %2$s</string>
     <string name="edit_list_meta">Bearbeiten</string>

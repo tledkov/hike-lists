@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
         ItemsListEntity::class,
         RelationItemToItemsListEntity::class
     ],
-    version = 5
+    version = 7
 )
 abstract class HikeListsDatabase : RoomDatabase() {
 
@@ -86,6 +86,49 @@ abstract class HikeListsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 5 → 6: ручная сортировка списков. Существующим спискам назначается
+         * плоский индекс текущего порядка отображения (savedAt DESC, id ASC):
+         * включение ручной сортировки не переставляет списки местами.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE ${ItemsListEntity.TABLE_NAME} " +
+                        "ADD COLUMN manualOrder INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE ${ItemsListEntity.TABLE_NAME} SET manualOrder = (" +
+                        "SELECT COUNT(*) FROM ${ItemsListEntity.TABLE_NAME} t2 " +
+                        "WHERE t2.savedAt > ${ItemsListEntity.TABLE_NAME}.savedAt " +
+                        "OR (t2.savedAt = ${ItemsListEntity.TABLE_NAME}.savedAt " +
+                        "AND t2.${ItemsListEntity.ID} < ${ItemsListEntity.TABLE_NAME}.${ItemsListEntity.ID}))"
+                )
+            }
+        }
+
+        /**
+         * 6 → 7: удаление спящего поля img (ни пикера, ни отображения —
+         * декоративное, решение 2026-12-31). ALTER TABLE DROP COLUMN появился
+         * только в SQLite 3.35, а на minSdk 26 встроенный SQLite старее —
+         * переносим таблицу копией (create/copy/drop/rename).
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE ${ItemEntity.TABLE_NAME}_new (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                        "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO ${ItemEntity.TABLE_NAME}_new (id, categoryId, weightGr, name, description) " +
+                        "SELECT id, categoryId, weightGr, name, description FROM ${ItemEntity.TABLE_NAME}"
+                )
+                db.execSQL("DROP TABLE ${ItemEntity.TABLE_NAME}")
+                db.execSQL("ALTER TABLE ${ItemEntity.TABLE_NAME}_new RENAME TO ${ItemEntity.TABLE_NAME}")
+            }
+        }
+
         @Volatile
         private var INSTANCE: HikeListsDatabase? = null
 
@@ -97,7 +140,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
         fun buildDatabase(context: Context): HikeListsDatabase {
             return Room
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 // Деструктивный фоллбэк — только при даунгрейде (БД более новой
                 // версии открыли старой сборкой). При апгрейде без миграции Room
                 // падает: забыть миграцию больше нельзя «молча», ценой данных.
@@ -123,8 +166,9 @@ abstract class HikeListsDatabase : RoomDatabase() {
 
         /**
          * Начальный демо-пресет для всех сборок: категории, предметы инвентаря
-         * (4-7 на категорию) и два готовых списка — чтобы при старте было понятно,
-         * как устроено приложение. Только на полностью пустой БД.
+         * (4-8 на категорию) и иерархический список-пример («Поход на Енисей» →
+         * Багаж + Ручная кладь) с корневым «Однодневным походом» — чтобы при
+         * старте было понятно, как устроено приложение. Только на пустой БД.
          */
         suspend fun seedInitialDataIfEmpty(db: HikeListsDatabase, context: Context) {
             if (db.categoryDao().count() > 0 ||
@@ -143,83 +187,107 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertCategory(db, context, 5, R.string.category_clothing, R.color.category_clothing)
             insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isVariable = true)
 
-            // --- Предметы инвентаря (демо). Description — у ключевых предметов,
-            // чтобы вторая строка карточки в редакторе списков была живой.
+            // --- Предметы инвентаря (демо). Имя и описание — ресурсы локали
+            // устройства на момент сида (английский дефолт + русский перевод,
+            // остальные локали — английский фолбэк). Description — у ключевых
+            // предметов, чтобы вторая строка карточки в редакторе списков была живой.
             // Backpack
-            insertItem(db, 1, 1, 1800, "Hiking backpack 60 L", "Frameless, with a hip belt")
-            insertItem(db, 2, 1, 180, "Backpack rain cover")
-            insertItem(db, 3, 1, 450, "Daypack 20 L", "For summit days and carry-on")
-            insertItem(db, 4, 1, 95, "Dry bag 10 L")
-            insertItem(db, 5, 1, 180, "Hydration bladder 2 L")
+            insertItem(db, context, 1, 1, 1800, R.string.demo_item_backpack_60l, R.string.demo_item_backpack_60l_desc)
+            insertItem(db, context, 2, 1, 180, R.string.demo_item_rain_cover)
+            insertItem(db, context, 3, 1, 450, R.string.demo_item_daypack, R.string.demo_item_daypack_desc)
+            insertItem(db, context, 4, 1, 95, R.string.demo_item_dry_bag)
+            insertItem(db, context, 5, 1, 180, R.string.demo_item_bladder)
             // To Sleep
-            insertItem(db, 6, 2, 2600, "Tent 2 person", "Double wall, two poles")
-            insertItem(db, 7, 2, 300, "Tent footprint")
-            insertItem(db, 8, 2, 1500, "Sleeping bag comfort 0 °C", "Down fill, mummy shape")
-            insertItem(db, 9, 2, 550, "Sleeping mat inflatable")
-            insertItem(db, 10, 2, 90, "Inflatable pillow")
-            insertItem(db, 11, 2, 60, "Emergency blanket")
+            insertItem(db, context, 6, 2, 2600, R.string.demo_item_tent, R.string.demo_item_tent_desc)
+            insertItem(db, context, 7, 2, 300, R.string.demo_item_footprint)
+            insertItem(db, context, 8, 2, 1500, R.string.demo_item_sleeping_bag, R.string.demo_item_sleeping_bag_desc)
+            insertItem(db, context, 9, 2, 550, R.string.demo_item_sleeping_mat)
+            insertItem(db, context, 10, 2, 90, R.string.demo_item_pillow)
+            insertItem(db, context, 11, 2, 60, R.string.demo_item_emergency_blanket)
             // Primary (essentials)
-            insertItem(db, 12, 3, 120, "Headlamp", "With a spare set of batteries")
-            insertItem(db, 13, 3, 250, "First aid kit")
-            insertItem(db, 14, 3, 120, "Multitool knife")
-            insertItem(db, 15, 3, 210, "Power bank 10000 mAh", "Charges a phone twice")
-            insertItem(db, 16, 3, 100, "Map and compass")
-            insertItem(db, 17, 3, 40, "Fire starter")
+            insertItem(db, context, 12, 3, 120, R.string.demo_item_headlamp, R.string.demo_item_headlamp_desc)
+            insertItem(db, context, 13, 3, 250, R.string.demo_item_first_aid)
+            insertItem(db, context, 14, 3, 120, R.string.demo_item_multitool)
+            insertItem(db, context, 15, 3, 210, R.string.demo_item_power_bank, R.string.demo_item_power_bank_desc)
+            insertItem(db, context, 16, 3, 100, R.string.demo_item_map_compass)
+            insertItem(db, context, 17, 3, 40, R.string.demo_item_fire_starter)
+            insertItem(db, context, 33, 3, 150, R.string.demo_item_documents, R.string.demo_item_documents_desc)
+            insertItem(db, context, 34, 3, 90, R.string.demo_item_repellent)
             // Secondary (camp / kitchen)
-            insertItem(db, 18, 4, 330, "Gas stove", "Screw-on canister stove")
-            insertItem(db, 20, 4, 140, "Titanium pot 0.9 L")
-            insertItem(db, 21, 4, 20, "Spork")
-            insertItem(db, 22, 4, 310, "Water filter")
-            insertItem(db, 23, 4, 85, "Mug 450 ml")
-            insertItem(db, 24, 4, 30, "Repair tape")
+            insertItem(db, context, 18, 4, 330, R.string.demo_item_stove, R.string.demo_item_stove_desc)
+            insertItem(db, context, 20, 4, 140, R.string.demo_item_pot)
+            insertItem(db, context, 21, 4, 20, R.string.demo_item_spork)
+            insertItem(db, context, 22, 4, 310, R.string.demo_item_water_filter)
+            insertItem(db, context, 23, 4, 85, R.string.demo_item_mug)
+            insertItem(db, context, 24, 4, 30, R.string.demo_item_repair_tape)
             // Clothing
-            insertItem(db, 25, 5, 350, "Rain jacket", "Breathable membrane, 2.5 layers")
-            insertItem(db, 26, 5, 220, "Rain pants")
-            insertItem(db, 27, 5, 380, "Fleece jacket")
-            insertItem(db, 28, 5, 280, "Merino base layer")
-            insertItem(db, 29, 5, 70, "Hiking socks pair")
-            insertItem(db, 30, 5, 60, "Warm hat", "Fleece, under the hood")
-            insertItem(db, 31, 5, 90, "Sun cap")
+            insertItem(db, context, 25, 5, 350, R.string.demo_item_rain_jacket, R.string.demo_item_rain_jacket_desc)
+            insertItem(db, context, 26, 5, 220, R.string.demo_item_rain_pants)
+            insertItem(db, context, 27, 5, 380, R.string.demo_item_fleece)
+            insertItem(db, context, 28, 5, 280, R.string.demo_item_base_layer)
+            insertItem(db, context, 29, 5, 70, R.string.demo_item_socks)
+            insertItem(db, context, 30, 5, 60, R.string.demo_item_warm_hat, R.string.demo_item_warm_hat_desc)
+            insertItem(db, context, 31, 5, 90, R.string.demo_item_sun_cap)
             // Food & fuel (переменный вес)
-            insertItem(db, 19, 6, 380, "Gas canister 230 g", "Butane-propane mix")
-            insertItem(db, 32, 6, 600, "Trail food, 1 day", "Lunch, snacks and dinner")
+            insertItem(db, context, 19, 6, 380, R.string.demo_item_gas_canister, R.string.demo_item_gas_canister_desc)
+            insertItem(db, context, 32, 6, 600, R.string.demo_item_trail_food, R.string.demo_item_trail_food_desc)
 
-            // --- Демо-списки. Weekend hike сохранён позже Day hike — он и сверху.
+            // --- Демо-списки: иерархия «Поход на Енисей» → Багаж + Ручная кладь
+            // (корень без своих предметов — вес и счёт складываются из подсписков),
+            // рядом корневой «Однодневный поход». Енисей сохранён свежее — сверху
+            // в сортировке по дате; manualOrder — порядок в ручной сортировке.
             val now = System.currentTimeMillis()
-            db.itemListsDao().upsert(
-                ItemsListEntity(
-                    id = 1,
-                    name = "Weekend hike",
-                    description = "Two-day hike checklist",
-                    color = 0xFF4DB6AC.toInt(),
-                    savedAt = now,
-                )
+            insertList(
+                db, context, id = 1, nameRes = R.string.demo_list_yenisei,
+                descRes = R.string.demo_list_yenisei_desc,
+                color = 0xFF4DB6AC.toInt(), savedAt = now, manualOrder = 0,
             )
-            db.itemListsDao().upsert(
-                ItemsListEntity(
-                    id = 2,
-                    name = "Day hike",
-                    description = "One-day hike checklist",
-                    color = 0xFF7986CB.toInt(),
-                    savedAt = now - 24 * 60 * 60 * 1000L,
-                )
+            insertList(
+                db, context, id = 2, nameRes = R.string.demo_list_day_hike,
+                descRes = R.string.demo_list_day_hike_desc,
+                color = 0xFF7986CB.toInt(), savedAt = now - 24 * 60 * 60 * 1000L, manualOrder = 1,
+            )
+            // Багаж: целевой вес — авиа-лимит 23 кг (виден в статистике «вес / лимит»).
+            insertList(
+                db, context, id = 3, nameRes = R.string.demo_list_luggage,
+                color = 0xFFFFB74D.toInt(), savedAt = now, path = "1", manualOrder = 0,
+                targetGr = 23000,
+            )
+            insertList(
+                db, context, id = 4, nameRes = R.string.demo_list_carryon,
+                color = 0xFFAED581.toInt(), savedAt = now, path = "1", manualOrder = 1,
             )
 
-            // Weekend hike
-            insertRelation(db, itemId = 6, listId = 1)
-            insertRelation(db, itemId = 8, listId = 1)
-            insertRelation(db, itemId = 9, listId = 1)
-            insertRelation(db, itemId = 10, listId = 1)
-            insertRelation(db, itemId = 1, listId = 1)
-            insertRelation(db, itemId = 18, listId = 1)
-            insertRelation(db, itemId = 19, listId = 1)
-            insertRelation(db, itemId = 32, listId = 1)
-            insertRelation(db, itemId = 20, listId = 1)
-            insertRelation(db, itemId = 21, listId = 1)
-            insertRelation(db, itemId = 22, listId = 1)
-            insertRelation(db, itemId = 12, listId = 1, checked = true)
-            insertRelation(db, itemId = 29, listId = 1, count = 2, checked = true)
-            // Day hike
+            // Багаж (id 3) — тяжёлое и объёмное; еда ×7 — переменный вес похода
+            insertRelation(db, itemId = 1, listId = 3)
+            insertRelation(db, itemId = 2, listId = 3)
+            insertRelation(db, itemId = 6, listId = 3)
+            insertRelation(db, itemId = 7, listId = 3)
+            insertRelation(db, itemId = 8, listId = 3)
+            insertRelation(db, itemId = 9, listId = 3)
+            insertRelation(db, itemId = 10, listId = 3)
+            insertRelation(db, itemId = 18, listId = 3)
+            insertRelation(db, itemId = 19, listId = 3)
+            insertRelation(db, itemId = 20, listId = 3)
+            insertRelation(db, itemId = 21, listId = 3)
+            insertRelation(db, itemId = 22, listId = 3)
+            insertRelation(db, itemId = 24, listId = 3)
+            insertRelation(db, itemId = 25, listId = 3)
+            insertRelation(db, itemId = 27, listId = 3)
+            insertRelation(db, itemId = 32, listId = 3, count = 7)
+            // Ручная кладь (id 4) — то, что всегда при себе; документы и фонарик собраны
+            insertRelation(db, itemId = 3, listId = 4)
+            insertRelation(db, itemId = 4, listId = 4)
+            insertRelation(db, itemId = 33, listId = 4, checked = true)
+            insertRelation(db, itemId = 13, listId = 4)
+            insertRelation(db, itemId = 12, listId = 4, checked = true)
+            insertRelation(db, itemId = 15, listId = 4)
+            insertRelation(db, itemId = 16, listId = 4)
+            insertRelation(db, itemId = 17, listId = 4)
+            insertRelation(db, itemId = 23, listId = 4)
+            insertRelation(db, itemId = 34, listId = 4)
+            insertRelation(db, itemId = 11, listId = 4)
+            // Однодневный поход (id 2)
             insertRelation(db, itemId = 3, listId = 2)
             insertRelation(db, itemId = 25, listId = 2)
             insertRelation(db, itemId = 27, listId = 2)
@@ -256,13 +324,50 @@ abstract class HikeListsDatabase : RoomDatabase() {
 
         private suspend fun insertItem(
             db: HikeListsDatabase,
+            context: Context,
             id: Int,
             categoryId: Int,
             weightGr: Int,
-            name: String,
-            description: String = "",
+            nameRes: Int,
+            descRes: Int = 0,
         ) {
-            db.itemDao().upsert(ItemEntity(id, categoryId, weightGr, name, description, ""))
+            db.itemDao().upsert(
+                ItemEntity(
+                    id,
+                    categoryId,
+                    weightGr,
+                    // Имя предмета — ресурс локали устройства на момент сида.
+                    context.getString(nameRes),
+                    if (descRes == 0) "" else context.getString(descRes)
+                )
+            )
+        }
+
+        private suspend fun insertList(
+            db: HikeListsDatabase,
+            context: Context,
+            id: Int,
+            nameRes: Int,
+            color: Int,
+            savedAt: Long,
+            descRes: Int = 0,
+            targetGr: Int? = null,
+            path: String = "",
+            manualOrder: Int = 0,
+        ) {
+            db.itemListsDao().upsert(
+                ItemsListEntity(
+                    id = id,
+                    // Название списка — ресурс локали устройства на момент сида.
+                    name = context.getString(nameRes),
+                    description = if (descRes == 0) "" else context.getString(descRes),
+                    color = color,
+                    savedAt = savedAt,
+                    targetGr = targetGr,
+                    path = path,
+                    manualOrder = manualOrder,
+                )
+            )
         }
 
         private suspend fun insertRelation(

@@ -1,12 +1,16 @@
 package io.github.tledkov.hikelists.ui.lists
 
+import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.ListItemBinding
 import io.github.tledkov.hikelists.domain.InventoryList
 import io.github.tledkov.hikelists.domain.ListNode
 import io.github.tledkov.hikelists.ui.common.WeightFormatter
+import java.text.DateFormat
+import java.util.Date
 
 class ListViewHolder(
     private val itemClickListener: OnItemClickListener,
@@ -17,6 +21,9 @@ class ListViewHolder(
         val context = binding.root.context
         node.list.run {
             binding.listItemName.text = name
+
+            // Пустое описание скрываем: карточка сжимается до двух строк.
+            binding.listItemDescription.isVisible = description.isNotBlank()
             binding.listItemDescription.text = description
 
             // Карточка показывает весь «багаж» узла: свои предметы + поддерево.
@@ -28,6 +35,14 @@ class ListViewHolder(
             )
 
             binding.listItemColor.setBackgroundColor(color)
+
+            // Время последнего сохранения; 0 — у списков, созданных до savedAt.
+            if (savedAt > 0) {
+                binding.listItemSavedAt.text = SAVED_AT_FORMAT.format(Date(savedAt))
+                binding.listItemSavedAt.isVisible = true
+            } else {
+                binding.listItemSavedAt.isVisible = false
+            }
         }
 
         // Отступ = глубина: подсписки визуально вложены в родителя.
@@ -46,9 +61,15 @@ class ListViewHolder(
     }
 
     interface OnItemClickListener {
-        fun onItemClicked(view: android.view.View, item: InventoryList)
+        fun onItemClicked(view: View, item: InventoryList)
 
-        /** Долгий тап: контекстное меню карточки (чеклист). */
-        fun onItemLongClicked(view: android.view.View, item: InventoryList): Boolean
+        /** Долгий тап: контекстное меню карточки (чеклист, перемещение, удаление). */
+        fun onItemLongClicked(view: View, item: InventoryList): Boolean
+    }
+
+    private companion object {
+        /** «Dec 28, 2026, 2:32 PM» — локаль устройства. */
+        val SAVED_AT_FORMAT: DateFormat =
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
     }
 }

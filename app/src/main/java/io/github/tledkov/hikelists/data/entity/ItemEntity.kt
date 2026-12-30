@@ -15,8 +15,7 @@ data class ItemEntity(
     val categoryId: Int?,
     val weightGr: Int,
     val name: String,
-    val description: String = "",
-    val img: String = ""
+    val description: String = ""
 ) {
 
     companion object {
