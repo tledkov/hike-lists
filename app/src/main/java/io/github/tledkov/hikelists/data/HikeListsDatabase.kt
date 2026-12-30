@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
         ItemsListEntity::class,
         RelationItemToItemsListEntity::class
     ],
-    version = 6
+    version = 7
 )
 abstract class HikeListsDatabase : RoomDatabase() {
 
@@ -107,6 +107,28 @@ abstract class HikeListsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 6 → 7: удаление спящего поля img (ни пикера, ни отображения —
+         * декоративное, решение 2026-12-31). ALTER TABLE DROP COLUMN появился
+         * только в SQLite 3.35, а на minSdk 26 встроенный SQLite старее —
+         * переносим таблицу копией (create/copy/drop/rename).
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE ${ItemEntity.TABLE_NAME}_new (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                        "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO ${ItemEntity.TABLE_NAME}_new (id, categoryId, weightGr, name, description) " +
+                        "SELECT id, categoryId, weightGr, name, description FROM ${ItemEntity.TABLE_NAME}"
+                )
+                db.execSQL("DROP TABLE ${ItemEntity.TABLE_NAME}")
+                db.execSQL("ALTER TABLE ${ItemEntity.TABLE_NAME}_new RENAME TO ${ItemEntity.TABLE_NAME}")
+            }
+        }
+
         @Volatile
         private var INSTANCE: HikeListsDatabase? = null
 
@@ -118,7 +140,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
         fun buildDatabase(context: Context): HikeListsDatabase {
             return Room
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 // Деструктивный фоллбэк — только при даунгрейде (БД более новой
                 // версии открыли старой сборкой). При апгрейде без миграции Room
                 // падает: забыть миграцию больше нельзя «молча», ценой данных.
@@ -316,8 +338,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                     weightGr,
                     // Имя предмета — ресурс локали устройства на момент сида.
                     context.getString(nameRes),
-                    if (descRes == 0) "" else context.getString(descRes),
-                    ""
+                    if (descRes == 0) "" else context.getString(descRes)
                 )
             )
         }

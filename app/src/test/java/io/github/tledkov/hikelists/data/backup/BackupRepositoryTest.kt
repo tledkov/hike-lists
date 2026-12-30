@@ -58,8 +58,8 @@ class BackupRepositoryTest {
             db.categoryDao().upsert(
                 CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isVariable = true)
             )
-            db.itemDao().upsert(ItemEntity(1, 1, 500, "Item, with comma", "", ""))
-            db.itemDao().upsert(ItemEntity(2, null, 40, "Second \"item\"", "", ""))
+            db.itemDao().upsert(ItemEntity(1, 1, 500, "Item, with comma", ""))
+            db.itemDao().upsert(ItemEntity(2, null, 40, "Second \"item\"", ""))
             db.itemListsDao().upsert(
                 ItemsListEntity(1, "List", "desc", 0xFF445566.toInt(), savedAt = 1_700_000_000_000L, targetGr = 20_000)
             )
@@ -232,8 +232,9 @@ class BackupRepositoryTest {
         repo.backup(Uri.fromFile(file))
         ZipFile(file).use { zip ->
             fun text(name: String) = zip.getInputStream(zip.getEntry(name)).readBytes().toString(Charsets.UTF_8)
-            assertTrue(text("manifest.txt").contains("schemaVersion=6"))
+            assertTrue(text("manifest.txt").contains("schemaVersion=7"))
             assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isVariable")
+            assertTrue(text("item.csv").lineSequence().first() == "id,categoryId,weightGr,name,description")
             assertTrue(
                 text("items_list.csv").lineSequence().first() ==
                     "id,name,description,color,savedAt,targetGr,path,manualOrder"
@@ -296,6 +297,40 @@ class BackupRepositoryTest {
         assertEquals("", lists.first { it.id == 2 }.path) // предка нет — корень
         assertEquals("", lists.first { it.id == 3 }.path) // сам себе предок — корень
         assertEquals("1", lists.first { it.id == 4 }.path) // корректная цепочка сохранена
+    }
+
+    /**
+     * Копия версии 6 (последняя с img у предметов): заголовок принимается,
+     * img отбрасывается, остальное — как было.
+     */
+    @Test
+    fun `restore of a schema 6 backup drops item img`() = runBlocking {
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color,isBigThree,isVariable\n1,Cat,,${0xFF112233.toInt()},true,false\n")
+            put("item.csv", "id,categoryId,weightGr,name,description,img\n1,1,500,Item,,legacy\n")
+            put(
+                "items_list.csv",
+                "id,name,description,color,savedAt,targetGr,path,manualOrder\n" +
+                    "1,List,,${0xFF445566.toInt()},5,20000,,3\n"
+            )
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n1,1,1,1,false\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=6\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val item = db.itemDao().getAllSnapshot().single()
+        assertEquals("Item", item.name)
+        assertEquals(500, item.weightGr)
+        assertEquals(1, item.categoryId)
+        val list = db.itemListsDao().getAllSnapshot().single()
+        assertEquals(3, list.manualOrder)
     }
 
     /** Копия версии 5 (без ручного порядка): заголовок принимается, порядок — 0. */

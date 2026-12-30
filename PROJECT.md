@@ -105,7 +105,7 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 Слои: `domain` (чистые модели) → `data` (Room + репозитории, Flow) → `ui` (Fragment + ViewModel + Adapter).
 
 ### domain/
-- `InventoryItem(id, category?, Weight(weightGr), name, description, img)`
+- `InventoryItem(id, category?, Weight(weightGr), name, description)`
 - `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
   источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
   дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
@@ -173,19 +173,23 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `SettingsRepository` — object на SharedPreferences (`init` в App.kt); синхронный,
   не реактивный: экраны перечитывают при пересоздании вьюхи. Ключи: `weightUnit`,
   `listsSort` (режим сортировки вкладки «Списки», дефолт — по дате).
-- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=6`;
-  `items_list.csv` — 8 колонок, последняя `manualOrder`); restore = полная замена в
+- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=7`;
+  `items_list.csv` — 8 колонок, последняя `manualOrder`; `item.csv` — 5 колонок,
+  `img` удалено в v7); restore = полная замена в
   транзакции с валидацией ссылок + `sanitizePaths` (битые цепочки предков → корни);
   заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7/8
-  колонок → флаги/время/лимит/path по умолчанию) и новые; `importEquipment` — CSV
+  колонок → флаги/время/лимит/path по умолчанию) и новые; заголовок `item.csv`
+  с `img` (копии до v6) принимается, колонка отбрасывается; `importEquipment` — CSV
   с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
   категории).
 - `data/csv/CsvUtil` (`line`/`rows`).
-- `HikeListsDatabase`: **version 6** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
+- `HikeListsDatabase`: **version 7** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
   `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`),
   `MIGRATION_5_6` (`manualOrder INTEGER NOT NULL DEFAULT 0`, затем UPDATE —
   плоский индекс текущего порядка `savedAt DESC, id ASC`: ручная сортировка
-  ничего не переставляет) —
+  ничего не переставляет), `MIGRATION_6_7` (удаление спящего `item.img`
+  копией таблицы — `ALTER TABLE DROP COLUMN` требует SQLite 3.35+, на
+  minSdk 26 встроенный SQLite старее) —
   настоящие миграции (приложение опубликовано, destructive стёр бы данные);
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)` — при апгрейде
   **без** миграции Room падает (см. граблю 20). Внешних ключей в схеме НЕТ —
@@ -513,6 +517,18 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 
 ## Состояние (2026-12-31)
 
+- **Фаза 16: удаление спящего поля img (2026-12-31, НЕ закоммичено).**
+  Домен/entity/мапперы/`EditItemFragment` без `img`; миграция 6→7 копией
+  таблицы (`DROP COLUMN` недоступен на minSdk 26), схема `7.json`;
+  бэкап `schemaVersion=7`, `item.csv` — 5 колонок, старый 6-колоночный
+  заголовок (с `img`) принимается, колонка отбрасывается. Проверено:
+  106 юнит-тестов (было 104), lint; эмулятор — debug 0.5.0 поверх живой
+  БД v6: миграция без ошибок, `user_version`=7, колонки `item` без
+  `img`, данные на месте (34/4/37), списки на экране. Restore старого
+  ZIP на устройстве не гонялся (SAF-диалог; покрыт юнит-тестами).
+  Решение пользователя: изображений в приложении нет вовсе — это
+  условие концепции онлайн-версии (локальный `ONLINE.md`).
+
 - **Фаза 15: «Копировать» в меню карточки, русские демо-данные, скриншоты
   ru-локали (2026-12-31, НЕ закоммичено).** Контекстное меню карточки списка:
   Чеклист / **Копировать** / Переместить список / Удалить — «Копировать» =
@@ -820,7 +836,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **RuStore**: все работы завершены успешно (со слов пользователя, 2026-12-26);
   прежние шаги фазы R — в истории PLAN.md.
 - Открыто: первый ручной запуск `instrumented.yml`.
-- Локальные файлы пользователя в корне репо — НЕ добавлять в git: `pepk.jar`, `q`.
+- Локальные файлы в корне репо — НЕ добавлять в git: `pepk.jar`, `q`,
+  `ONLINE.md` (концепция онлайн-версии, исключён через `.git/info/exclude`).
 - **Локализация**: `values-ru`, `values-es`, `values-de`, `values-fr`,
   `values-it`, `values-zh` (упрощённый китайский) — полный перевод UI + plurals
   `items_count_plural` (в коде — `getQuantityString`).

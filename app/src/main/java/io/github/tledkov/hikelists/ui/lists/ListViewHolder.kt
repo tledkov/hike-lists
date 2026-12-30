@@ -21,6 +21,9 @@ class ListViewHolder(
         val context = binding.root.context
         node.list.run {
             binding.listItemName.text = name
+
+            // Пустое описание скрываем: карточка сжимается до двух строк.
+            binding.listItemDescription.isVisible = description.isNotBlank()
             binding.listItemDescription.text = description
 
             // Карточка показывает весь «багаж» узла: свои предметы + поддерево.

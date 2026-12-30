@@ -180,8 +180,7 @@ class EditItemFragment : Fragment() {
             category = selectedCategory,
             weight = weight,
             name = name,
-            description = notes,
-            img = ""
+            description = notes
         )
         inventoryVm.upsertItem(item)
         requireView().findNavController().popBackStack()

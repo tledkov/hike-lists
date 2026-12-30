@@ -205,7 +205,7 @@ class InventoryListRepositoryTest {
         val bag = repo.upsert(list("Bag")).toInt()
         val backpack = repo.upsert(list("Backpack")).toInt()
         moveUnder(backpack, bag)
-        db.itemDao().upsert(io.github.tledkov.hikelists.data.entity.ItemEntity(1, null, 100, "i1", "", ""))
+        db.itemDao().upsert(io.github.tledkov.hikelists.data.entity.ItemEntity(1, null, 100, "i1", ""))
 
         // черновик родителя: 1 предмет; подсписку кладём 2 предмета.
         val draft = InventoryList(bag, "Bag*", "", listOf(InventoryList.UsedItem(item(1), 1, true)), 0, path = "")
@@ -224,8 +224,8 @@ class InventoryListRepositoryTest {
 
     @Test
     fun `deleteById removes the whole subtree and keeps siblings`() = runBlocking {
-        db.itemDao().upsert(ItemEntity(1, null, 100, "i1", "", ""))
-        db.itemDao().upsert(ItemEntity(2, null, 100, "i2", "", ""))
+        db.itemDao().upsert(ItemEntity(1, null, 100, "i1", ""))
+        db.itemDao().upsert(ItemEntity(2, null, 100, "i2", ""))
         val root = repo.upsert(
             InventoryList(
                 name = "Root", description = "",
@@ -253,8 +253,8 @@ class InventoryListRepositoryTest {
 
     @Test
     fun `check marks are written in place and keep list order`() = runBlocking {
-        db.itemDao().upsert(ItemEntity(1, null, 100, "A", "", ""))
-        db.itemDao().upsert(ItemEntity(2, null, 100, "B", "", ""))
+        db.itemDao().upsert(ItemEntity(1, null, 100, "A", ""))
+        db.itemDao().upsert(ItemEntity(2, null, 100, "B", ""))
         val listId = repo.upsert(
             InventoryList(
                 name = "L", description = "",
@@ -278,7 +278,7 @@ class InventoryListRepositoryTest {
 
     @Test
     fun `observeById follows check marks reactively`() = runBlocking {
-        db.itemDao().upsert(ItemEntity(1, null, 100, "A", "", ""))
+        db.itemDao().upsert(ItemEntity(1, null, 100, "A", ""))
         val listId = repo.upsert(
             InventoryList(
                 name = "L", description = "",

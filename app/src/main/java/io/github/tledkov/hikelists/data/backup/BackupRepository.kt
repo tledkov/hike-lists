@@ -57,16 +57,14 @@ class BackupRepository(
                     }
                 )
                 writeCsv(
-                    zip, FILE_ITEM,
-                    listOf("id", "categoryId", "weightGr", "name", "description", "img"),
+                    zip, FILE_ITEM, ITEM_HEADER,
                     snapshot.items.map {
                         listOf(
                             it.id.toString(),
                             it.categoryId?.toString() ?: "",
                             it.weightGr.toString(),
                             it.name,
-                            it.description,
-                            it.img
+                            it.description
                         )
                     }
                 )
@@ -168,8 +166,7 @@ class BackupRepository(
                 categoryId = null,
                 weightGr = row.int(2),
                 name = row.text(0),
-                description = row.text(1),
-                img = "",
+                description = row.text(1)
             )
         }
 
@@ -211,18 +208,16 @@ class BackupRepository(
     }
 
     private fun parseItems(content: String?): List<ItemEntity> {
-        val rows = expectRows(
-            content, FILE_ITEM,
-            listOf("id", "categoryId", "weightGr", "name", "description", "img")
-        )
+        // До v7 у предмета была колонка img (спящее поле, удалено) — старые
+        // копии принимаются, шестая колонка отбрасывается.
+        val rows = expectRows(content, FILE_ITEM, ITEM_HEADER_V6, ITEM_HEADER)
         return rows.map { row ->
             ItemEntity(
                 id = row.int(0),
                 categoryId = row.intOrNull(1),
                 weightGr = row.int(2),
                 name = row.text(3),
-                description = row.text(4),
-                img = row.text(5),
+                description = row.text(4)
             )
         }
     }
@@ -332,14 +327,14 @@ class BackupRepository(
     }
 
     private companion object {
-        const val SCHEMA_VERSION = 6
+        const val SCHEMA_VERSION = 7
         const val FILE_CATEGORY = "category.csv"
         const val FILE_ITEM = "item.csv"
         const val FILE_ITEMS_LIST = "items_list.csv"
         const val FILE_RELATION = "relation_item_to_items_list.csv"
         val EQUIPMENT_HEADER = listOf("name", "description", "weightGr")
 
-        /** Заголовки копий схем 2–5 и текущей (v6 с ручным порядком). */
+        /** Заголовки копий схем 2–6 и текущей (v7 — без img у предметов). */
         val CATEGORY_HEADER_V2 = listOf("id", "name", "description", "color")
         val CATEGORY_HEADER = CATEGORY_HEADER_V2 + listOf("isBigThree", "isVariable")
         val LIST_HEADER_V2 = CATEGORY_HEADER_V2
@@ -347,6 +342,10 @@ class BackupRepository(
         val LIST_HEADER_V4 = LIST_HEADER_V3 + listOf("targetGr")
         val LIST_HEADER_V5 = LIST_HEADER_V4 + listOf("path")
         val LIST_HEADER = LIST_HEADER_V5 + listOf("manualOrder")
+
+        /** item.csv до v7: последней шла колонка img (спящее поле, удалено). */
+        val ITEM_HEADER_V6 = listOf("id", "categoryId", "weightGr", "name", "description", "img")
+        val ITEM_HEADER = ITEM_HEADER_V6.dropLast(1)
     }
 }
 
