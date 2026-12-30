@@ -11,28 +11,15 @@ import io.github.tledkov.hikelists.domain.ListTree
 /** Строки вкладки «Списки»: дерево в DFS-порядке, отступ = глубина. */
 class InventoryListsAdapter(
     private val itemClickListener: ListViewHolder.OnItemClickListener,
-    private val dragStartListener: ListViewHolder.OnDragStartListener,
 ) : RecyclerView.Adapter<ListViewHolder>() {
 
     private var nodes: List<ListNode> = emptyList()
-
-    /**
-     * Ручная сортировка: карточки показывают «ручку» и перетаскиваются.
-     * Смена режима перебиндиивает строки — видимость «ручки» не в payload
-     * DiffUtil, поэтому простой notifyItemRangeChanged без payload.
-     */
-    var dragEnabled: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            notifyItemRangeChanged(0, itemCount)
-        }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListViewHolder {
         val binding: ListItemBinding = ListItemBinding.inflate(
             LayoutInflater.from(parent.context), parent, false
         )
-        return ListViewHolder(itemClickListener, dragStartListener, binding)
+        return ListViewHolder(itemClickListener, binding)
     }
 
     fun setLists(newNodes: List<ListNode>) {
@@ -43,7 +30,7 @@ class InventoryListsAdapter(
     }
 
     override fun onBindViewHolder(holder: ListViewHolder, position: Int) {
-        holder.bind(nodes[position], dragEnabled)
+        holder.bind(nodes[position])
     }
 
     override fun getItemCount() = nodes.size

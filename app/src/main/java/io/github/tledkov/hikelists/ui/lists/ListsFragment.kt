@@ -30,8 +30,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class ListsFragment : Fragment(),
-    ListViewHolder.OnItemClickListener,
-    ListViewHolder.OnDragStartListener {
+    ListViewHolder.OnItemClickListener {
 
     private val listsVm: ListsViewModel by activityViewModels {
         ListsViewModelFactory(
@@ -69,11 +68,6 @@ class ListsFragment : Fragment(),
             updateIdleMessage(rows)
         }
 
-        // «Ручки» перетаскивания — только в ручной сортировке.
-        listsVm.sortLd.observe(viewLifecycleOwner) { mode ->
-            listsAdapter.dragEnabled = mode == ListSort.MANUAL
-        }
-
         listsVm.duplicateCreatedLd.observe(viewLifecycleOwner) { event ->
             event.getIfNotHandled()?.let { newId ->
                 openEditor(newId)
@@ -101,16 +95,15 @@ class ListsFragment : Fragment(),
     }
 
     /**
-     * Перетаскивание списков (ручная сортировка): вертикально — порядок,
-     * горизонтальный сдвиг карточки — глубина в иерархии (семантика
-     * аутлайнера: «ниже и правее родителя» → подсписок). Блок едет вместе
-     * с поддеревом; иерархия без перетаскивания — «Переместить список»
-     * в контекстном меню карточки. Свайпов больше нет.
+     * Перетаскивание списков (все режимы сортировки): вертикально — порядок
+     * (сохраняется только в ручной сортировке), горизонтальный сдвиг карточки —
+     * глубина в иерархии (семантика аутлайнера: «ниже и правее родителя» →
+     * подсписок). Блок едет вместе с поддеревом; иерархия без перетаскивания —
+     * «Переместить список» в контекстном меню карточки. Свайпов нет.
      *
-     * Тянуть можно с любого места карточки (как в Google Tasks): слушатель
-     * ниже ловит движение за порогом slop и запускает drag раньше, чем
-     * RecyclerView включил бы прокрутку; «ручка» на карточке — то же самое,
-     * но мгновенно, без порога.
+     * Тянуть можно с любого места карточки: слушатель ниже ловит движение
+     * за порогом slop и запускает drag раньше, чем RecyclerView включил бы
+     * прокрутку.
      */
     private fun attachDragToReorder() {
         dragCallback = DragReorderCallback()
@@ -143,8 +136,7 @@ class ListsFragment : Fragment(),
                     }
                     MotionEvent.ACTION_MOVE -> {
                         val child = downChild
-                        if (listsAdapter.dragEnabled && dragCallback.drag == null &&
-                            child != null &&
+                        if (dragCallback.drag == null && child != null &&
                             (abs(e.x - downX) > slop || abs(e.y - downY) > slop)
                         ) {
                             val holder = rv.findContainingViewHolder(child) as? ListViewHolder
@@ -181,14 +173,14 @@ class ListsFragment : Fragment(),
             // Горизонталь обязательна: смещение карточки вправо при
             // перетаскивании кодирует глубину («ниже и правее родителя»).
             // Без флагов START/END ItemTouchHelper зануляет dX в updateDxDy
-            // и карточка не едет вбок. Свайпов нет (второй аргумент 0).
-            val dragDirs = if (listsVm.currentSortMode() == ListSort.MANUAL) {
+            // и карточка не едет вбок. Флаги — во всех режимах сортировки:
+            // drag меняет иерархию везде, порядок — только в ручной
+            // (решает ListsViewModel.applyDrag). Свайпов нет (второй аргумент 0).
+            return makeMovementFlags(
                 ItemTouchHelper.UP or ItemTouchHelper.DOWN or
-                    ItemTouchHelper.START or ItemTouchHelper.END
-            } else {
-                0
-            }
-            return makeMovementFlags(dragDirs, 0)
+                    ItemTouchHelper.START or ItemTouchHelper.END,
+                0,
+            )
         }
 
         // Старт drag — из кода (ручка или движение по карточке): долгий тап
@@ -367,7 +359,7 @@ class ListsFragment : Fragment(),
     }
 
     private fun initRecyclerView() {
-        listsAdapter = InventoryListsAdapter(this, this)
+        listsAdapter = InventoryListsAdapter(this)
 
         with(binding.listsList) {
             layoutManager = LinearLayoutManager(context)
@@ -393,15 +385,11 @@ class ListsFragment : Fragment(),
         return true
     }
 
-    override fun onDragHandleTouched(holder: ListViewHolder) {
-        itemTouchHelper.startDrag(holder)
-    }
-
     /**
      * Контекстное меню карточки списка (долгий тап): прямой вход в чеклист
-     * без захода в редактор, перемещение в иерархии и удаление (каскад —
-     * с поддеревом, без подтверждения). Иконки слева от названий —
-     * правило интерфейса (MenuIcons + тинт темы).
+     * без захода в редактор, копирование списка, перемещение в иерархии и
+     * удаление (каскад — с поддеревом, без подтверждения). Иконки слева
+     * от названий — правило интерфейса (MenuIcons + тинт темы).
      */
     private fun showListMenu(anchor: View, item: InventoryList) {
         val popup = PopupMenu(requireContext(), anchor)
@@ -414,6 +402,7 @@ class ListsFragment : Fragment(),
                     ?.apply { setTint(iconTint) }
         }
         menuItem(MENU_CHECKLIST, R.string.checklist, R.drawable.checklist_24px)
+        menuItem(MENU_COPY, R.string.copy, R.drawable.baseline_content_copy_24)
         menuItem(MENU_MOVE, R.string.move_list, R.drawable.baseline_move_24)
         menuItem(MENU_DELETE, R.string.delete, R.drawable.baseline_delete_24)
 
@@ -423,6 +412,12 @@ class ListsFragment : Fragment(),
                     requireView().findNavController().navigate(
                         ListsFragmentDirections.actionNavigationListsToChecklistFragment(item.id)
                     )
+                    true
+                }
+                // Глубокая копия со всем поддеревом; событие duplicateCreatedLd
+                // открывает копию в редакторе (как Duplicate из тулбара).
+                MENU_COPY -> {
+                    listsVm.duplicateList(item)
                     true
                 }
                 MENU_MOVE -> {
@@ -447,7 +442,8 @@ class ListsFragment : Fragment(),
     private companion object {
         /** Пункты контекстного меню карточки списка. */
         const val MENU_CHECKLIST = Menu.FIRST
-        const val MENU_MOVE = Menu.FIRST + 1
-        const val MENU_DELETE = Menu.FIRST + 2
+        const val MENU_COPY = Menu.FIRST + 1
+        const val MENU_MOVE = Menu.FIRST + 2
+        const val MENU_DELETE = Menu.FIRST + 3
     }
 }

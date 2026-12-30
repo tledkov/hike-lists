@@ -4,34 +4,22 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="16dp">
+    android:paddingBottom="0dp"
+    android:paddingEnd="16dp"
+    android:paddingStart="16dp"
+    android:paddingTop="16dp">
 
-    <!-- Ручка перетаскивания (стиль Google Tasks: шесть точек), видна только
-         в ручной сортировке. Схлопнута (gone) — превращается в точку у левого
-         края, и полоска цвета встаёт на прежнее место. Перетащить карточку
-         можно и просто движением с любого её места (ListsFragment). -->
-    <ImageView
-        android:id="@+id/list_item_drag_handle"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="@string/move_list"
-        android:padding="8dp"
-        android:scaleType="centerInside"
-        android:src="@drawable/baseline_drag_handle_24"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="?attr/colorControlNormal"
-        tools:visibility="visible" />
-
+    <!-- Карточка перетаскивается движением с любого её места (ListsFragment) —
+         отдельной «ручки» на карточке нет. Зазор между карточками задаёт
+         paddingTop: нижний — 0, а 16dp до края списка даёт сам RecyclerView
+         (fragment_lists.xml), итого рамка вокруг карточек равномерная. -->
     <View
         android:id="@+id/list_item_color"
         android:layout_width="8dp"
         android:layout_height="0dp"
         android:background="@color/category_backpack"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@id/list_item_drag_handle"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView

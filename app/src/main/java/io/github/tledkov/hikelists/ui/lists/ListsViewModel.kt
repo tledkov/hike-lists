@@ -355,15 +355,27 @@ class ListsViewModel(
     }
 
     /**
-     * Отпускание перетащенной карточки (ручная сортировка): [rows] — текущие
+     * Отпускание перетащенной карточки (все режимы сортировки): [rows] — текущие
      * плоские строки из адаптера (блок уже на месте), [span] — размер блока
      * (строка + потомки), [visualDepth] — глубина, на которую пользователь
-     * положил карточку. План считает ListTree.dragPlan.
+     * положил карточку. План считает ListTree.dragPlan (режим-агностичен).
+     *
+     * Ручная сортировка: применяются пути и ручной порядок. Автрежимы
+     * (имя/вес/дата): только пути — drag меняет лишь родителя, иначе
+     * перетаскивание «по имени» затёрло бы собранный вручную плоский порядок;
+     * карточка доанимируется DiffUtil-ом в свою сортированную позицию нового
+     * поддерева. Пустой paths (родитель не сменился, например случайный
+     * вертикальный сдвиг) — no-op: БД не пишется, строки пересобираются из
+     * тех же данных и DiffUtil молча возвращает карточку на место.
      */
     fun applyDrag(rows: List<ListNode>, draggedId: Int, span: Int, visualDepth: Int) {
         val plan =
             ListTree.dragPlan(rows, draggedId, span, visualDepth, listLd.value.orEmpty()) ?: return
-        applyPlan(plan)
+        when {
+            currentSortMode() == ListSort.MANUAL -> applyPlan(plan)
+            plan.paths.isNotEmpty() -> applyPlan(TreeOrderPlan(paths = plan.paths))
+            else -> rebuildTreeRows()
+        }
     }
 
     /** «Переместить список» из контекстного меню: под parentId (null — верхний уровень). */

@@ -30,8 +30,8 @@ you leave home — and check things off as you pack.
 | <img alt="Lists" src="docs/screenshots/lists.png" width="220"> | <img alt="List editor" src="docs/screenshots/list-editor.png" width="220"> | <img alt="Checklist" src="docs/screenshots/checklist.png" width="220"> |
 | **List statistics** | **Inventory** | **Item picker** |
 | <img alt="List statistics" src="docs/screenshots/list-stats.png" width="220"> | <img alt="Inventory" src="docs/screenshots/inventory.png" width="220"> | <img alt="Item picker" src="docs/screenshots/item-picker.png" width="220"> |
-| **Settings** | **Statistics: sublists** | **Lists: manual order** |
-| <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | <img alt="Sublists in statistics" src="docs/screenshots/list-stats-sublists.png" width="220"> | <img alt="Lists in manual sort mode with drag handles" src="docs/screenshots/lists-manual.png" width="220"> |
+| **Settings** | **Statistics: sublists** | **Lists: nested list** |
+| <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | <img alt="Sublists in statistics" src="docs/screenshots/list-stats-sublists.png" width="220"> | <img alt="Lists in manual sort mode: Luggage and Carry-on nested under Yenisei trip" src="docs/screenshots/lists-manual.png" width="220"> |
 
 ## User guide
 
@@ -48,8 +48,9 @@ app — your data is kept.
 
 ### First steps
 
-On the first launch HikeLists comes with sample data — 6 categories, about 30 gear items
-and two sample lists — so you can try everything right away. Edit or delete the samples
+On the first launch HikeLists comes with sample data — 6 categories, 34 gear items
+and a hierarchical "Yenisei trip" list (with "Luggage" and "Carry-on" sublists) —
+so you can try everything right away. Edit or delete the samples
 and add your own gear.
 
 ### Inventory
@@ -78,15 +79,19 @@ the last saved time. The colored stripe on the left is the list color.
 - The arrow button sorts the lists: **by name** (A–Z or Z–A), **by weight**
   (light or heavy first), **by date modified** (newest or oldest first;
   newest first is the default) or **manually**. The choice is remembered.
-- **Manual mode**: cards get a drag handle on the right — drag it to arrange
-  the lists in your own order. Drag-and-drop works only in this mode.
+- Cards are draggable in **any** sort mode — just pull the card itself.
+  In manual sort, dragging changes both the order and the hierarchy;
+  in the other modes it changes only the hierarchy: the card settles into its
+  sorted position inside the new sublist, and the order stays as is.
 - **+** creates a new list.
 - The copy button duplicates an existing list — along with all of its sublists,
   items, check marks and target weights — and opens the copy for editing.
+  The same **Copy** action is available in the card menu.
 - Tap a list to open it in the [list editor](#list-editor).
 - Long-press a list to open a menu: **Checklist** — a direct jump to the
   [checklist](#checklist) for packing, without entering the editor;
-  **Move list** — moves it in the hierarchy; **Delete** — removes the list
+  **Copy** — a copy of the list with all of its contents; **Move list** —
+  moves it in the hierarchy; **Delete** — removes the list
   along with all of its sublists.
 
 **Hierarchical lists.** A list can contain other lists — handy when your luggage
@@ -94,8 +99,9 @@ is packed in more than one place: a backpack, a duffel bag, carry-on luggage.
 
 - The parent card shows the **whole luggage**: the combined weight and item count
   of all of its sublists; sublists are nested under it with an indent.
-- In manual mode, drag a list **below and to the right** of another one — it
-  becomes its sublist (as in outliners); the whole subtree moves together.
+- Drag a list **below and to the right** of another one — it becomes its
+  sublist (as in outliners); the whole subtree moves together. This works in
+  any sort mode; in manual sort, dragging also arranges the card order.
 - **Move list** from the context menu shows all valid targets: the list tree
   plus the **Top level** entry — works in any sort mode, not just manual.
 - A sublist is configured like any other list: its own color and target weight.
@@ -164,7 +170,7 @@ to mark the item as packed. Marks are saved immediately — there is no Save her
 
 The checklist of a parent covers the **whole luggage**: first the items of the list
 itself, then the sections of its sublists with their items. The counter in the
-header counts the entire tree, for example `2/23`.
+header counts the entire tree, for example `2/27`.
 
 Checked items move below a divider, get struck through and dimmed, as in a usual
 checklist. The order inside both halves is the order of the list. The counter turns
@@ -206,17 +212,20 @@ selection, then tap **Save** to apply. Going back without saving cancels the cha
 well in any messenger and renders as a real checklist where Markdown is supported:
 
 ```
-# Weekend hike
+# Yenisei trip
 
-**Total: 10.7 kg — 23 items**
+**Total: 14.8 kg — 27 items**
 
+## Luggage — 13.2 kg
+
+- [ ] Hiking backpack 60 L — 1800 g
 - [ ] Tent 2 person — 2600 g
-- [x] Headlamp — 120 g
-- [x] Hiking socks pair ×2 — 70 g
+- [ ] Trail food, 1 day ×7 — 600 g
 
-## Day hike — 2.1 kg
+## Carry-on — 1.7 kg
 
-- [ ] Daypack 20 L — 450 g
+- [x] Documents and cash — 150 g
+- [ ] Headlamp — 120 g
 ```
 
 The total covers the whole luggage — your own items plus the sublists as `##` sections.

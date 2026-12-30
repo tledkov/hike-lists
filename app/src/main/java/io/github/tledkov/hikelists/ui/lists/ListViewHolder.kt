@@ -1,6 +1,5 @@
 package io.github.tledkov.hikelists.ui.lists
 
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -15,15 +14,10 @@ import java.util.Date
 
 class ListViewHolder(
     private val itemClickListener: OnItemClickListener,
-    private val dragStartListener: OnDragStartListener,
     private val binding: ListItemBinding
 ) : RecyclerView.ViewHolder(binding.root) {
 
-    // ClickableViewAccessibility: «ручка» запускает перетаскивание по
-    // ACTION_DOWN — это drag-жест ItemTouchHelper, click-семантики нет,
-    // performClick вызван формально для доступности.
-    @Suppress("ClickableViewAccessibility")
-    fun bind(node: ListNode, dragEnabled: Boolean) {
+    fun bind(node: ListNode) {
         val context = binding.root.context
         node.list.run {
             binding.listItemName.text = name
@@ -55,16 +49,6 @@ class ListViewHolder(
             binding.root.layoutParams = params
         }
 
-        // «Ручка» перетаскивания — только в ручной сортировке.
-        binding.listItemDragHandle.isVisible = dragEnabled
-        binding.listItemDragHandle.setOnTouchListener { view, event ->
-            if (event.actionMasked == MotionEvent.ACTION_DOWN && dragEnabled) {
-                dragStartListener.onDragHandleTouched(this)
-                view.performClick()
-            }
-            false
-        }
-
         binding.root.setOnClickListener {
             itemClickListener.onItemClicked(it, node.list)
         }
@@ -78,11 +62,6 @@ class ListViewHolder(
 
         /** Долгий тап: контекстное меню карточки (чеклист, перемещение, удаление). */
         fun onItemLongClicked(view: View, item: InventoryList): Boolean
-    }
-
-    interface OnDragStartListener {
-        /** Касание «ручки» — экран запускает ItemTouchHelper.startDrag(holder). */
-        fun onDragHandleTouched(holder: ListViewHolder)
     }
 
     private companion object {
