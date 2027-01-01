@@ -32,6 +32,23 @@ android {
     namespace = "io.github.tledkov.hikelists"
     compileSdk = 34
 
+    // Ресурсы разложены по фичам (Ф18): каждый каталог под src/main/res —
+    // отдельный res-корень, внутри обязательна папка типа (layout/, menu/,
+    // values/…). Общие ресурсы — в src/main/res/common.
+    sourceSets {
+        getByName("main") {
+            res.setSrcDirs(
+                listOf(
+                    "src/main/res/common",
+                    "src/main/res/inventory",
+                    "src/main/res/lists",
+                    "src/main/res/foodplan",
+                    "src/main/res/settings",
+                )
+            )
+        }
+    }
+
     defaultConfig {
         applicationId = "io.github.tledkov.hikelists"
         minSdk = 26

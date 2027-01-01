@@ -27,6 +27,14 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   `room-runtime`), Navigation/safeargs 2.9.8 (SafeArgs совместим с AGP 9 только
   с 2.9.5), Robolectric 4.18.1.
 - Собирать `./gradlew :app:assembleDebug`; APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- **Ресурсы по фичам (Ф18, 2027-01-01)**: все каталоги под `src/main/res/` —
+  res-корни-сиблинги: `res/common/{layout,menu,values…,drawable,mipmap,
+  navigation,xml}/` (общие: `activity_main`, `dialog_color_picker`,
+  `view_category_tabs`, `bottom_nav_menu`, строки/темы/иконки) и фичевые
+  `res/{inventory,lists,foodplan,settings}/{layout,menu}/`. Корни перечислены
+  в `res.setSrcDirs` в `app/build.gradle.kts`; каждый корень обязан содержать
+  папку типа (`layout/`, `menu/`). Имена ресурсов не кодируют фичу и не
+  менялись при переносе — R/ViewBinding/код не тронуты (грабля 41).
   CLI без java в PATH: `export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"`.
   Wrapper обновляется правкой `distributionUrl` в
   `gradle/wrapper/gradle-wrapper.properties` (старый wrapper-jar качает новый дистрибутив нормально).
@@ -537,8 +545,26 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     дампится безопасно) и пункт popup после закрытия тапом «по памяти»
     не гарантирован: координаты пунктов popup — из dump pp-файла,
     снимаемого ДО закрытия; надёжнее тапать сразу после открытия меню.
+41. **Ресурсы по фичам (Ф18)**: студийный «New Resource File» по умолчанию
+    предлагает `src/main/res/layout` — этот путь НЕ res-корень, файл там
+    молча не станет ресурсом (поймается на компиляции R/ViewBinding).
+    Создавать ресурсы в `src/main/res/common/…` или фичевом корне
+    (вписать путь в диалоге). Одинаковые имена в двух корнях = ошибка мержа
+    ресурсов. Прямые подпапки внутри каталога типа (`common/layout/…`)
+    AAPT2 запрещает — только отдельные res-корни (`res.setSrcDirs`
+    в `app/build.gradle.kts`).
 
 ## Состояние (2027-01-01)
+
+- **Фаза 18: реорганизация res-каталогов (2027-01-01, НЕ закоммичено; ветка
+  `feature/food`).** Ресурсы разложены по фичам через несколько res-корней
+  (`res.setSrcDirs`): `res/{common,inventory,lists,foodplan,settings}/
+  {layout,menu,…}/` — все корни сиблинги под `res/`; `common/` держит общие
+  (56 layout + 23 меню + values/drawable/mipmap/navigation/xml). «Категории» —
+  в `settings/` (экран из настроек, `ui.settings`). Только `git mv` +
+  `app/build.gradle.kts`, имена ресурсов не менялись — код не тронут.
+  assembleDebug + 131 юнит-тест + lint — зелёные, смоук на эмуляторе (все
+  корни). Детали — Ф18 в PLAN.md.
 
 - **Фаза 17: «Раскладка питания» (2027-01-01, НЕ закоммичено; ветка
   `feature/food`).** Новая 4-я вкладка BottomNav «Раскладка» (хаб с 3 табами:

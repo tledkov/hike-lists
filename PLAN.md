@@ -157,3 +157,21 @@
 - [x] Скриншоты `docs/screenshots` + `docs/screenshots/ru` (светлая тема,
       метрика): food-plans / food-planner / food-report
 - [ ] README.md / README.en.md синхронно (раздел «Раскладка питания», скриншоты)
+
+## Ф18: Реорганизация res-каталогов (ресурсы по фичам, 2027-01-01)
+
+Прямые подпапки внутри `res/layout/` запрещены AAPT2 — группировка сделана
+через несколько res-корней (`sourceSets.res.setSrcDirs` в `app/build.gradle.kts`).
+Имена ресурсов не менялись — R/ViewBinding/код не тронуты, только `git mv`.
+
+- [x] Фичевые корни `res/inventory/`, `res/lists/`, `res/foodplan/`,
+      `res/settings/` — внутри каждого `layout/` + `menu/`
+- [x] Общие — свой корень `res/common/` (layout/menu/values ×8/drawable/
+      mipmap/navigation/xml): layout — `activity_main`, `dialog_color_picker`,
+      `view_category_tabs` (включается и inventory, и foodplan); menu —
+      `bottom_nav_menu`. Итог: все корни — сиблинги под `res/`, сам `res/`
+      корнем не является (предложение пользователя, 2027-01-01)
+- [x] «Категории» (`fragment_edit_categories`, `item_category`,
+      `dialog_edit_category`, `menu_edit_categories`) → `settings/`
+      (навигация из настроек, пакет `ui.settings`)
+- [x] Проверка: `assembleDebug` + `testDebugUnitTest` (131) + `lintDebug` — зелёные
