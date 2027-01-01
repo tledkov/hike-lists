@@ -39,6 +39,123 @@
             app:destination="@id/editCategoriesFragment" />
     </fragment>
 
+    <!-- ==================== «Раскладка питания» (фаза 17) ==================== -->
+
+    <!-- Вкладка «Раскладка»: 3 таба (раскладки / меню / продукты) через
+         TabLayout + ViewPager2, по образцу AllInventoryFragment. -->
+    <fragment
+        android:id="@+id/navigation_food"
+        android:name="io.github.tledkov.hikelists.ui.food.FoodHubFragment"
+        android:label="@string/navigation_food"
+        tools:layout="@layout/fragment_food_hub">
+        <action
+            android:id="@+id/action_navigation_food_to_editFoodPlanFragment"
+            app:destination="@id/editFoodPlanFragment" />
+        <action
+            android:id="@+id/action_navigation_food_to_foodPlanReportFragment"
+            app:destination="@id/foodPlanReportFragment" />
+        <action
+            android:id="@+id/action_navigation_food_to_editMealOptionFragment"
+            app:destination="@id/editMealOptionFragment" />
+        <action
+            android:id="@+id/action_navigation_food_to_editFoodProductFragment"
+            app:destination="@id/editFoodProductFragment" />
+        <action
+            android:id="@+id/action_navigation_food_to_foodGroupsFragment"
+            app:destination="@id/foodGroupsFragment" />
+    </fragment>
+
+    <!-- Редактор варианта меню (черновик + Save); productId-арг не нужен —
+         черновик живёт в activity-scoped MealEditorViewModel. -->
+    <fragment
+        android:id="@+id/editMealOptionFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.EditMealOptionFragment"
+        android:label="EditMealOptionFragment">
+        <argument
+            android:name="mealOptionId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <action
+            android:id="@+id/action_editMealOptionFragment_to_foodProductPickerFragment"
+            app:destination="@id/foodProductPickerFragment" />
+    </fragment>
+
+    <!-- Выбор продуктов в вариант меню или в «Общее на поход» (target = meal|extras);
+         применяется кнопкой Save (back — отмена). -->
+    <fragment
+        android:id="@+id/foodProductPickerFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.FoodProductPickerFragment"
+        android:label="FoodProductPickerFragment">
+        <argument
+            android:name="target"
+            app:argType="string"
+            android:defaultValue="meal" />
+        <action
+            android:id="@+id/action_foodProductPickerFragment_to_editFoodProductFragment"
+            app:destination="@id/editFoodProductFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editFoodProductFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.EditFoodProductFragment"
+        android:label="EditFoodProductFragment">
+        <argument
+            android:name="productId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+    </fragment>
+
+    <!-- Справочник типов продуктов (копия EditCategoriesFragment). -->
+    <fragment
+        android:id="@+id/foodGroupsFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.FoodGroupsFragment"
+        android:label="FoodGroupsFragment" />
+
+    <!-- Планировщик раскладки по дням; meta/picker/report — вложенные экраны
+         поверх его черновика (общий FoodPlanEditorViewModel). -->
+    <fragment
+        android:id="@+id/editFoodPlanFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.EditFoodPlanFragment"
+        android:label="EditFoodPlanFragment">
+        <argument
+            android:name="foodPlanId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <action
+            android:id="@+id/action_editFoodPlanFragment_to_editFoodPlanMetaFragment"
+            app:destination="@id/editFoodPlanMetaFragment" />
+        <action
+            android:id="@+id/action_editFoodPlanFragment_to_foodPlanReportFragment"
+            app:destination="@id/foodPlanReportFragment" />
+        <action
+            android:id="@+id/action_editFoodPlanFragment_to_editMealOptionFragment"
+            app:destination="@id/editMealOptionFragment" />
+        <action
+            android:id="@+id/action_editFoodPlanFragment_to_foodProductPickerFragment"
+            app:destination="@id/foodProductPickerFragment" />
+    </fragment>
+
+    <!-- «Редактирование» раскладки: имя/описание/цвет/дни/участники/дата. -->
+    <fragment
+        android:id="@+id/editFoodPlanMetaFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.EditFoodPlanMetaFragment"
+        android:label="EditFoodPlanMetaFragment">
+        <argument
+            android:name="foodPlanId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+    </fragment>
+
+    <!-- Отчёт раскладки и закупка; читает сохранённую раскладку по id. -->
+    <fragment
+        android:id="@+id/foodPlanReportFragment"
+        android:name="io.github.tledkov.hikelists.ui.food.FoodPlanReportFragment"
+        android:label="FoodPlanReportFragment">
+        <argument
+            android:name="foodPlanId"
+            app:argType="integer" />
+    </fragment>
+
     <fragment
         android:id="@+id/editCategoriesFragment"
         android:name="io.github.tledkov.hikelists.ui.settings.EditCategoriesFragment"

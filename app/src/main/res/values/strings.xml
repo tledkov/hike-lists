@@ -144,6 +144,9 @@
     <string name="category_big_three">Big three</string>
     <string name="category_big_three_hint">Tent (shelter), sleeping bag, backpack</string>
     <string name="category_variable">Variable weight</string>
+    <string name="category_food">Food</string>
+    <string name="category_food_hint">Target category for “Food plan: …” items added from the meal planner</string>
+
     <string name="category_variable_hint">Food, fuel and other consumables — counted separately</string>
     <string name="category_food_fuel">Food &amp; fuel</string>
     <string name="stats_title">List statistics</string>

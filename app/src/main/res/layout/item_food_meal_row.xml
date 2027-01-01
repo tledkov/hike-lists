@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строка варианта меню: полоска цвета типа приёма, бейдж + имя, превью
+     состава; справа — вес порции и число позиций. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="10dp"
+    android:paddingEnd="14dp"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp">
+
+    <View
+        android:id="@+id/food_meal_row_stripe"
+        android:layout_width="8dp"
+        android:layout_height="0dp"
+        android:layout_marginBottom="6dp"
+        android:layout_marginTop="6dp"
+        android:background="@color/meal_stripe_dinner"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/food_meal_row_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:background="@color/meal_badge_dinner_bg"
+        android:paddingStart="7dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="7dp"
+        android:paddingBottom="2dp"
+        android:textColor="@color/meal_badge_dinner_text"
+        android:textSize="10.5sp"
+        android:textStyle="bold"
+        app:layout_constraintBaseline_toBaselineOf="@+id/food_meal_row_name"
+        app:layout_constraintStart_toEndOf="@id/food_meal_row_stripe"
+        tools:text="УЖИН" />
+
+    <TextView
+        android:id="@+id/food_meal_row_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constraintEnd_toStartOf="@+id/food_meal_row_weight"
+        app:layout_constraintStart_toEndOf="@id/food_meal_row_badge"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Ужин 1: Греча с мясом" />
+
+    <TextView
+        android:id="@+id/food_meal_row_preview"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toStartOf="@id/food_meal_row_weight"
+        app:layout_constraintStart_toEndOf="@id/food_meal_row_stripe"
+        app:layout_constraintTop_toBottomOf="@id/food_meal_row_name"
+        tools:text="Греча, Сушёное мясо, Чай…" />
+
+    <TextView
+        android:id="@+id/food_meal_row_weight"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="164 г" />
+
+    <TextView
+        android:id="@+id/food_meal_row_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/food_meal_row_weight"
+        tools:text="5 поз." />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -121,6 +121,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
         dialogBinding.editCategoryNameInput.setText(category?.name.orEmpty())
         dialogBinding.editCategoryBigThreeCheck.isChecked = category?.isBigThree ?: false
         dialogBinding.editCategoryVariableCheck.isChecked = category?.isVariable ?: false
+        dialogBinding.editCategoryFoodCheck.isChecked = category?.isFood ?: false
 
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(
@@ -153,6 +154,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
                         color = selectedColor,
                         isBigThree = dialogBinding.editCategoryBigThreeCheck.isChecked,
                         isVariable = dialogBinding.editCategoryVariableCheck.isChecked,
+                        isFood = dialogBinding.editCategoryFoodCheck.isChecked,
                     )
                 )
                 dialog.dismiss()

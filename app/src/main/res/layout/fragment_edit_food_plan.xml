@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Планировщик раскладки: кликабельная строка «Итого», панель параметров,
+     секция «Общее на поход» и секции дней со слотами (вертикальный список
+     вместо Excel-таблицы — на телефоне так удобнее). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="io.github.tledkov.hikelists.MainActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/edit_plan_app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/edit_plan_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:menu="@menu/menu_edit_food_plan"
+            app:navigationIcon="@drawable/baseline_arrow_back_24"
+            app:title="@string/food_new_plan" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- «Итого» — тап открывает отчёт и закупку -->
+    <LinearLayout
+        android:id="@+id/edit_plan_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/subtle_row_bg"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="42dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        app:layout_constraintTop_toBottomOf="@id/edit_plan_app_bar">
+
+        <TextView
+            android:id="@+id/edit_plan_summary_total"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="Итого: 3,04 кг · ~434 г/день" />
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@string/food_plan_menu_report"
+            android:src="@drawable/baseline_chevron_right_24"
+            app:tint="?android:attr/textColorSecondary" />
+    </LinearLayout>
+
+    <!-- Параметры: дни/даты + участники -->
+    <LinearLayout
+        android:id="@+id/edit_plan_params"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/subtle_row_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="6dp"
+        app:layout_constraintTop_toBottomOf="@id/edit_plan_summary">
+
+        <TextView
+            android:id="@+id/edit_plan_params_days"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="12sp"
+            app:drawableStartCompat="@drawable/baseline_calendar_24"
+            app:drawableTint="?android:attr/textColorSecondary"
+            tools:text="7 дн. · 12–18 июл" />
+
+        <TextView
+            android:id="@+id/edit_plan_params_participants"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="?attr/colorSurface"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="12sp"
+            tools:text="1 чел." />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/edit_plan_rv"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/edit_plan_params" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

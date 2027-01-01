@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строка продукта: полоска цвета типа, имя, подзаголовок с типом учёта;
+     справа — имя типа (первое слово). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="10dp"
+    android:paddingEnd="14dp"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp">
+
+    <View
+        android:id="@+id/food_product_row_stripe"
+        android:layout_width="8dp"
+        android:layout_height="0dp"
+        android:layout_marginBottom="6dp"
+        android:layout_marginTop="6dp"
+        android:background="@color/stripe_uncategorized"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/food_product_row_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constraintEnd_toStartOf="@+id/food_product_row_group"
+        app:layout_constraintStart_toEndOf="@id/food_product_row_stripe"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Греча" />
+
+    <TextView
+        android:id="@+id/food_product_row_measure"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toStartOf="@id/food_product_row_group"
+        app:layout_constraintStart_toEndOf="@id/food_product_row_stripe"
+        app:layout_constraintTop_toBottomOf="@id/food_product_row_name"
+        tools:text="Навес (вводится в г)" />
+
+    <TextView
+        android:id="@+id/food_product_row_group"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        app:layout_constraintBaseline_toBaselineOf="@+id/food_product_row_name"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:text="Крупы" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

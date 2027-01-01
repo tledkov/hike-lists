@@ -61,4 +61,46 @@
     <string name="demo_item_gas_canister_desc">Смесь бутана и пропана</string>
     <string name="demo_item_trail_food">Еда на 1 день</string>
     <string name="demo_item_trail_food_desc">Обед, перекусы и ужин</string>
+
+    <!-- ==================== «Раскладка»: демо-справочники и раскладка ==================== -->
+    <string name="demo_food_group_cereals">Крупы и макароны</string>
+    <string name="demo_food_group_protein">Мясо и белок</string>
+    <string name="demo_food_group_veggies">Овощи и сухофрукты</string>
+    <string name="demo_food_group_sweets">Сладости и перекус</string>
+    <string name="demo_food_group_drinks">Напитки</string>
+    <string name="demo_food_group_fats">Масло и специи</string>
+
+    <string name="demo_food_p_buckwheat">Греча</string>
+    <string name="demo_food_p_oats">Овсяные хлопья</string>
+    <string name="demo_food_p_couscous">Кускус</string>
+    <string name="demo_food_p_dried_meat">Сушёное мясо</string>
+    <string name="demo_food_p_chicken">Сублим. курица</string>
+    <string name="demo_food_p_cheese">Сыр твёрдый</string>
+    <string name="demo_food_p_veggies">Сушёные овощи</string>
+    <string name="demo_food_p_raisins">Изюм / ягоды</string>
+    <string name="demo_food_p_candy">Конфеты А</string>
+    <string name="demo_food_p_nuts">Орехи жареные</string>
+    <string name="demo_food_p_bar">Шоколадный батончик</string>
+    <string name="demo_food_p_tea">Чай</string>
+    <string name="demo_food_p_coffee">Кофе 3-в-1</string>
+    <string name="demo_food_p_milk">Молоко сухое</string>
+    <string name="demo_food_p_ghee">Масло топлёное</string>
+    <string name="demo_food_p_salt">Соль и специи</string>
+
+    <string name="demo_food_m_dinner1">Ужин 1: Греча с мясом</string>
+    <string name="demo_food_m_dinner1_desc">Варить 15 мин, сушёное мясо за 5 мин до готовности</string>
+    <string name="demo_food_m_dinner2">Ужин 2: Кускус с курицей</string>
+    <string name="demo_food_m_dinner2_desc">Залить кипятком, 7 мин в термо-упаковке</string>
+    <string name="demo_food_m_breakfast1">Завтрак 1: Овсянка с изюмом</string>
+    <string name="demo_food_m_breakfast1_desc">Залить кипятком, добавить сухое молоко и изюм</string>
+    <string name="demo_food_m_snack1">Перекус 1: Карманный набор</string>
+    <string name="demo_food_m_snack1_desc">На переходе, каждые 1,5–2 часа</string>
+    <string name="demo_food_m_lunch1">Обед 1: Сыр и мясо на привале</string>
+    <string name="demo_food_m_lunch1_desc">Без готовки, с чаем на большом привале</string>
+
+    <string name="demo_food_unit_pc">шт</string>
+    <string name="demo_food_unit_pack">пак.</string>
+
+    <string name="demo_food_plan_yenisei">Поход на Енисей — питание</string>
+    <string name="demo_food_plan_yenisei_desc">7 дней, еда на 1 человека</string>
 </resources>

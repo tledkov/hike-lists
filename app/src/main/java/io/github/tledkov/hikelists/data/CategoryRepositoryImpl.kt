@@ -41,6 +41,7 @@ class CategoryRepositoryImpl(
             cat.color,
             cat.isBigThree,
             cat.isVariable,
+            cat.isFood,
         )
 
     private fun convert(cat: Category): CategoryEntity =
@@ -51,5 +52,6 @@ class CategoryRepositoryImpl(
             cat.color,
             cat.isBigThree,
             cat.isVariable,
+            cat.isFood,
         )
 }

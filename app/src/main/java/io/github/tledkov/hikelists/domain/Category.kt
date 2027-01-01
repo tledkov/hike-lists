@@ -10,6 +10,8 @@ data class Category(
     val isBigThree: Boolean = false,
     /** Переменный (расходуемый) вес — еда, топливо и т. п.; для статистики. */
     val isVariable: Boolean = false,
+    /** Категория «Еда» — цель предметов «Раскладка: …» из food-планов. */
+    val isFood: Boolean = false,
 ) {
     override fun toString(): String {
         return name

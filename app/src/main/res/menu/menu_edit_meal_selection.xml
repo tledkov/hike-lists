@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CAB-тулбар выбора ингредиентов варианта меню. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_meal_remove_selected"
+        android:icon="@drawable/baseline_delete_24"
+        android:title="@string/delete"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+</menu>

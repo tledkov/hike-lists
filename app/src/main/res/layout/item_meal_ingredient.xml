@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строка ингредиента: полоска типа продукта, имя + тип; справа — количество
+     или кластер ± (по аналогии с ×N в редакторе списка). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="10dp"
+    android:paddingEnd="14dp"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp">
+
+    <View
+        android:id="@+id/food_ing_stripe"
+        android:layout_width="8dp"
+        android:layout_height="0dp"
+        android:layout_marginBottom="6dp"
+        android:layout_marginTop="6dp"
+        android:background="@color/stripe_uncategorized"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/food_ing_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constraintEnd_toStartOf="@+id/food_ing_right"
+        app:layout_constraintStart_toEndOf="@id/food_ing_stripe"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Греча" />
+
+    <TextView
+        android:id="@+id/food_ing_group"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toStartOf="@id/food_ing_right"
+        app:layout_constraintStart_toEndOf="@id/food_ing_stripe"
+        app:layout_constraintTop_toBottomOf="@id/food_ing_name"
+        tools:text="Крупы и макароны" />
+
+    <FrameLayout
+        android:id="@+id/food_ing_right"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/food_ing_qty_static"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textStyle="bold"
+            tools:text="90 г" />
+
+        <LinearLayout
+            android:id="@+id/food_ing_cluster"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@color/subtle_row_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="2dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageButton
+                android:id="@+id/food_ing_minus"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_count_minus"
+                android:contentDescription="@string/count_decrease"
+                android:src="@drawable/baseline_remove_24"
+                app:tint="?android:attr/textColorPrimary" />
+
+            <TextView
+                android:id="@+id/food_ing_qty_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="56dp"
+                android:gravity="center"
+                android:textColor="@color/purple_700"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="90 г" />
+
+            <ImageButton
+                android:id="@+id/food_ing_plus"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_count_plus"
+                android:contentDescription="@string/count_increase"
+                android:src="@drawable/baseline_add_24"
+                app:tint="?android:attr/textColorPrimary" />
+        </LinearLayout>
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

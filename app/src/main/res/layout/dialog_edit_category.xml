@@ -112,6 +112,22 @@
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp" />
 
+        <!-- «Еда»: категория, куда попадают позиции «Раскладка: …» при
+             добавлении раскладки в список снаряжения (фаза 17, Q2). -->
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/edit_category_food_check"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/category_food" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/category_food_hint"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
     </LinearLayout>
 
 </ScrollView>

@@ -146,6 +146,9 @@
     <string name="category_big_three">Большая тройка</string>
     <string name="category_big_three_hint">Палатка (укрытие), спальник, рюкзак</string>
     <string name="category_variable">Переменный вес</string>
+    <string name="category_food">Еда</string>
+    <string name="category_food_hint">Категория для позиций «Раскладка: …», добавляемых из планировщика питания</string>
+
     <string name="category_variable_hint">Еда, топливо и другие расходники — считаются отдельно</string>
     <string name="category_food_fuel">Еда и топливо</string>
     <string name="stats_title">Статистика списка</string>

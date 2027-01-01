@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тулбар вкладки «Раскладка»: сортировка — на табе «Раскладки», типы — на
+     табе «Продукты» (видимость переключает FoodHubFragment), «+» — всегда. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_food_sort"
+        android:icon="@drawable/baseline_swap_vert_24"
+        android:title="@string/sort"
+        android:visible="false"
+        app:iconTint="@android:color/white"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_food_groups"
+        android:icon="@drawable/baseline_category_24"
+        android:title="@string/food_groups_manage"
+        android:visible="false"
+        app:iconTint="@android:color/white"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_food_add"
+        android:icon="@drawable/baseline_add_24"
+        android:title="@string/add_item"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+</menu>

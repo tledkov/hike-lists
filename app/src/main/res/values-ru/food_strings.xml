@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Русские строки модуля «Раскладка питания» (дефолт — values/food_strings.xml). -->
+<resources>
+
+    <!-- Вкладка -->
+    <string name="navigation_food">Раскладка</string>
+    <string name="food_tab_plans">Раскладки</string>
+    <string name="food_tab_meals">Меню</string>
+    <string name="food_tab_products">Продукты</string>
+    <string name="food_new_plan">Новая раскладка</string>
+    <string name="food_new_meal">Новый вариант меню</string>
+    <string name="food_new_product">Новый продукт</string>
+    <string name="food_groups_manage">Типы продуктов</string>
+    <string name="food_filter_all">Все</string>
+    <string name="food_plans_empty">Раскладок пока нет</string>
+    <string name="food_meals_empty">Вариантов меню пока нет</string>
+    <string name="food_products_empty">Продуктов пока нет</string>
+
+    <!-- Еда всегда в метрике (г/кг), настройка единиц веса на food-экраны не влияет -->
+    <string name="food_unit_g">%1$d г</string>
+    <string name="food_unit_kg">кг</string>
+
+    <!-- Карточка раскладки -->
+    <string name="food_plan_meta">%1$d дн. · %2$d чел. · ~%3$d г/день</string>
+    <string name="food_plan_menu_report">Отчёт</string>
+
+    <!-- Типы приёмов пищи -->
+    <string name="meal_breakfast">Завтрак</string>
+    <string name="meal_snack">Перекус</string>
+    <string name="meal_lunch">Обед</string>
+    <string name="meal_dinner">Ужин</string>
+
+    <!-- Варианты меню -->
+    <string name="food_meal_count">%1$d поз.</string>
+    <string name="food_meal_editor_new">Новый вариант меню</string>
+    <string name="food_meal_editor_edit">Вариант меню</string>
+    <string name="food_meal_name_hint">Название блюда</string>
+    <string name="food_meal_type_hint">Приём пищи</string>
+    <string name="food_meal_recipe_hint">Рецепт / заметка</string>
+    <string name="food_meal_serving_weight">Вес 1 порции: %1$s</string>
+    <string name="food_meal_products_count">%1$d продуктов</string>
+    <string name="food_meal_ingredients_hint">Нажмите на строку, чтобы изменить количество</string>
+    <string name="food_delete_meal_confirm">Вариант меню будет снят с назначенных слотов дней: %1$d.</string>
+
+    <!-- Пикер продуктов -->
+    <string name="food_pick_products">Выбор продуктов</string>
+    <string name="food_pick_create">Создать продукт</string>
+
+    <!-- Продукты -->
+    <string name="food_product_info_weight">Навес (вводится в г)</string>
+    <string name="food_product_info_piece">1 %1$s = %2$d г</string>
+    <string name="food_product_editor_new">Новый продукт</string>
+    <string name="food_product_editor_edit">Редактор продукта</string>
+    <string name="food_product_name_hint">Название продукта</string>
+    <string name="food_product_group_hint">Тип продуктов</string>
+    <string name="food_product_group_none">Без типа</string>
+    <string name="food_product_measure_hint">Учёт</string>
+    <string name="food_measure_weight">Навес (г)</string>
+    <string name="food_measure_piece">Штуки</string>
+    <string name="food_product_unit_weight_hint">Вес 1 единицы, г</string>
+    <string name="food_product_unit_label_hint">Подпись единицы (шт, пак. …)</string>
+    <string name="food_product_not_normalized">Не нормируется на человека</string>
+    <string name="food_product_not_normalized_hint">Количество берётся на весь поход (например, банки консервов на всю группу)</string>
+    <string name="food_product_description_hint">Заметки</string>
+    <string name="food_delete_product_confirm">Продукт будет удалён вместе с использованиями: ингредиентов в меню — %1$d, в «Общем на поход» — %2$d.</string>
+
+    <!-- Типы продуктов -->
+    <string name="food_group_new">Новый тип продуктов</string>
+    <string name="food_group_name_hint">Название типа</string>
+    <string name="food_delete_group_confirm">Продукты сохранятся, но останутся «без типа».</string>
+
+    <!-- Редактор раскладки -->
+    <string name="food_plan_params_days">%1$d дн.</string>
+    <string name="food_plan_participants">%1$d чел.</string>
+    <string name="food_plan_total">Итого: %1$s</string>
+    <string name="food_plan_per_day">~%1$d г/день</string>
+    <string name="food_plan_extras">Общее на поход</string>
+    <string name="food_plan_extras_hint">масло, соль, специи</string>
+    <string name="food_day_label">День %1$d</string>
+    <string name="food_slot_empty">Выбрать меню…</string>
+    <string name="food_add_meal">Добавить приём</string>
+    <string name="food_add_day">Добавить день</string>
+    <string name="food_slot_clear">Убрать назначение</string>
+    <string name="food_slot_selected">Выбрано</string>
+    <string name="food_slot_was_before">было в Д%1$d</string>
+    <string name="food_slot_pick_create">Создать вариант меню…</string>
+    <string name="food_apply_template">Заполнить дни по шаблону</string>
+    <string name="food_template_title">Заполнение дней</string>
+    <string name="food_template_hint">Выберите вариант для каждого приёма пищи — он назначится на все дни. Существующие слоты этого типа заменяются.</string>
+    <string name="food_template_none">— нет —</string>
+    <string name="food_apply">Применить</string>
+    <string name="food_plan_reduce_days_confirm">В днях %1$d–%2$d есть назначенные приёмы. Всё равно уменьшить?</string>
+    <string name="food_delete_plan_confirm">Удалить раскладку и все её назначения?</string>
+
+    <!-- Мета раскладки -->
+    <string name="food_plan_meta_editor">Редактирование раскладки</string>
+    <string name="food_plan_name_hint">Название раскладки</string>
+    <string name="food_plan_description_hint">Описание</string>
+    <string name="food_plan_days_hint">Дней</string>
+    <string name="food_plan_participants_hint">Участников</string>
+    <string name="food_plan_start_date">Дата начала (необязательно)</string>
+    <string name="food_clear_date">Сбросить</string>
+
+    <!-- Отчёт -->
+    <string name="food_report_title">Отчёт раскладки</string>
+    <string name="food_report_tab_shop">Закупка и сводка</string>
+    <string name="food_report_tab_matrix">Таблица по дням</string>
+    <string name="food_report_total">Общий вес (%1$d чел.)</string>
+    <string name="food_report_total_sub_per_person">%1$s на 1 чел.</string>
+    <string name="food_report_total_sub_extras">вкл. общее %1$s</string>
+    <string name="food_report_avg">Средний вес в день</string>
+    <string name="food_report_avg_sub">на 1 чел. · дни: %1$d–%2$d г</string>
+    <string name="food_report_donut_center">в закупке</string>
+    <string name="food_report_matrix_total">ИТОГО</string>
+    <string name="food_report_matrix_extras">Общие продукты на поход</string>
+
+    <!-- Экспорт -->
+    <string name="food_export_sheet_title">Экспорт (100% офлайн)</string>
+    <string name="food_export_hint">Без разрешения INTERNET: буфер обмена (TSV) или «Поделиться»/«Сохранить» (CSV UTF‑8 BOM, Markdown).</string>
+    <string name="food_export_tsv">Скопировать таблицу (TSV → Google Таблицы)</string>
+    <string name="food_export_tsv_sub">Вставьте в ячейку A1 — колонки разобьются сами</string>
+    <string name="food_export_csv_shop">Поделиться / Сохранить CSV (Закупка)</string>
+    <string name="food_export_csv_days">Поделиться / Сохранить CSV (Раскладка по дням)</string>
+    <string name="food_export_md">Поделиться сводкой (Markdown)</string>
+    <string name="food_export_copied">Таблица скопирована — вставьте в A1</string>
+    <string name="food_export_saved">Сохранено: %1$s</string>
+
+    <!-- Мост в списки снаряжения -->
+    <string name="food_add_to_list">Добавить в список снаряжения</string>
+    <string name="food_add_to_list_title">Добавить в какой список?</string>
+    <string name="food_inventory_item_name">Раскладка: %1$s</string>
+    <string name="food_added_to_list">Добавлено в «%1$s»</string>
+    <string name="food_updated_in_list">Вес обновлён в «%1$s»</string>
+    <string name="food_add_to_list_no_lists">Сначала создайте список снаряжения</string>
+</resources>

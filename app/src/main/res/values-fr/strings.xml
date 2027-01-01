@@ -146,6 +146,9 @@
     <string name="category_big_three">Les trois grands</string>
     <string name="category_big_three_hint">Tente (abri), sac de couchage, sac à dos</string>
     <string name="category_variable">Poids variable</string>
+    <string name="category_food">Nourriture</string>
+    <string name="category_food_hint">Catégorie cible des éléments « Plan alimentaire : … » ajoutés depuis le planificateur de repas</string>
+
     <string name="category_variable_hint">Nourriture, combustible et autres consommables — comptés à part</string>
     <string name="category_food_fuel">Nourriture et combustible</string>
     <string name="stats_title">Statistiques de la liste</string>

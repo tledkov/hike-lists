@@ -32,6 +32,8 @@ you leave home — and check things off as you pack.
 | <img alt="List statistics" src="docs/screenshots/list-stats.png" width="220"> | <img alt="Inventory" src="docs/screenshots/inventory.png" width="220"> | <img alt="Item picker" src="docs/screenshots/item-picker.png" width="220"> |
 | **Settings** | **Statistics: sublists** | **Lists: nested list** |
 | <img alt="Settings" src="docs/screenshots/settings.png" width="220"> | <img alt="Sublists in statistics" src="docs/screenshots/list-stats-sublists.png" width="220"> | <img alt="Lists in manual sort mode: Luggage and Carry-on nested under Yenisei trip" src="docs/screenshots/lists-manual.png" width="220"> |
+| **Food: planner** | **Food: report & shopping** | |
+| <img alt="Meal planner: days and meals" src="docs/screenshots/food-planner.png" width="220"> | <img alt="Food plan report: summary, chart and shopping" src="docs/screenshots/food-report.png" width="220"> | |
 
 ## User guide
 
@@ -48,10 +50,10 @@ app — your data is kept.
 
 ### First steps
 
-On the first launch HikeLists comes with sample data — 6 categories, 34 gear items
-and a hierarchical "Yenisei trip" list (with "Luggage" and "Carry-on" sublists) —
-so you can try everything right away. Edit or delete the samples
-and add your own gear.
+On the first launch HikeLists comes with sample data — 6 categories, 34 gear items,
+a hierarchical "Yenisei trip" list (with "Luggage" and "Carry-on" sublists) and the
+[food plan](#food-planning) for that trip — so you can try everything right away.
+Edit or delete the samples and add your own.
 
 ### Inventory
 
@@ -200,6 +202,58 @@ including unsaved changes.
 **Share** in the toolbar sends the report as a picture (PNG). The picture is always
 light, in both app themes, so it stays readable in any messenger.
 
+### Food planning
+
+The **Food** tab plans trail food: how many grams of each product to pack and what
+to cook on each day. Three tabs: **Plans**, **Meals** and **Products**.
+
+**Products** is the food catalog. Every product has a group (for colored stripes and
+the shopping summary — "Cereals", "Meat" and so on; the group list is editable) and
+a measure type:
+
+- **Bulk (g)** — meals are entered in grams (buckwheat, dried meat);
+- **Pieces** — meals are entered as a number of units with the weight of one unit
+  and its label (tea — 2 packs × 2 g, candy — 2 pcs × 15 g).
+
+The **"Not normalized per person"** checkbox is for whole-group products: cans of
+stew are taken as they are, regardless of the number of participants.
+
+**Meals** are reusable dishes ("Dinner 1: Buckwheat with meat") with per-serving
+ingredients, quantities and a recipe note. A meal is tagged with a meal type:
+Breakfast, Snack, Lunch or Dinner.
+
+**Plans** is the planner. Inside: a parameter bar (number of days, dates, number of
+participants), a **"Shared for the trip"** section for trip-wide products (oil, salt,
+spices) and day sections with meal slots:
+
+- tapping a slot opens the meal picker with a "was on the previous day" hint, so the
+  same dish is not repeated two days in a row;
+- weights are recalculated on the fly: serving weight, day weight, the total and the
+  average weight per day;
+- for a group, quantities of normalized products are multiplied by the number of
+  participants;
+- **Fill days with a template** assigns chosen meals to all days at once.
+
+Tapping the "Total" row opens the **food plan report**: the total weight for the group
+and per person, the average weight per day with the day spread, a chart by product
+group, the shopping summary (pieces and grams) and the "Days × Meals" table. The
+**Share** button exports offline:
+
+- the shopping table or the day schedule to the clipboard (TSV — paste into cell A1
+  of a Google Sheet and the columns split themselves);
+- as a CSV file (UTF-8) via Save/Share;
+- as a Markdown summary for your hiking group chat.
+
+**"Add to gear list"** in the planner's menu adds the plan to a
+[list](#lists) as a single "Food plan: \<name\>" entry with the total weight — and
+updates that weight when invoked again. The entry goes to the category with the
+**"Food"** flag (see [Settings](#settings)); the flag can be enabled on any category —
+where to put the plan is up to you.
+
+Food weights are always shown in metric (g, kg) — the weight-units setting does not
+affect the food screens. The sample "Yenisei trip — food" plan (7 days) is filled in
+on the first launch.
+
 ### Item picker
 
 The picker shows your whole inventory with the same search and sort. Highlighted rows
@@ -239,16 +293,17 @@ The statistics screen has its own **Share** — see [List statistics](#list-stat
   The weight itself is always stored in grams, so switching the units never loses data.
 - **Edit categories** — add, rename, recolor and delete categories. When a category is
   deleted, its items stay in the inventory under **All items** without a category —
-  open an item to assign it to another one. Two flags drive the
-  [list statistics](#list-statistics): **Big three** (tent, sleeping bag, backpack)
-  and **Variable weight** — turn it on for consumables such as food or fuel:
-  their weight is then reported separately.
+  open an item to assign it to another one. Three flags drive the
+  [list statistics](#list-statistics) and the food planner: **Big three** (tent,
+  sleeping bag, backpack), **Variable weight** (consumables such as food or fuel —
+  reported separately) and **Food** — the category for "Food plan: …" entries added
+  from the [meal planner](#food-planning).
 
 ### Backup, restore and import
 
 | Setting | What it does |
 |---|---|
-| **Backup data (ZIP)** | Saves all data — categories with their flags, items, lists with quantities, check marks, target weights and the sublist hierarchy — to a ZIP file you choose. |
+| **Backup data (ZIP)** | Saves all data — categories with their flags, items, lists with quantities, check marks, target weights and the sublist hierarchy, food catalogs and meal plans — to a ZIP file you choose. |
 | **Restore data (ZIP)** | **Replaces all current data** with the content of a backup (asks for confirmation first). Backups made by earlier versions are accepted; their categories get the default flags. |
 | **Import equipment (CSV)** | Adds items from a CSV file. The existing data is kept; imported items have no category. |
 

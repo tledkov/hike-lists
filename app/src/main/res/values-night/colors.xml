@@ -11,4 +11,15 @@
     <!-- Фон строки-заголовка; основной цвет текста в тёмной теме и так белый -->
     <color name="subtle_row_bg">#FF1E1E1E</color>
     <color name="text_primary">#FFFFFFFF</color>
+
+    <!-- «Раскладка»: бейджи типов приёмов пищи (тёмные подложки, светлый текст) -->
+    <color name="meal_badge_breakfast_bg">#3E2723</color>
+    <color name="meal_badge_breakfast_text">#FFB74D</color>
+    <color name="meal_badge_snack_bg">#311B3F</color>
+    <color name="meal_badge_snack_text">#CE93D8</color>
+    <color name="meal_badge_lunch_bg">#1B3822</color>
+    <color name="meal_badge_lunch_text">#A5D6A7</color>
+    <color name="meal_badge_dinner_bg">#172E45</color>
+    <color name="meal_badge_dinner_text">#90CAF9</color>
+    <color name="food_divider">#2C2C2C</color>
 </resources>

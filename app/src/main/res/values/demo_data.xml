@@ -62,4 +62,46 @@
     <string name="demo_item_gas_canister_desc">Butane-propane mix</string>
     <string name="demo_item_trail_food">Trail food, 1 day</string>
     <string name="demo_item_trail_food_desc">Lunch, snacks and dinner</string>
+
+    <!-- ==================== «Раскладка»: демо-справочники и раскладка ==================== -->
+    <string name="demo_food_group_cereals">Cereals &amp; pasta</string>
+    <string name="demo_food_group_protein">Meat &amp; protein</string>
+    <string name="demo_food_group_veggies">Veggies &amp; dried fruit</string>
+    <string name="demo_food_group_sweets">Sweets &amp; snacks</string>
+    <string name="demo_food_group_drinks">Drinks</string>
+    <string name="demo_food_group_fats">Oil &amp; spices</string>
+
+    <string name="demo_food_p_buckwheat">Buckwheat</string>
+    <string name="demo_food_p_oats">Oat flakes</string>
+    <string name="demo_food_p_couscous">Couscous</string>
+    <string name="demo_food_p_dried_meat">Dried meat</string>
+    <string name="demo_food_p_chicken">Freeze-dried chicken</string>
+    <string name="demo_food_p_cheese">Hard cheese</string>
+    <string name="demo_food_p_veggies">Dried veggies</string>
+    <string name="demo_food_p_raisins">Raisins / berries</string>
+    <string name="demo_food_p_candy">Candy A</string>
+    <string name="demo_food_p_nuts">Roasted nuts</string>
+    <string name="demo_food_p_bar">Chocolate bar</string>
+    <string name="demo_food_p_tea">Tea</string>
+    <string name="demo_food_p_coffee">Coffee 3-in-1</string>
+    <string name="demo_food_p_milk">Milk powder</string>
+    <string name="demo_food_p_ghee">Ghee butter</string>
+    <string name="demo_food_p_salt">Salt &amp; spices</string>
+
+    <string name="demo_food_m_dinner1">Dinner 1: Buckwheat with meat</string>
+    <string name="demo_food_m_dinner1_desc">Boil 15 min, add dried meat 5 min before done</string>
+    <string name="demo_food_m_dinner2">Dinner 2: Couscous with chicken</string>
+    <string name="demo_food_m_dinner2_desc">Pour boiling water 1:2, rest 7 min</string>
+    <string name="demo_food_m_breakfast1">Breakfast 1: Oatmeal with raisins</string>
+    <string name="demo_food_m_breakfast1_desc">Pour boiling water, add milk powder and raisins</string>
+    <string name="demo_food_m_snack1">Snack 1: Pocket set</string>
+    <string name="demo_food_m_snack1_desc">On the move, eat every 1.5–2 hours</string>
+    <string name="demo_food_m_lunch1">Lunch 1: Cheese and meat</string>
+    <string name="demo_food_m_lunch1_desc">No cooking, with tea at the long break</string>
+
+    <string name="demo_food_unit_pc">pc</string>
+    <string name="demo_food_unit_pack">pack</string>
+
+    <string name="demo_food_plan_yenisei">Yenisei trip — food</string>
+    <string name="demo_food_plan_yenisei_desc">7 days, food for 1 person</string>
 </resources>

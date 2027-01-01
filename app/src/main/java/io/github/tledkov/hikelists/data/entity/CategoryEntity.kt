@@ -24,6 +24,12 @@ data class CategoryEntity(
     /** Переменный (расходуемый) вес — еда, топливо и т. п.; для статистики. */
     @ColumnInfo(defaultValue = "0")
     val isVariable: Boolean = false,
+    /**
+     * Категория «Еда» — куда попадают предметы «Раскладка: …» при добавлении
+     * раскладки в список снаряжения. defaultValue повторяет миграцию 7→8.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val isFood: Boolean = false,
 ) {
     companion object {
         const val TABLE_NAME = "category"

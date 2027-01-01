@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Строки модуля «Раскладка питания». Дефолт — английский, русский — в values-ru;
+    остальные локали до перевода используют английский фолбэк (паттерн demo_data.xml).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+
+    <!-- Вкладка -->
+    <string name="navigation_food">Food</string>
+    <string name="food_tab_plans">Plans</string>
+    <string name="food_tab_meals">Meals</string>
+    <string name="food_tab_products">Products</string>
+    <string name="food_new_plan">New food plan</string>
+    <string name="food_new_meal">New meal option</string>
+    <string name="food_new_product">New product</string>
+    <string name="food_groups_manage">Food groups</string>
+    <string name="food_filter_all">All</string>
+    <string name="food_plans_empty">No food plans yet</string>
+    <string name="food_meals_empty">No meal options yet</string>
+    <string name="food_products_empty">No products yet</string>
+
+    <!-- Еда всегда в метрике (г/кг), настройка единиц веса на food-экраны не влияет -->
+    <string name="food_unit_g">%1$d g</string>
+    <string name="food_unit_kg">kg</string>
+
+    <!-- Карточка раскладки -->
+    <string name="food_plan_meta">%1$d days · %2$d pers. · ~%3$d g/day</string>
+    <string name="food_plan_menu_report">Report</string>
+
+    <!-- Типы приёмов пищи -->
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_snack">Snack</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+
+    <!-- Варианты меню -->
+    <string name="food_meal_count">%1$d items</string>
+    <string name="food_meal_editor_new">New meal option</string>
+    <string name="food_meal_editor_edit">Meal option</string>
+    <string name="food_meal_name_hint">Meal name</string>
+    <string name="food_meal_type_hint">Meal type</string>
+    <string name="food_meal_recipe_hint">Recipe / notes</string>
+    <string name="food_meal_serving_weight">Per serving: %1$s</string>
+    <string name="food_meal_products_count">%1$d products</string>
+    <string name="food_meal_ingredients_hint">Tap a row to change the quantity</string>
+    <string name="food_delete_meal_confirm">This meal option will also be cleared from %1$d assigned day slot(s).</string>
+
+    <!-- Пикер продуктов -->
+    <string name="food_pick_products">Choose products</string>
+    <string name="food_pick_create">Create product</string>
+
+    <!-- Продукты -->
+    <string name="food_product_info_weight">Bulk (grams)</string>
+    <string name="food_product_info_piece">1 %1$s = %2$d g</string>
+    <string name="food_product_editor_new">New product</string>
+    <string name="food_product_editor_edit">Edit product</string>
+    <string name="food_product_name_hint">Product name</string>
+    <string name="food_product_group_hint">Food group</string>
+    <string name="food_product_group_none">No group</string>
+    <string name="food_product_measure_hint">Measure</string>
+    <string name="food_measure_weight">Bulk (g)</string>
+    <string name="food_measure_piece">Pieces</string>
+    <string name="food_product_unit_weight_hint">Weight of 1 unit, g</string>
+    <string name="food_product_unit_label_hint">Unit label (pc, pack…)</string>
+    <string name="food_product_not_normalized">Not normalized per person</string>
+    <string name="food_product_not_normalized_hint">Quantity is taken for the whole trip (e.g. cans for the whole group)</string>
+    <string name="food_product_description_hint">Notes</string>
+    <string name="food_delete_product_confirm">The product will be deleted with its uses: %1$d ingredient row(s), %2$d shared-entry row(s).</string>
+
+    <!-- Типы продуктов -->
+    <string name="food_group_new">New food group</string>
+    <string name="food_group_name_hint">Group name</string>
+    <string name="food_delete_group_confirm">Products will keep, but lose this group (become “no group”).</string>
+
+    <!-- Редактор раскладки -->
+    <string name="food_plan_params_days">%1$d d</string>
+    <string name="food_plan_participants">%1$d pers.</string>
+    <string name="food_plan_total">Total: %1$s</string>
+    <string name="food_plan_per_day">~%1$d g/day</string>
+    <string name="food_plan_extras">Shared for the trip</string>
+    <string name="food_plan_extras_hint">oil, salt, spices</string>
+    <string name="food_day_label">Day %1$d</string>
+    <string name="food_slot_empty">Choose a meal…</string>
+    <string name="food_add_meal">Add meal</string>
+    <string name="food_add_day">Add day</string>
+    <string name="food_slot_clear">Clear assignment</string>
+    <string name="food_slot_selected">Selected</string>
+    <string name="food_slot_was_before">was on day %1$d</string>
+    <string name="food_slot_pick_create">Create meal option…</string>
+    <string name="food_apply_template">Fill days with a template</string>
+    <string name="food_template_title">Fill days with meals</string>
+    <string name="food_template_hint">Pick a meal for each meal type — it will be assigned to every day. Existing slots of that type are replaced.</string>
+    <string name="food_template_none">— none —</string>
+    <string name="food_apply">Apply</string>
+    <string name="food_plan_reduce_days_confirm">Days %1$d–%2$d still have assigned meals. Reduce anyway?</string>
+    <string name="food_delete_plan_confirm">Delete this food plan and all its assignments?</string>
+
+    <!-- Мета раскладки -->
+    <string name="food_plan_meta_editor">Edit plan</string>
+    <string name="food_plan_name_hint">Plan name</string>
+    <string name="food_plan_description_hint">Description</string>
+    <string name="food_plan_days_hint">Days</string>
+    <string name="food_plan_participants_hint">Participants</string>
+    <string name="food_plan_start_date">Start date (optional)</string>
+    <string name="food_clear_date">Clear</string>
+
+    <!-- Отчёт -->
+    <string name="food_report_title">Food plan report</string>
+    <string name="food_report_tab_shop">Shopping &amp; summary</string>
+    <string name="food_report_tab_matrix">Day table</string>
+    <string name="food_report_total">Total (%1$d pers.)</string>
+    <string name="food_report_total_sub_per_person">%1$s per person</string>
+    <string name="food_report_total_sub_extras">incl. shared %1$s</string>
+    <string name="food_report_avg">Average per day</string>
+    <string name="food_report_avg_sub">per person · days: %1$d–%2$d g</string>
+    <string name="food_report_donut_center">in shopping</string>
+    <string name="food_report_matrix_total">TOTAL</string>
+    <string name="food_report_matrix_extras">Shared products</string>
+
+    <!-- Экспорт -->
+    <string name="food_export_sheet_title">Export (100% offline)</string>
+    <string name="food_export_hint">No INTERNET permission: via clipboard (TSV) or Share/Save (CSV UTF‑8 BOM, Markdown).</string>
+    <string name="food_export_tsv">Copy table (TSV → Google Sheets)</string>
+    <string name="food_export_tsv_sub">Paste into cell A1 — columns split automatically</string>
+    <string name="food_export_csv_shop">Share / Save CSV (Shopping)</string>
+    <string name="food_export_csv_days">Share / Save CSV (Day schedule)</string>
+    <string name="food_export_md">Share summary (Markdown)</string>
+    <string name="food_export_copied">Table copied — paste into A1</string>
+    <string name="food_export_saved">Saved: %1$s</string>
+
+    <!-- Мост в списки снаряжения -->
+    <string name="food_add_to_list">Add to gear list</string>
+    <string name="food_add_to_list_title">Add to which list?</string>
+    <string name="food_inventory_item_name">Food plan: %1$s</string>
+    <string name="food_added_to_list">Added to “%1$s”</string>
+    <string name="food_updated_in_list">Weight updated in “%1$s”</string>
+    <string name="food_add_to_list_no_lists">Create a gear list first</string>
+</resources>

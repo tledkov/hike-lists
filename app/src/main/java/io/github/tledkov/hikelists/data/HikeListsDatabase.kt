@@ -9,9 +9,17 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
+import io.github.tledkov.hikelists.data.entity.FoodGroupEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanExtraEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanSlotEntity
+import io.github.tledkov.hikelists.data.entity.FoodProductEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionIngredientEntity
 import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
+import io.github.tledkov.hikelists.domain.food.MealType
 import kotlinx.coroutines.runBlocking
 
 @Database(
@@ -19,9 +27,16 @@ import kotlinx.coroutines.runBlocking
         ItemEntity::class,
         CategoryEntity::class,
         ItemsListEntity::class,
-        RelationItemToItemsListEntity::class
+        RelationItemToItemsListEntity::class,
+        FoodGroupEntity::class,
+        FoodProductEntity::class,
+        MealOptionEntity::class,
+        MealOptionIngredientEntity::class,
+        FoodPlanEntity::class,
+        FoodPlanExtraEntity::class,
+        FoodPlanSlotEntity::class
     ],
-    version = 7
+    version = 8
 )
 abstract class HikeListsDatabase : RoomDatabase() {
 
@@ -32,6 +47,14 @@ abstract class HikeListsDatabase : RoomDatabase() {
     abstract fun itemListsDao(): ItemListsDao
 
     abstract fun relationItemToItemListsDao(): RelationItemToItemListsDao
+
+    abstract fun foodGroupDao(): FoodGroupDao
+
+    abstract fun foodProductDao(): FoodProductDao
+
+    abstract fun mealOptionDao(): MealOptionDao
+
+    abstract fun foodPlanDao(): FoodPlanDao
 
     companion object {
         private const val DATABASE_NAME = "hiking-list.db"
@@ -129,6 +152,61 @@ abstract class HikeListsDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 7 → 8: модуль «Раскладка питания» — 7 новых таблиц (справочники продуктов
+         * и типов, варианты меню с ингредиентами, раскладки со слотами и «Общим на
+         * поход») и флаг категории «Еда». Существующие таблицы не трогаются
+         * (кроме добавления колонки) — меньше риска на живых БД; связей (FK) нет,
+         * целостность держит код репозиториев.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE food_group (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "name TEXT NOT NULL, color INTEGER NOT NULL, sortOrder INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE food_product (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, foodGroupId INTEGER, " +
+                        "name TEXT NOT NULL, measureType TEXT NOT NULL, unitWeightGr INTEGER NOT NULL, " +
+                        "pieceUnitLabel TEXT NOT NULL, notNormalizedPerPerson INTEGER NOT NULL, " +
+                        "description TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE meal_option (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, " +
+                        "mealType TEXT NOT NULL, description TEXT NOT NULL, savedAt INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE meal_option_ingredient (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, mealOptionId INTEGER NOT NULL, " +
+                        "foodProductId INTEGER NOT NULL, quantity INTEGER NOT NULL, sortOrder INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE food_plan (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, " +
+                        "description TEXT NOT NULL, color INTEGER NOT NULL, daysCount INTEGER NOT NULL, " +
+                        "participantsCount INTEGER NOT NULL, startDate INTEGER, savedAt INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE food_plan_extra (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, foodPlanId INTEGER NOT NULL, " +
+                        "foodProductId INTEGER NOT NULL, quantity INTEGER NOT NULL, sortOrder INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE food_plan_slot (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, foodPlanId INTEGER NOT NULL, " +
+                        "dayNumber INTEGER NOT NULL, mealType TEXT NOT NULL, mealOptionId INTEGER, " +
+                        "sortOrder INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
+                        "ADD COLUMN isFood INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: HikeListsDatabase? = null
 
@@ -140,7 +218,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
         fun buildDatabase(context: Context): HikeListsDatabase {
             return Room
                 .databaseBuilder(context, HikeListsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 // Деструктивный фоллбэк — только при даунгрейде (БД более новой
                 // версии открыли старой сборкой). При апгрейде без миграции Room
                 // падает: забыть миграцию больше нельзя «молча», ценой данных.
@@ -298,6 +376,91 @@ abstract class HikeListsDatabase : RoomDatabase() {
             insertRelation(db, itemId = 15, listId = 2)
             insertRelation(db, itemId = 5, listId = 2)
             insertRelation(db, itemId = 24, listId = 2)
+
+            // --- Демо «Раскладка питания» (фаза 17): справочники + раскладка
+            // Енисея — как в прототипе food-template.html (3 035 г/1 чел.).
+            // Сеется в общий fresh-install сид: у обновившихся пользователей
+            // демо-еды нет, чтобы не засорять реальный справочник.
+            insertFoodGroup(db, context, id = 1, nameRes = R.string.demo_food_group_cereals, color = 0xFFFFB74D.toInt(), sortOrder = 0)
+            insertFoodGroup(db, context, id = 2, nameRes = R.string.demo_food_group_protein, color = 0xFFE57373.toInt(), sortOrder = 1)
+            insertFoodGroup(db, context, id = 3, nameRes = R.string.demo_food_group_veggies, color = 0xFFAED581.toInt(), sortOrder = 2)
+            insertFoodGroup(db, context, id = 4, nameRes = R.string.demo_food_group_sweets, color = 0xFFBA68C8.toInt(), sortOrder = 3)
+            insertFoodGroup(db, context, id = 5, nameRes = R.string.demo_food_group_drinks, color = 0xFF64B5F6.toInt(), sortOrder = 4)
+            insertFoodGroup(db, context, id = 6, nameRes = R.string.demo_food_group_fats, color = 0xFFFFD54F.toInt(), sortOrder = 5)
+
+            insertFoodProduct(db, context, id = 1, groupId = 1, nameRes = R.string.demo_food_p_buckwheat)
+            insertFoodProduct(db, context, id = 2, groupId = 1, nameRes = R.string.demo_food_p_oats)
+            insertFoodProduct(db, context, id = 3, groupId = 1, nameRes = R.string.demo_food_p_couscous)
+            insertFoodProduct(db, context, id = 4, groupId = 2, nameRes = R.string.demo_food_p_dried_meat)
+            insertFoodProduct(db, context, id = 5, groupId = 2, nameRes = R.string.demo_food_p_chicken)
+            insertFoodProduct(db, context, id = 6, groupId = 2, nameRes = R.string.demo_food_p_cheese)
+            insertFoodProduct(db, context, id = 7, groupId = 3, nameRes = R.string.demo_food_p_veggies)
+            insertFoodProduct(db, context, id = 8, groupId = 3, nameRes = R.string.demo_food_p_raisins)
+            insertFoodProduct(db, context, id = 9, groupId = 4, nameRes = R.string.demo_food_p_candy,
+                measureType = "PIECE", unitWeightGr = 15, pieceUnitLabelRes = R.string.demo_food_unit_pc)
+            insertFoodProduct(db, context, id = 10, groupId = 4, nameRes = R.string.demo_food_p_nuts)
+            insertFoodProduct(db, context, id = 11, groupId = 4, nameRes = R.string.demo_food_p_bar,
+                measureType = "PIECE", unitWeightGr = 40, pieceUnitLabelRes = R.string.demo_food_unit_pc)
+            insertFoodProduct(db, context, id = 12, groupId = 5, nameRes = R.string.demo_food_p_tea,
+                measureType = "PIECE", unitWeightGr = 2, pieceUnitLabelRes = R.string.demo_food_unit_pack)
+            insertFoodProduct(db, context, id = 13, groupId = 5, nameRes = R.string.demo_food_p_coffee,
+                measureType = "PIECE", unitWeightGr = 15, pieceUnitLabelRes = R.string.demo_food_unit_pack)
+            insertFoodProduct(db, context, id = 14, groupId = 5, nameRes = R.string.demo_food_p_milk)
+            insertFoodProduct(db, context, id = 15, groupId = 6, nameRes = R.string.demo_food_p_ghee)
+            insertFoodProduct(db, context, id = 16, groupId = 6, nameRes = R.string.demo_food_p_salt)
+
+            insertMealOption(db, context, id = 1, nameRes = R.string.demo_food_m_dinner1, descRes = R.string.demo_food_m_dinner1_desc,
+                mealType = MealType.DINNER,
+                ingredients = listOf(1 to 90, 4 to 35, 7 to 5, 12 to 2, 9 to 2))
+            insertMealOption(db, context, id = 2, nameRes = R.string.demo_food_m_dinner2, descRes = R.string.demo_food_m_dinner2_desc,
+                mealType = MealType.DINNER,
+                ingredients = listOf(3 to 95, 5 to 40, 7 to 8, 12 to 2, 9 to 2))
+            insertMealOption(db, context, id = 3, nameRes = R.string.demo_food_m_breakfast1, descRes = R.string.demo_food_m_breakfast1_desc,
+                mealType = MealType.BREAKFAST,
+                ingredients = listOf(2 to 80, 14 to 20, 8 to 25, 13 to 1))
+            insertMealOption(db, context, id = 4, nameRes = R.string.demo_food_m_snack1, descRes = R.string.demo_food_m_snack1_desc,
+                mealType = MealType.SNACK,
+                ingredients = listOf(10 to 50, 11 to 1, 8 to 20))
+            insertMealOption(db, context, id = 5, nameRes = R.string.demo_food_m_lunch1, descRes = R.string.demo_food_m_lunch1_desc,
+                mealType = MealType.LUNCH,
+                ingredients = listOf(6 to 40, 4 to 20, 12 to 1))
+
+            // Раскладка: день 1 — перекус + ужин; дни 2–6 — полный набор
+            // (ужин 1/2 чередуются); день 7 — завтрак + перекус. «Общее на
+            // поход»: масло 70 г + соль 35 г. Сохранена сейчас — сверху списка.
+            val slots = mutableListOf<FoodPlanSlotEntity>()
+            fun slot(day: Int, mealType: MealType, optionId: Int, order: Int) {
+                slots.add(FoodPlanSlotEntity(id = 0, foodPlanId = 1, dayNumber = day, mealType = mealType.name, mealOptionId = optionId, sortOrder = order))
+            }
+            slot(1, MealType.SNACK, 4, 0)
+            slot(1, MealType.DINNER, 1, 1)
+            for (day in 2..6) {
+                slot(day, MealType.BREAKFAST, 3, 0)
+                slot(day, MealType.SNACK, 4, 1)
+                slot(day, MealType.LUNCH, 5, 2)
+                slot(day, MealType.DINNER, if (day % 2 == 0) 1 else 2, 3)
+            }
+            slot(7, MealType.BREAKFAST, 3, 0)
+            slot(7, MealType.SNACK, 4, 1)
+            db.foodPlanDao().upsertSlots(slots)
+            db.foodPlanDao().upsertExtras(
+                listOf(
+                    FoodPlanExtraEntity(id = 0, foodPlanId = 1, foodProductId = 15, quantity = 70, sortOrder = 0),
+                    FoodPlanExtraEntity(id = 0, foodPlanId = 1, foodProductId = 16, quantity = 35, sortOrder = 1),
+                )
+            )
+            db.foodPlanDao().upsert(
+                FoodPlanEntity(
+                    id = 1,
+                    name = context.getString(R.string.demo_food_plan_yenisei),
+                    description = context.getString(R.string.demo_food_plan_yenisei_desc),
+                    color = 0xFF4DB6AC.toInt(),
+                    daysCount = 7,
+                    participantsCount = 1,
+                    startDate = null,
+                    savedAt = now,
+                )
+            )
         }
 
         private suspend fun insertCategory(
@@ -379,6 +542,72 @@ abstract class HikeListsDatabase : RoomDatabase() {
         ) {
             db.relationItemToItemListsDao().upsert(
                 RelationItemToItemsListEntity(id = 0, itemId = itemId, listId = listId, count = count, checked = checked)
+            )
+        }
+
+        private suspend fun insertFoodGroup(
+            db: HikeListsDatabase,
+            context: Context,
+            id: Int,
+            nameRes: Int,
+            color: Int,
+            sortOrder: Int,
+        ) {
+            db.foodGroupDao().upsert(
+                FoodGroupEntity(
+                    id = id,
+                    name = context.getString(nameRes),
+                    color = color,
+                    sortOrder = sortOrder,
+                )
+            )
+        }
+
+        private suspend fun insertFoodProduct(
+            db: HikeListsDatabase,
+            context: Context,
+            id: Int,
+            groupId: Int,
+            nameRes: Int,
+            measureType: String = "WEIGHT",
+            unitWeightGr: Int = 0,
+            pieceUnitLabelRes: Int = 0,
+        ) {
+            db.foodProductDao().upsert(
+                FoodProductEntity(
+                    id = id,
+                    foodGroupId = groupId,
+                    // Имя продукта — ресурс локали устройства на момент сида.
+                    name = context.getString(nameRes),
+                    measureType = measureType,
+                    unitWeightGr = unitWeightGr,
+                    pieceUnitLabel = if (pieceUnitLabelRes == 0) "" else context.getString(pieceUnitLabelRes),
+                )
+            )
+        }
+
+        private suspend fun insertMealOption(
+            db: HikeListsDatabase,
+            context: Context,
+            id: Int,
+            nameRes: Int,
+            descRes: Int,
+            mealType: MealType,
+            ingredients: List<Pair<Int, Int>>,
+        ) {
+            db.mealOptionDao().upsert(
+                MealOptionEntity(
+                    id = id,
+                    name = context.getString(nameRes),
+                    mealType = mealType.name,
+                    description = context.getString(descRes),
+                    savedAt = 0,
+                )
+            )
+            db.mealOptionDao().upsertIngredients(
+                ingredients.mapIndexed { order, (productId, quantity) ->
+                    MealOptionIngredientEntity(id = 0, mealOptionId = id, foodProductId = productId, quantity = quantity, sortOrder = order)
+                }
             )
         }
     }

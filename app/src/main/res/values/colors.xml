@@ -39,4 +39,20 @@
     <!-- Launcher icon -->
     <color name="ic_launcher_background">#26A69A</color>
 
+    <!-- «Раскладка»: бейджи типов приёмов пищи (прототип food-template.html) -->
+    <color name="meal_badge_breakfast_bg">#FFF3E0</color>
+    <color name="meal_badge_breakfast_text">#E65100</color>
+    <color name="meal_badge_snack_bg">#F3E5F5</color>
+    <color name="meal_badge_snack_text">#7B1FA2</color>
+    <color name="meal_badge_lunch_bg">#E8F5E9</color>
+    <color name="meal_badge_lunch_text">#2E7D32</color>
+    <color name="meal_badge_dinner_bg">#E3F2FD</color>
+    <color name="meal_badge_dinner_text">#1565C0</color>
+    <color name="meal_stripe_breakfast">#FFB74D</color>
+    <color name="meal_stripe_snack">#BA68C8</color>
+    <color name="meal_stripe_lunch">#AED581</color>
+    <color name="meal_stripe_dinner">#64B5F6</color>
+    <color name="meal_extras_dot">#FFD54F</color>
+    <color name="food_divider">#E4E6EB</color>
+
 </resources>

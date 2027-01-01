@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Карточка раскладки: полоска цвета, имя, мета (дни/чел/средний), время
+     сохранения; справа — вес на 1 человека. Рамка карточек — как во вкладке
+     «Списки» (paddingTop 16dp у строки, 16dp снизу даёт RecyclerView). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="0dp"
+    android:paddingEnd="16dp"
+    android:paddingStart="16dp"
+    android:paddingTop="16dp">
+
+    <View
+        android:id="@+id/food_plan_card_color"
+        android:layout_width="8dp"
+        android:layout_height="0dp"
+        android:background="@color/category_primary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/food_plan_card_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toStartOf="@+id/food_plan_card_weight"
+        app:layout_constraintStart_toEndOf="@id/food_plan_card_color"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Поход на Енисей — питание" />
+
+    <TextView
+        android:id="@+id/food_plan_card_meta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:textColor="?android:attr/textColorSecondary"
+        app:layout_constraintEnd_toStartOf="@id/food_plan_card_weight"
+        app:layout_constraintStart_toEndOf="@id/food_plan_card_color"
+        app:layout_constraintTop_toBottomOf="@id/food_plan_card_name"
+        tools:text="7 дн. · 1 чел. · ~434 г/день" />
+
+    <TextView
+        android:id="@+id/food_plan_card_saved_at"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/food_plan_card_color"
+        app:layout_constraintTop_toBottomOf="@id/food_plan_card_meta"
+        tools:text="Jan 1, 2027, 10:15 AM"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/food_plan_card_weight"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="3.04 kg" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

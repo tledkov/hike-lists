@@ -144,6 +144,9 @@
     <string name="category_big_three">三大件</string>
     <string name="category_big_three_hint">帐篷（庇护所）、睡袋、背包</string>
     <string name="category_variable">变量重量</string>
+    <string name="category_food">食物</string>
+    <string name="category_food_hint">从餐饮计划中添加的“餐饮计划：…”条目的目标分类</string>
+
     <string name="category_variable_hint">食物、燃料等消耗品单独计算</string>
     <string name="category_food_fuel">食物与燃料</string>
     <string name="stats_title">列表统计</string>

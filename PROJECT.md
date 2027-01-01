@@ -33,11 +33,12 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - **Схема Room** выгружается Room Gradle plugin (`androidx.room` 2.8.5, в root и app
   `plugins`; `room { schemaDirectory("$projectDir/schemas") }` в `app/build.gradle.kts`)
   в `app/schemas/…/HikeListsDatabase/<n>.json` — хранится в git. На AGP 9.5 завёлся.
-- **Тесты** (102 unit-теста в 10 классах + 3 класса androidTest, все зелёные):
+- **Тесты** (131 unit-тест в 15 классах + 3 класса androidTest, все зелёные):
     - `./gradlew :app:testDebugUnitTest` — JUnit4 + Robolectric 4.18.1:
     `WeightTest`, `WeightInputTest`, `InventoryListTest`, `ListStatsTest`, `ListTreeTest`,
     `CatalogFilterTest`, `CsvUtilTest` (чистый JVM), `SettingsRepositoryTest`,
-    `BackupRepositoryTest`, `MigrationTest`, `InventoryListRepositoryTest` (Robolectric).
+    `BackupRepositoryTest`, `MigrationTest`, `InventoryListRepositoryTest` (Robolectric),
+    `FoodMathTest`, `FoodPlanExportTest`, `FoodPlanBridgeTest` (модуль «Раскладка»).
     В `build.gradle.kts`: `isIncludeAndroidResources = true` и
     `--add-opens java.base/java.io=ALL-UNNAMED` (+ `java.util`) для юнит-тестов.
   - `./gradlew :app:connectedDebugAndroidTest` — нужен эмулятор/устройство:
@@ -173,23 +174,28 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `SettingsRepository` — object на SharedPreferences (`init` в App.kt); синхронный,
   не реактивный: экраны перечитывают при пересоздании вьюхи. Ключи: `weightUnit`,
   `listsSort` (режим сортировки вкладки «Списки», дефолт — по дате).
-- `BackupRepository` — backup/restore ZIP (4 CSV + `manifest.txt`, `schemaVersion=7`;
+- `BackupRepository` — backup/restore ZIP (11 CSV + `manifest.txt`, `schemaVersion=8`;
   `items_list.csv` — 8 колонок, последняя `manualOrder`; `item.csv` — 5 колонок,
-  `img` удалено в v7); restore = полная замена в
+  `img` удалено в v7; с v8 — `food_group/food_product/meal_option/
+  meal_option_ingredient/food_plan/food_plan_extra/food_plan_slot.csv`);
+  restore = полная замена в
   транзакции с валидацией ссылок + `sanitizePaths` (битые цепочки предков → корни);
   заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7/8
   колонок → флаги/время/лимит/path по умолчанию) и новые; заголовок `item.csv`
-  с `img` (копии до v6) принимается, колонка отбрасывается; `importEquipment` — CSV
+  с `img` (копии до v6) принимается, колонка отбрасывается; food-файлы в копиях
+  до v8 отсутствуют — допустимо (таблицы остаются пустыми); `importEquipment` — CSV
   с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
   категории).
 - `data/csv/CsvUtil` (`line`/`rows`).
-- `HikeListsDatabase`: **version 7** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
+- `HikeListsDatabase`: **version 8** + `MIGRATION_2_3` (флаги категорий `isBigThree`/`isVariable`, `savedAt`),
   `MIGRATION_3_4` (`targetGr`), `MIGRATION_4_5` (`path TEXT NOT NULL DEFAULT ''`),
   `MIGRATION_5_6` (`manualOrder INTEGER NOT NULL DEFAULT 0`, затем UPDATE —
   плоский индекс текущего порядка `savedAt DESC, id ASC`: ручная сортировка
   ничего не переставляет), `MIGRATION_6_7` (удаление спящего `item.img`
   копией таблицы — `ALTER TABLE DROP COLUMN` требует SQLite 3.35+, на
-  minSdk 26 встроенный SQLite старее) —
+  minSdk 26 встроенный SQLite старее), `MIGRATION_7_8` (7 таблиц модуля
+  «Раскладка» + `category.isFood`; только CREATE/ALTER ADD — существующие
+  таблицы не трогаются) —
   настоящие миграции (приложение опубликовано, destructive стёр бы данные);
   `fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)` — при апгрейде
   **без** миграции Room падает (см. граблю 20). Внешних ключей в схеме НЕТ —
@@ -514,9 +520,51 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     Записанные через sqlite3 данные видимы приложению, но чтобы UI их
     показал — `am force-stop` + `am start`. ЧИТАТЬ через sqlite3 можно
     свободно (WAL — см. 36).
+38. **Room `@Upsert` на СУЩЕСТВУЮЩЕЙ строке возвращает -1, а не rowId**
+    (update-ветка). `savePlan`/`saveOption` брали `.toInt()` от результата:
+    повторный Save существующего плана давал id=-1 → «план не найден» в
+    мосте «Раскладка → список» (поймано 2027-01-01 на эмуляторе; до fix
+    вторые Save вариантов меню молча теряли id тоже). Правило: id брать
+    из entity (`if (entity.id != 0) entity.id else rowId.toInt()`).
+39. **Тулбар с `ThemeOverlay.MaterialComponents.Dark.ActionBar` + overflow-пункты
+    = БЕЛЫЙ popup** (текст и иконки невидимы на белой панели; пункты есть в
+    uiautomator dump). Правило (как в `list_main_edit.xml`): тулбары с
+    overflow — БЕЗ Dark-оверлея; заголовок и нав-иконка всё равно белые
+    (colorOnPrimarySurface / iconTint в коде), never-пунктам —
+    `app:iconTint="?attr/colorControlNormal"`. Тулбары без overflow
+    (категории, пикер предметов) Dark-оверлей держат.
+40. **uiautomator dump закрывает toolbar-overflow popup** (AlertDialog
+    дампится безопасно) и пункт popup после закрытия тапом «по памяти»
+    не гарантирован: координаты пунктов popup — из dump pp-файла,
+    снимаемого ДО закрытия; надёжнее тапать сразу после открытия меню.
 
-## Состояние (2026-12-31)
+## Состояние (2027-01-01)
 
+- **Фаза 17: «Раскладка питания» (2027-01-01, НЕ закоммичено; ветка
+  `feature/food`).** Новая 4-я вкладка BottomNav «Раскладка» (хаб с 3 табами:
+  Раскладки | Меню | Продукты), Room v7→v8 (7 таблиц + `category.isFood`,
+  миграция и тест на живой БД), домен `domain/food` (FoodMath/FoodPlanExport,
+  чистый Kotlin, 19 JVM-тестов; фикстура = прототип: 3 035 г, дни 250–489),
+  редакторы варианта меню (черновик+CAB+кластеры ±) и продукта (Навес/Штуки,
+  `notNormalizedPerPerson`), пикер продуктов (target=meal|extras), справочник
+  типов (копия категорий), планировщик по дням (слоты, «Общее на поход»,
+  BottomSheet выбора меню с «было в ДN-1», шаблон, мета: дни/участники/дата),
+  отчёт (KPI+донат `CategoryDonutChart`+закупка по группам; матрица
+  «Дни×Приёмы»), экспорт (TSV→буфер; CSV UTF-8 BOM через SAF; Markdown→Share),
+  мост в инвентарь: «Добавить в список снаряжения» → одна позиция
+  «Раскладка: \<имя\>» весом на группу в первой категории с флагом «Еда»
+  (повтор — обновление веса без дубля; чекбокс «Еда» в диалоге категории).
+  Демо-сид (только fresh-install): 6 типов + 16 продуктов + 5 меню + раскладка
+  Енисея (как в прототипе). Бэкап v8 (+7 CSV, приём копий ≤7). Пойманы и
+  закрыты грабли 38 (Upsert −1), 39 (Dark-оверлей → белый popup), 40 (dump
+  закрывает popup). Скриншоты: `docs/screenshots{,/ru}/food-{plans,planner,
+  report}.png` (светлая, метрика). Сборка, 131 юнит-тест, lint — зелёные.
+  food_strings.xml — en+ru (остальные локали — en-фолбэк, паттерн
+  demo_data; полный перевод перед релизом). Не проверено: поворот экрана,
+  connectedDebugAndroidTest, путь обновления через RuStore.
+
+- **Фазы 14–16 — закоммичены** (PR #12 `47d2c18`, `8d4fb66`; записи ниже
+  устарели в части «НЕ закоммичено»).
 - **Фаза 16: удаление спящего поля img (2026-12-31, НЕ закоммичено).**
   Домен/entity/мапперы/`EditItemFragment` без `img`; миграция 6→7 копией
   таблицы (`DROP COLUMN` недоступен на minSdk 26), схема `7.json`;

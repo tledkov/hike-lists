@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_plan_report"
+        android:icon="@drawable/baseline_bar_chart_24"
+        android:title="@string/food_plan_menu_report"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_plan_save"
+        android:icon="@drawable/baseline_save_24"
+        android:title="@string/save"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+
+    <!-- Пункты overflow: тинт темы — иначе белые векторы/текст на светлой панели (грабля 27). -->
+    <item
+        android:id="@+id/action_plan_meta"
+        android:icon="@drawable/baseline_edit_24"
+        android:title="@string/food_plan_meta_editor"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_plan_template"
+        android:icon="@drawable/baseline_content_copy_24"
+        android:title="@string/food_apply_template"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_plan_add_to_list"
+        android:icon="@drawable/baseline_checklist_rtl_24"
+        android:title="@string/food_add_to_list"
+        android:visible="false"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_plan_delete"
+        android:icon="@drawable/baseline_delete_24"
+        android:title="@string/delete"
+        android:visible="false"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
+</menu>
