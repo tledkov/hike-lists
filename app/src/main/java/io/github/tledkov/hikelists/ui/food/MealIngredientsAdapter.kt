@@ -20,6 +20,7 @@ class MealIngredientsAdapter(
     private val onRowClick: () -> Unit,
     private val onQuantityChange: (index: Int, delta: Int) -> Unit,
     private val onLongClick: (index: Int) -> Unit,
+    private val onToggleSelect: (index: Int) -> Unit,
 ) : RecyclerView.Adapter<MealIngredientsAdapter.ViewHolder>() {
 
     data class IngredientRow(
@@ -62,8 +63,6 @@ class MealIngredientsAdapter(
         notifyDataSetChanged()
     }
 
-    fun selectedIndices(): Set<Int> = selectedIndices
-
     private fun positionOfIngredient(index: Int): Int = rows.indexOfFirst { it.index == index }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -103,10 +102,8 @@ class MealIngredientsAdapter(
                     toggleCountEditing(row.index)
                     onRowClick()
                 } else {
-                    // Тап в режиме выбора — toggle
-                    val newSet = if (row.index in selectedIndices) selectedIndices - row.index
-                    else selectedIndices + row.index
-                    setSelectedIndices(newSet)
+                    // Тап в режиме выбора — toggle; множество ведёт фрагмент
+                    onToggleSelect(row.index)
                 }
             }
             binding.root.setOnLongClickListener {

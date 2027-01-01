@@ -30,6 +30,12 @@ data class CategoryEntity(
      */
     @ColumnInfo(defaultValue = "0")
     val isFood: Boolean = false,
+    /**
+     * Ручной порядок в справочнике (drag на экране «Категории»); сравнивается
+     * с точностью до равенства, тай-брейк — id. defaultValue повторяет миграцию 7→8.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val manualOrder: Int = 0,
 ) {
     companion object {
         const val TABLE_NAME = "category"

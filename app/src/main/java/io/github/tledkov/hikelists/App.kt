@@ -35,7 +35,7 @@ class App : Application() {
 
         SettingsRepository.init(applicationContext)
 
-        categoryRepository = CategoryRepositoryImpl(database.categoryDao())
+        categoryRepository = CategoryRepositoryImpl(database)
 
         inventoryItemRepository = InventoryItemRepositoryImpl(
             database,

@@ -106,6 +106,11 @@ class FoodViewModel(
         viewModelScope.launch { foodCatalogRepository.upsertGroup(group) }
     }
 
+    /** Ручной порядок справочника после drag (пишется сразу, без черновика). */
+    fun reorderGroups(ids: List<Int>) {
+        viewModelScope.launch { foodCatalogRepository.reorderGroups(ids) }
+    }
+
     fun deleteGroup(groupId: Int) {
         viewModelScope.launch { foodCatalogRepository.deleteGroup(groupId) }
     }

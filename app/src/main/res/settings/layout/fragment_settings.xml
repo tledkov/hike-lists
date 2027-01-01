@@ -39,12 +39,12 @@
                 android:text="@string/settings_unit_imperial" />
         </RadioGroup>
 
-        <!-- Категории -->
+        <!-- Справочники (категории снаряжения, типы продуктов) -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="@string/settings_categories"
+            android:text="@string/settings_references"
             android:textColor="?android:attr/textColorSecondary"
             android:textStyle="bold" />
 
@@ -56,6 +56,16 @@
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
             android:text="@string/settings_edit_categories"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/row_food_groups"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:text="@string/settings_edit_food_groups"
             android:textSize="16sp" />
 
         <!-- Данные -->

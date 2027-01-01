@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Тулбар вкладки «Раскладка»: сортировка — на табе «Раскладки», типы — на
-     табе «Продукты» (видимость переключает FoodHubFragment), «+» — всегда. -->
+<!-- Тулбар вкладки «Раскладка»: сортировка — на табе «Раскладки»
+     (видимость переключает FoodHubFragment), «+» — всегда. Типы продуктов
+     правятся из настроек (Ф19: справочники в одном месте). -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -11,14 +12,6 @@
         android:visible="false"
         app:iconTint="@android:color/white"
         app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_food_groups"
-        android:icon="@drawable/baseline_category_24"
-        android:title="@string/food_groups_manage"
-        android:visible="false"
-        app:iconTint="@android:color/white"
-        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_food_add"

@@ -23,7 +23,7 @@
     <string name="category_secondary">Второстепенное</string>
     <string name="category_to_sleep">Для сна</string>
     <string name="category_clothing">Одежда</string>
-    <string name="category_all_items">Все предметы</string>
+    <string name="category_all_items">Все</string>
 
     <string name="edit_item_title_edit">Изменить предмет</string>
     <string name="edit_item_title_new">Новый предмет</string>
@@ -61,8 +61,9 @@
     <string name="settings_weight_units">Единицы веса</string>
     <string name="settings_unit_metric">Метрическая (г, кг)</string>
     <string name="settings_unit_imperial">Имперская (oz, lb)</string>
-    <string name="settings_categories">Категории</string>
+    <string name="settings_references">Справочники</string>
     <string name="settings_edit_categories">Редактировать категории</string>
+    <string name="settings_edit_food_groups">Редактировать типы продуктов</string>
     <string name="settings_data">Данные</string>
     <string name="settings_backup">Резервная копия (ZIP)</string>
     <string name="settings_restore">Восстановить из копии (ZIP)</string>

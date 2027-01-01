@@ -30,12 +30,25 @@ class CategoriesAdapter(
             .dispatchUpdatesTo(this)
     }
 
+    /** Визуальный перенос строки во время drag (запись в БД — на отпускании). */
+    fun moveRow(from: Int, to: Int) {
+        categories = categories.toMutableList().apply { add(to, removeAt(from)) }
+        notifyItemMoved(from, to)
+    }
+
+    /** Порядок id после drag — для записи в репозиторий. */
+    fun currentIds(): List<Int> = categories.map { it.id }
+
     override fun onBindViewHolder(holder: CategoryViewHolder, position: Int) {
         holder.bind(categories[position])
     }
 
     override fun getItemCount() = categories.size
 
+    /**
+     * [areContentsTheSame] не сравнивает manualOrder: после drag-записи порядок
+     * перезаписан у всех строк — перебиндивать карточки из-за этого не нужно.
+     */
     private class CategoriesDiffCallback(
         private val oldCategories: List<Category>,
         private val newCategories: List<Category>
@@ -48,8 +61,13 @@ class CategoriesAdapter(
         override fun areItemsTheSame(oldPos: Int, newPos: Int) =
             oldCategories[oldPos].id == newCategories[newPos].id
 
-        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
-            oldCategories[oldPos] == newCategories[newPos]
+        override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean {
+            val a = oldCategories[oldPos]
+            val b = newCategories[newPos]
+            return a.name == b.name && a.color == b.color &&
+                a.isBigThree == b.isBigThree && a.isVariable == b.isVariable &&
+                a.isFood == b.isFood
+        }
     }
 
     class CategoryViewHolder(

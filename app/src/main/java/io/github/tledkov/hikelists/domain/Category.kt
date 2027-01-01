@@ -12,6 +12,8 @@ data class Category(
     val isVariable: Boolean = false,
     /** Категория «Еда» — цель предметов «Раскладка: …» из food-планов. */
     val isFood: Boolean = false,
+    /** Ручной порядок в справочнике (drag на экране «Категории»); тай-брейк — id. */
+    val manualOrder: Int = 0,
 ) {
     override fun toString(): String {
         return name

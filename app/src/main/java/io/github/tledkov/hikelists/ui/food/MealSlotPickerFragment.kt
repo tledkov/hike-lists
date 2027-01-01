@@ -100,10 +100,10 @@ class MealSlotPickerFragment : BottomSheetDialogFragment() {
             .map { it.mealOptionId }
             .toSet()
 
-        // Подходящий тип приёма — первым, дальше по имени.
-        val sorted = foodVm.options.sortedWith(
-            compareByDescending<MealOption> { it.mealType == slot.mealType }.thenBy { it.name.lowercase() }
-        )
+        // Только варианты типа приёма слота, дальше по имени.
+        val sorted = foodVm.options
+            .filter { it.mealType == slot.mealType }
+            .sortedBy { it.name.lowercase() }
         val rows: List<MealPickAdapter.Row> = buildList {
             if (slot.mealOptionId != null) add(MealPickAdapter.ClearRow)
             sorted.forEach { option ->
@@ -159,14 +159,16 @@ class MealPickAdapter(
         val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
             override fun getOldListSize() = rows.size
             override fun getNewListSize() = newRows.size
+            // newRows для newPos: new может быть длиннее old (появился ClearRow) —
+            // индексация старым списком даёт IndexOutOfBoundsException.
             override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean {
                 val old = rows[oldPos]
-                val new = rows[newPos]
+                val new = newRows[newPos]
                 return if (old is PickRow && new is PickRow) old.option.id == new.option.id
                 else old is ClearRow && new is ClearRow
             }
 
-            override fun areContentsTheSame(oldPos: Int, newPos: Int) = rows[oldPos] == rows[newPos]
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) = rows[oldPos] == newRows[newPos]
         })
         rows = newRows
         diff.dispatchUpdatesTo(this)

@@ -73,6 +73,7 @@ class EditMealOptionFragment : Fragment() {
             onRowClick = { updateToolbar() },
             onQuantityChange = { index, delta -> changeQuantity(index, delta) },
             onLongClick = { index -> startSelection(index) },
+            onToggleSelect = { index -> toggleSelection(index) },
         )
         binding.editMealIngredientsRv.adapter = adapter
 
@@ -243,6 +244,13 @@ class EditMealOptionFragment : Fragment() {
 
     private fun startSelection(index: Int) {
         selectedIndices.add(index)
+        adapter.setSelectedIndices(selectedIndices)
+        updateToolbar()
+    }
+
+    /** Тап по строке в режиме выбора — toggle (CAB-счётчик и удаление ведёт фрагмент). */
+    private fun toggleSelection(index: Int) {
+        if (index in selectedIndices) selectedIndices.remove(index) else selectedIndices.add(index)
         adapter.setSelectedIndices(selectedIndices)
         updateToolbar()
     }

@@ -24,6 +24,13 @@ class EditCategoriesViewModel(
         }
     }
 
+    /** Ручной порядок справочника после drag (пишется сразу, без черновика). */
+    fun reorder(ids: List<Int>) {
+        viewModelScope.launch {
+            categoryRepository.reorder(ids)
+        }
+    }
+
     /**
      * Удаляет категорию; предметы остаются в инвентаре «без категории»
      * (categoryId = null) — правило Q4, вариант (b).

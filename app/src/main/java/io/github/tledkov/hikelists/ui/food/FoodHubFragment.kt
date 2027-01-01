@@ -95,11 +95,7 @@ class FoodHubFragment : Fragment() {
                     }
                     true
                 }
-                R.id.action_food_groups -> {
-                    binding.root.findNavController()
-                        .navigate(R.id.action_navigation_food_to_foodGroupsFragment)
-                    true
-                }
+                // Типы продуктов правятся из настроек (Ф19: справочники в одном месте).
                 R.id.action_food_sort -> {
                     showSortMenu()
                     true
@@ -111,7 +107,6 @@ class FoodHubFragment : Fragment() {
 
     private fun updateMenuVisibility() {
         binding.foodToolbar.menu.findItem(R.id.action_food_sort).isVisible = currentTab == 0
-        binding.foodToolbar.menu.findItem(R.id.action_food_groups).isVisible = currentTab == 2
     }
 
     private fun navigateToPlan(planId: Int) {

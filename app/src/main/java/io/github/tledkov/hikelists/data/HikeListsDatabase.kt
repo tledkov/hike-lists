@@ -155,8 +155,11 @@ abstract class HikeListsDatabase : RoomDatabase() {
         /**
          * 7 → 8: модуль «Раскладка питания» — 7 новых таблиц (справочники продуктов
          * и типов, варианты меню с ингредиентами, раскладки со слотами и «Общим на
-         * поход») и флаг категории «Еда». Существующие таблицы не трогаются
-         * (кроме добавления колонки) — меньше риска на живых БД; связей (FK) нет,
+         * поход») и флаг категории «Еда». Плюс (Ф19) ручной порядок справочников:
+         * category.manualOrder с инициализацией плоским индексом текущего
+         * id-порядка (перетаскивание ничего не переставляет сразу) и колонка
+         * manualOrder у food_group. Существующие таблицы не трогаются
+         * (кроме добавления колонок) — меньше риска на живых БД; связей (FK) нет,
          * целостность держит код репозиториев.
          */
         val MIGRATION_7_8 = object : Migration(7, 8) {
@@ -164,7 +167,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE TABLE food_group (" +
                         "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                        "name TEXT NOT NULL, color INTEGER NOT NULL, sortOrder INTEGER NOT NULL)"
+                        "name TEXT NOT NULL, color INTEGER NOT NULL, manualOrder INTEGER NOT NULL)"
                 )
                 db.execSQL(
                     "CREATE TABLE food_product (" +
@@ -203,6 +206,17 @@ abstract class HikeListsDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
                         "ADD COLUMN isFood INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE ${CategoryEntity.TABLE_NAME} " +
+                        "ADD COLUMN manualOrder INTEGER NOT NULL DEFAULT 0"
+                )
+                // Плоский индекс текущего (id) порядка: включение drag-сортировки
+                // справочника ничего не переставляет.
+                db.execSQL(
+                    "UPDATE ${CategoryEntity.TABLE_NAME} SET manualOrder = (" +
+                        "SELECT COUNT(*) FROM ${CategoryEntity.TABLE_NAME} t2 " +
+                        "WHERE t2.${CategoryEntity.ID} < ${CategoryEntity.TABLE_NAME}.${CategoryEntity.ID})"
                 )
             }
         }
@@ -258,12 +272,12 @@ abstract class HikeListsDatabase : RoomDatabase() {
 
             // --- Категории. Backpack и To Sleep — «большая тройка»; «Еда и топливо» —
             // переменный вес (расходуемое): так демо-статистика показывает все три веса.
-            insertCategory(db, context, 1, R.string.category_backpack, R.color.category_backpack, isBigThree = true)
-            insertCategory(db, context, 2, R.string.category_to_sleep, R.color.category_to_sleep, isBigThree = true)
-            insertCategory(db, context, 3, R.string.category_primary, R.color.category_primary)
-            insertCategory(db, context, 4, R.string.category_secondary, R.color.category_secondary)
-            insertCategory(db, context, 5, R.string.category_clothing, R.color.category_clothing)
-            insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isVariable = true)
+            insertCategory(db, context, 1, R.string.category_backpack, R.color.category_backpack, isBigThree = true, manualOrder = 0)
+            insertCategory(db, context, 2, R.string.category_to_sleep, R.color.category_to_sleep, isBigThree = true, manualOrder = 1)
+            insertCategory(db, context, 3, R.string.category_primary, R.color.category_primary, manualOrder = 2)
+            insertCategory(db, context, 4, R.string.category_secondary, R.color.category_secondary, manualOrder = 3)
+            insertCategory(db, context, 5, R.string.category_clothing, R.color.category_clothing, manualOrder = 4)
+            insertCategory(db, context, 6, R.string.category_food_fuel, R.color.category_food_fuel, isVariable = true, manualOrder = 5)
 
             // --- Предметы инвентаря (демо). Имя и описание — ресурсы локали
             // устройства на момент сида (английский дефолт + русский перевод,
@@ -381,12 +395,12 @@ abstract class HikeListsDatabase : RoomDatabase() {
             // Енисея — как в прототипе food-template.html (3 035 г/1 чел.).
             // Сеется в общий fresh-install сид: у обновившихся пользователей
             // демо-еды нет, чтобы не засорять реальный справочник.
-            insertFoodGroup(db, context, id = 1, nameRes = R.string.demo_food_group_cereals, color = 0xFFFFB74D.toInt(), sortOrder = 0)
-            insertFoodGroup(db, context, id = 2, nameRes = R.string.demo_food_group_protein, color = 0xFFE57373.toInt(), sortOrder = 1)
-            insertFoodGroup(db, context, id = 3, nameRes = R.string.demo_food_group_veggies, color = 0xFFAED581.toInt(), sortOrder = 2)
-            insertFoodGroup(db, context, id = 4, nameRes = R.string.demo_food_group_sweets, color = 0xFFBA68C8.toInt(), sortOrder = 3)
-            insertFoodGroup(db, context, id = 5, nameRes = R.string.demo_food_group_drinks, color = 0xFF64B5F6.toInt(), sortOrder = 4)
-            insertFoodGroup(db, context, id = 6, nameRes = R.string.demo_food_group_fats, color = 0xFFFFD54F.toInt(), sortOrder = 5)
+            insertFoodGroup(db, context, id = 1, nameRes = R.string.demo_food_group_cereals, color = 0xFFFFB74D.toInt(), manualOrder = 0)
+            insertFoodGroup(db, context, id = 2, nameRes = R.string.demo_food_group_protein, color = 0xFFE57373.toInt(), manualOrder = 1)
+            insertFoodGroup(db, context, id = 3, nameRes = R.string.demo_food_group_veggies, color = 0xFFAED581.toInt(), manualOrder = 2)
+            insertFoodGroup(db, context, id = 4, nameRes = R.string.demo_food_group_sweets, color = 0xFFBA68C8.toInt(), manualOrder = 3)
+            insertFoodGroup(db, context, id = 5, nameRes = R.string.demo_food_group_drinks, color = 0xFF64B5F6.toInt(), manualOrder = 4)
+            insertFoodGroup(db, context, id = 6, nameRes = R.string.demo_food_group_fats, color = 0xFFFFD54F.toInt(), manualOrder = 5)
 
             insertFoodProduct(db, context, id = 1, groupId = 1, nameRes = R.string.demo_food_p_buckwheat)
             insertFoodProduct(db, context, id = 2, groupId = 1, nameRes = R.string.demo_food_p_oats)
@@ -471,6 +485,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
             colorRes: Int,
             isBigThree: Boolean = false,
             isVariable: Boolean = false,
+            manualOrder: Int = 0,
         ) {
             db.categoryDao().upsert(
                 CategoryEntity(
@@ -481,6 +496,7 @@ abstract class HikeListsDatabase : RoomDatabase() {
                     color = ContextCompat.getColor(context, colorRes),
                     isBigThree = isBigThree,
                     isVariable = isVariable,
+                    manualOrder = manualOrder,
                 )
             )
         }
@@ -551,14 +567,14 @@ abstract class HikeListsDatabase : RoomDatabase() {
             id: Int,
             nameRes: Int,
             color: Int,
-            sortOrder: Int,
+            manualOrder: Int,
         ) {
             db.foodGroupDao().upsert(
                 FoodGroupEntity(
                     id = id,
                     name = context.getString(nameRes),
                     color = color,
-                    sortOrder = sortOrder,
+                    manualOrder = manualOrder,
                 )
             )
         }

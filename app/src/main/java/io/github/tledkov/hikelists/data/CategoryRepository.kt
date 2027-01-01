@@ -16,4 +16,7 @@ interface CategoryRepository {
     fun getAllCategories() : Flow<List<Category>>
 
     suspend fun getById(id: Int): Category?
+
+    /** Ручной порядок справочника после drag: id в новом порядке, перенумерация — в impl. */
+    suspend fun reorder(ids: List<Int>)
 }

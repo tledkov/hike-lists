@@ -24,7 +24,7 @@
     <string name="category_secondary">Küche &amp; Lager</string>
     <string name="category_to_sleep">Schlafen</string>
     <string name="category_clothing">Kleidung</string>
-    <string name="category_all_items">Alle Gegenstände</string>
+    <string name="category_all_items">Alle</string>
 
     <string name="edit_item_title_edit">Gegenstand bearbeiten</string>
     <string name="edit_item_title_new">Neuer Gegenstand</string>
@@ -62,8 +62,9 @@
     <string name="settings_weight_units">Gewichtseinheiten</string>
     <string name="settings_unit_metric">Metrisch (g, kg)</string>
     <string name="settings_unit_imperial">Imperial (oz, lb)</string>
-    <string name="settings_categories">Kategorien</string>
+    <string name="settings_references">Referenzdaten</string>
     <string name="settings_edit_categories">Kategorien bearbeiten</string>
+    <string name="settings_edit_food_groups">Produkttypen bearbeiten</string>
     <string name="settings_data">Daten</string>
     <string name="settings_backup">Backup erstellen (ZIP)</string>
     <string name="settings_restore">Backup wiederherstellen (ZIP)</string>

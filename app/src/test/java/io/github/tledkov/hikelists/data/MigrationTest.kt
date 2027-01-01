@@ -205,15 +205,20 @@ class MigrationTest {
         try {
             assertEquals(8, db.openHelper.readableDatabase.version)
 
-            // Существующие данные целы; новый флаг категории — дефолт false.
+            // Существующие данные целы; новые флаг/порядок категории — дефолт и
+            // плоский индекс прежнего id-порядка (drag ничего не переставляет сразу).
             val category = db.categoryDao().getById(1)!!
             assertEquals("Cat", category.name)
             assertFalse(category.isFood)
+            assertEquals(0, category.manualOrder)
+            val second = db.categoryDao().getById(5)!!
+            assertEquals("Cat2", second.name)
+            assertEquals(1, second.manualOrder)
 
             // Новые таблицы пусты, но пригодны для записи (схему Room уже
             // провалидировал при открытии — несовпадение бросило бы исключение).
             assertTrue(db.foodGroupDao().getAllSnapshot().isEmpty())
-            db.foodGroupDao().upsert(FoodGroupEntity(id = 1, name = "Крупы", color = 1, sortOrder = 0))
+            db.foodGroupDao().upsert(FoodGroupEntity(id = 1, name = "Крупы", color = 1, manualOrder = 0))
             db.foodProductDao().upsert(
                 FoodProductEntity(id = 1, foodGroupId = 1, name = "Греча", measureType = "WEIGHT")
             )
@@ -268,6 +273,11 @@ class MigrationTest {
             sq.execSQL(
                 "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
                     "VALUES (1, 'Cat', '', ${0xFF112233.toInt()}, 1, 0)"
+            )
+            // Вторая категория с «дыркой» в id — для проверки инициализации manualOrder.
+            sq.execSQL(
+                "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
+                    "VALUES (5, 'Cat2', '', ${0xFF445566.toInt()}, 0, 0)"
             )
             sq.execSQL("INSERT INTO item (id, categoryId, weightGr, name, description) VALUES (1, 1, 500, 'Item', 'desc')")
             sq.execSQL(

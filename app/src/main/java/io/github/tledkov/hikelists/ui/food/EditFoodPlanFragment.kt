@@ -364,7 +364,14 @@ class EditFoodPlanFragment : Fragment() {
                         )
                     )
                 }
-            rows.add(FoodPlanRowsAdapter.AddMealRow(day))
+            // «+ приём пищи» — пока в дне есть незадействованные типы.
+            val dayTypes = draft.slots
+                .filter { it.dayNumber == day }
+                .map { it.mealType }
+                .toSet()
+            if (dayTypes.size < MealType.entries.size) {
+                rows.add(FoodPlanRowsAdapter.AddMealRow(day))
+            }
         }
         rows.add(FoodPlanRowsAdapter.AddDayRow)
         adapter.setRows(rows)

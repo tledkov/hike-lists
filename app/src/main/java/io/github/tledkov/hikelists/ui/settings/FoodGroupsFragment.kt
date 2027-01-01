@@ -1,5 +1,6 @@
-package io.github.tledkov.hikelists.ui.food
+package io.github.tledkov.hikelists.ui.settings
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.findNavController
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,8 +23,13 @@ import io.github.tledkov.hikelists.domain.food.FoodGroup
 import io.github.tledkov.hikelists.ui.common.ColorPickerDialogFragment
 import io.github.tledkov.hikelists.ui.common.ListColorPalette
 import io.github.tledkov.hikelists.ui.common.SwatchRow
+import io.github.tledkov.hikelists.ui.food.FoodViewModel
+import io.github.tledkov.hikelists.ui.food.FoodViewModelFactory
 
-/** Справочник типов продуктов «Раскладки» — копия EditCategoriesFragment (без флагов). */
+/**
+ * Справочник типов продуктов — из настроек (рядом с категориями снаряжения).
+ * Порядок ручной (drag, [DictionaryDragHelper]) и пишется сразу.
+ */
 class FoodGroupsFragment : Fragment() {
 
     private var _binding: FragmentFoodGroupsBinding? = null
@@ -60,8 +67,14 @@ class FoodGroupsFragment : Fragment() {
         binding.foodGroupsList.adapter = adapter
         binding.foodGroupsList.layoutManager = LinearLayoutManager(requireContext())
 
+        DictionaryDragHelper.attach(
+            binding.foodGroupsList,
+            moveRow = adapter::moveRow,
+            onDrop = { foodVm.reorderGroups(adapter.currentIds()) },
+        )
+
         binding.foodGroupsToolbar.setNavigationOnClickListener {
-            requireActivity().onBackPressedDispatcher.onBackPressed()
+            it.findNavController().popBackStack()
         }
         binding.foodGroupsToolbar.setOnMenuItemClickListener { menuItem ->
             if (menuItem.itemId == R.id.action_food_group_add) {
@@ -131,7 +144,8 @@ class FoodGroupsFragment : Fragment() {
                         id = group?.id ?: 0,
                         name = dialogBinding.editFoodGroupNameInput.text.toString().trim(),
                         color = selectedColor,
-                        sortOrder = group?.sortOrder ?: foodVm.groups.size,
+                        // Новый тип получает manualOrder = max+1 в репозитории.
+                        manualOrder = group?.manualOrder ?: 0,
                     )
                 )
                 dialog.dismiss()
@@ -150,7 +164,11 @@ class FoodGroupsFragment : Fragment() {
     }
 }
 
-/** Список типов: снимок + DiffUtil; тап по строке — редактирование. */
+/**
+ * Список типов: снимок + DiffUtil; тап по строке — редактирование, drag — порядок.
+ * [DiffUtil.Callback.areContentsTheSame] не сравнивает manualOrder: после drag-записи
+ * порядок перезаписан у всех строк — перебиндивать карточки из-за этого не нужно.
+ */
 class FoodGroupsAdapter(
     private val onEdit: (FoodGroup) -> Unit,
     private val onDelete: (FoodGroup) -> Unit,
@@ -166,11 +184,21 @@ class FoodGroupsAdapter(
                 rows[oldPos].id == newRows[newPos].id
 
             override fun areContentsTheSame(oldPos: Int, newPos: Int) =
-                rows[oldPos] == newRows[newPos]
+                rows[oldPos].name == newRows[newPos].name &&
+                    rows[oldPos].color == newRows[newPos].color
         })
         rows = newRows
         diff.dispatchUpdatesTo(this)
     }
+
+    /** Визуальный перенос строки во время drag (запись в БД — на отпускании). */
+    fun moveRow(from: Int, to: Int) {
+        rows = rows.toMutableList().apply { add(to, removeAt(from)) }
+        notifyItemMoved(from, to)
+    }
+
+    /** Порядок id после drag — для записи в репозиторий. */
+    fun currentIds(): List<Int> = rows.map { it.id }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemFoodGroupBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -188,7 +216,9 @@ class FoodGroupsAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(group: FoodGroup) {
-            binding.foodGroupColor.setBackgroundColor(group.color)
+            // Кружок цвета (bg_swatch — oval): краска через tint, НЕ setBackgroundColor —
+            // тот заменяет drawable целиком, и кружок становится квадратом.
+            binding.foodGroupColor.backgroundTintList = ColorStateList.valueOf(group.color)
             binding.foodGroupName.text = group.name
             binding.root.setOnClickListener { onEdit(group) }
             binding.foodGroupDeleteBtn.setOnClickListener { onDelete(group) }

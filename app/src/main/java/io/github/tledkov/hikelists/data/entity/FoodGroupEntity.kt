@@ -13,7 +13,8 @@ data class FoodGroupEntity(
     val name: String,
     /** ARGB int */
     val color: Int,
-    val sortOrder: Int = 0,
+    /** Ручной порядок в справочнике (drag); сравнивается с точностью до равенства, тай-брейк — id. */
+    val manualOrder: Int = 0,
 ) {
     companion object {
         const val TABLE_NAME = "food_group"

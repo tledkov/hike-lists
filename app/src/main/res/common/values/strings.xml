@@ -23,7 +23,7 @@
     <string name="category_secondary">Secondary</string>
     <string name="category_to_sleep">To Sleep</string>
     <string name="category_clothing">Clothing</string>
-    <string name="category_all_items">All Items</string>
+    <string name="category_all_items">All</string>
 
     <string name="edit_item_title_edit">Edit Item</string>
     <string name="edit_item_title_new">New Item</string>
@@ -61,8 +61,9 @@
     <string name="settings_weight_units">Weight units</string>
     <string name="settings_unit_metric">Metric (g, kg)</string>
     <string name="settings_unit_imperial">Imperial (oz, lb)</string>
-    <string name="settings_categories">Categories</string>
+    <string name="settings_references">Reference data</string>
     <string name="settings_edit_categories">Edit categories</string>
+    <string name="settings_edit_food_groups">Edit product types</string>
     <string name="settings_data">Data</string>
     <string name="settings_backup">Backup data (ZIP)</string>
     <string name="settings_restore">Restore data (ZIP)</string>

@@ -66,6 +66,13 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
             layoutManager = LinearLayoutManager(requireContext())
             adapter = this@EditCategoriesFragment.adapter
         }
+        // Порядок категорий — ручной (drag, как у списков и типов продуктов);
+        // пишется сразу, без черновика.
+        DictionaryDragHelper.attach(
+            binding.editCategoriesList,
+            moveRow = adapter::moveRow,
+            onDrop = { vm.reorder(adapter.currentIds()) },
+        )
 
         vm.categoriesLd.observe(viewLifecycleOwner) { categories ->
             adapter.setCategories(categories)

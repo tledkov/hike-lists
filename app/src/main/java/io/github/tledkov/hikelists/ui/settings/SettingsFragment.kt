@@ -93,6 +93,11 @@ class SettingsFragment : Fragment() {
                 .navigate(R.id.action_navigation_settings_to_editCategoriesFragment)
         }
 
+        binding.rowFoodGroups.setOnClickListener {
+            it.findNavController()
+                .navigate(R.id.action_navigation_settings_to_foodGroupsFragment)
+        }
+
         binding.rowBackup.setOnClickListener {
             val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             backupLauncher.launch("hikelists-backup-$date.zip")

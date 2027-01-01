@@ -12,10 +12,11 @@ interface FoodGroupDao {
     @Upsert
     suspend fun upsert(groupEntity: FoodGroupEntity): Long
 
-    @Query("SELECT * FROM ${FoodGroupEntity.TABLE_NAME} ORDER BY ${FoodGroupEntity.ID} ASC")
+    /** Ручной порядок справочника (drag); тай-брейк — id. */
+    @Query("SELECT * FROM ${FoodGroupEntity.TABLE_NAME} ORDER BY manualOrder ASC, ${FoodGroupEntity.ID} ASC")
     fun getAllGroups(): Flow<List<FoodGroupEntity>>
 
-    @Query("SELECT * FROM ${FoodGroupEntity.TABLE_NAME}")
+    @Query("SELECT * FROM ${FoodGroupEntity.TABLE_NAME} ORDER BY manualOrder ASC, ${FoodGroupEntity.ID} ASC")
     suspend fun getAllSnapshot(): List<FoodGroupEntity>
 
     @Query("SELECT * FROM ${FoodGroupEntity.TABLE_NAME} WHERE ${FoodGroupEntity.ID} = :id")
@@ -26,4 +27,12 @@ interface FoodGroupDao {
 
     @Query("DELETE FROM ${FoodGroupEntity.TABLE_NAME}")
     suspend fun deleteAll()
+
+    /** Ручная сортировка справочника; перенумерацию плоским индексом делает репозиторий. */
+    @Query("UPDATE ${FoodGroupEntity.TABLE_NAME} SET manualOrder = :manualOrder WHERE ${FoodGroupEntity.ID} = :id")
+    suspend fun updateManualOrder(id: Int, manualOrder: Int)
+
+    /** Максимальный ручной порядок — новая вставка получает max+1 (последней). */
+    @Query("SELECT MAX(manualOrder) FROM ${FoodGroupEntity.TABLE_NAME}")
+    suspend fun maxManualOrder(): Int?
 }

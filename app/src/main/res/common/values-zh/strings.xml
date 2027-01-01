@@ -24,7 +24,7 @@
     <string name="category_secondary">次要装备</string>
     <string name="category_to_sleep">睡眠装备</string>
     <string name="category_clothing">服装</string>
-    <string name="category_all_items">全部物品</string>
+    <string name="category_all_items">全部</string>
 
     <string name="edit_item_title_edit">编辑物品</string>
     <string name="edit_item_title_new">新增物品</string>
@@ -62,8 +62,9 @@
     <string name="settings_weight_units">重量单位</string>
     <string name="settings_unit_metric">公制（克、公斤）</string>
     <string name="settings_unit_imperial">英制（盎司、磅）</string>
-    <string name="settings_categories">类别</string>
+    <string name="settings_references">参考数据</string>
     <string name="settings_edit_categories">编辑类别</string>
+    <string name="settings_edit_food_groups">编辑产品类型</string>
     <string name="settings_data">数据</string>
     <string name="settings_backup">备份数据 (ZIP)</string>
     <string name="settings_restore">从备份恢复 (ZIP)</string>

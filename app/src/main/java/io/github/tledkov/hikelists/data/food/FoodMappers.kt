@@ -19,10 +19,10 @@ import io.github.tledkov.hikelists.domain.food.PlanSlot
 /** Entity ⇄ Domain для модуля «Раскладка»; enum-значения хранятся строками имени. */
 
 fun FoodGroupEntity.toDomain(): FoodGroup =
-    FoodGroup(id = id, name = name, color = color, sortOrder = sortOrder)
+    FoodGroup(id = id, name = name, color = color, manualOrder = manualOrder)
 
 fun FoodGroup.toEntity(): FoodGroupEntity =
-    FoodGroupEntity(id = id, name = name, color = color, sortOrder = sortOrder)
+    FoodGroupEntity(id = id, name = name, color = color, manualOrder = manualOrder)
 
 fun FoodProductEntity.toDomain(): FoodProduct =
     FoodProduct(

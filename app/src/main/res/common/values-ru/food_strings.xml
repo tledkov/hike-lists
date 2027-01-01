@@ -34,7 +34,7 @@
     <string name="food_meal_count">%1$d поз.</string>
     <string name="food_meal_editor_new">Новый вариант меню</string>
     <string name="food_meal_editor_edit">Вариант меню</string>
-    <string name="food_meal_name_hint">Название блюда</string>
+    <string name="food_meal_name_hint">Название</string>
     <string name="food_meal_type_hint">Приём пищи</string>
     <string name="food_meal_recipe_hint">Рецепт / заметка</string>
     <string name="food_meal_serving_weight">Вес 1 порции: %1$s</string>
@@ -47,7 +47,7 @@
     <string name="food_pick_create">Создать продукт</string>
 
     <!-- Продукты -->
-    <string name="food_product_info_weight">Навес (вводится в г)</string>
+    <string name="food_product_info_weight">Вес (вводится в г)</string>
     <string name="food_product_info_piece">1 %1$s = %2$d г</string>
     <string name="food_product_editor_new">Новый продукт</string>
     <string name="food_product_editor_edit">Редактор продукта</string>
@@ -55,7 +55,7 @@
     <string name="food_product_group_hint">Тип продуктов</string>
     <string name="food_product_group_none">Без типа</string>
     <string name="food_product_measure_hint">Учёт</string>
-    <string name="food_measure_weight">Навес (г)</string>
+    <string name="food_measure_weight">Вес (г)</string>
     <string name="food_measure_piece">Штуки</string>
     <string name="food_product_unit_weight_hint">Вес 1 единицы, г</string>
     <string name="food_product_unit_label_hint">Подпись единицы (шт, пак. …)</string>

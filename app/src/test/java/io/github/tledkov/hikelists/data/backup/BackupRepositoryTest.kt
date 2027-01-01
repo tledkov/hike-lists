@@ -211,7 +211,7 @@ class BackupRepositoryTest {
         val itemRepo = InventoryItemRepositoryImpl(
             db,
             db.itemDao(),
-            CategoryRepositoryImpl(db.categoryDao()),
+            CategoryRepositoryImpl(db),
             db.relationItemToItemListsDao(),
         )
 
@@ -280,14 +280,14 @@ class BackupRepositoryTest {
             assertTrue(text("manifest.txt").contains("schemaVersion=8"))
             assertTrue(
                 text("category.csv").lineSequence().first() ==
-                    "id,name,description,color,isBigThree,isVariable,isFood"
+                    "id,name,description,color,isBigThree,isVariable,isFood,manualOrder"
             )
             assertTrue(text("item.csv").lineSequence().first() == "id,categoryId,weightGr,name,description")
             assertTrue(
                 text("items_list.csv").lineSequence().first() ==
                     "id,name,description,color,savedAt,targetGr,path,manualOrder"
             )
-            assertTrue(text("food_group.csv").lineSequence().first() == "id,name,color,sortOrder")
+            assertTrue(text("food_group.csv").lineSequence().first() == "id,name,color,manualOrder")
             assertTrue(
                 text("food_product.csv").lineSequence().first() ==
                     "id,foodGroupId,name,measureType,unitWeightGr,pieceUnitLabel,notNormalizedPerPerson,description"
@@ -388,6 +388,60 @@ class BackupRepositoryTest {
         assertTrue(db.mealOptionDao().getAllSnapshot().isEmpty())
         assertTrue(db.foodPlanDao().getAllSnapshot().isEmpty())
         assertEquals("List", db.itemListsDao().getAllSnapshot().single().name)
+    }
+
+    /** Ручной порядок справочника переживает бэкап; экспорт — в порядке отображения. */
+    @Test
+    fun `category manual order roundtrips through backup`() = runBlocking {
+        db.withTransaction {
+            db.categoryDao().upsert(CategoryEntity(1, "A", "", 0xFF112233.toInt(), manualOrder = 1))
+            db.categoryDao().upsert(CategoryEntity(2, "B", "", 0xFF445566.toInt(), manualOrder = 0))
+        }
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        wipe()
+        repo.restore(Uri.fromFile(file))
+
+        // getAllSnapshot отсортирован по manualOrder: B (0) раньше A (1).
+        val restored = db.categoryDao().getAllSnapshot()
+        assertEquals(listOf(2, 1), restored.map { it.id })
+        assertEquals(0, restored[0].manualOrder)
+        assertEquals(1, restored[1].manualOrder)
+    }
+
+    /** Копия v8 до Ф19: category без manualOrder, food_group с заголовком sortOrder — принимаются. */
+    @Test
+    fun `restore of a pre-reorder schema 8 backup accepts old headers`() = runBlocking {
+        seedFood()
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put(
+                "category.csv",
+                "id,name,description,color,isBigThree,isVariable,isFood\n1,Cat,,${0xFF112233.toInt()},false,false,true\n"
+            )
+            put("item.csv", "id,categoryId,weightGr,name,description\n1,1,500,Item,\n")
+            put(
+                "items_list.csv",
+                "id,name,description,color,savedAt,targetGr,path,manualOrder\n1,List,,${0xFF445566.toInt()},5,20000,,0\n"
+            )
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n")
+            put("food_group.csv", "id,name,color,sortOrder\n1,Крупы,${0xFFFFB74D.toInt()},3\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=8\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val category = db.categoryDao().getAllSnapshot().single()
+        assertTrue(category.isFood)
+        assertEquals(0, category.manualOrder)
+        val group = db.foodGroupDao().getAllSnapshot().single()
+        assertEquals("Крупы", group.name)
+        assertEquals(3, group.manualOrder)
     }
 
     /** Копия версии 4 (без иерархии): заголовок принимается, списки — корни. */

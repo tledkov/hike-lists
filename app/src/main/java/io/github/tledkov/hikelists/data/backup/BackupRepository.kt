@@ -75,7 +75,8 @@ class BackupRepository(
                     snapshot.categories.map {
                         listOf(
                             it.id.toString(), it.name, it.description, it.color.toString(),
-                            it.isBigThree.toString(), it.isVariable.toString(), it.isFood.toString()
+                            it.isBigThree.toString(), it.isVariable.toString(), it.isFood.toString(),
+                            it.manualOrder.toString()
                         )
                     }
                 )
@@ -130,7 +131,7 @@ class BackupRepository(
                     zip, FILE_FOOD_GROUP, FOOD_GROUP_HEADER,
                     snapshot.foodGroups.map {
                         listOf(
-                            it.id.toString(), it.name, it.color.toString(), it.sortOrder.toString()
+                            it.id.toString(), it.name, it.color.toString(), it.manualOrder.toString()
                         )
                     }
                 )
@@ -323,7 +324,10 @@ class BackupRepository(
     //       (категории) и food-файлов («Раскладка» появилась в v8).
 
     private fun parseCategories(content: String?): List<CategoryEntity> {
-        val rows = expectRows(content, FILE_CATEGORY, CATEGORY_HEADER_V2, CATEGORY_HEADER_V7, CATEGORY_HEADER)
+        val rows = expectRows(
+            content, FILE_CATEGORY,
+            CATEGORY_HEADER_V2, CATEGORY_HEADER_V7, CATEGORY_HEADER_V8, CATEGORY_HEADER
+        )
         return rows.map { row ->
             CategoryEntity(
                 id = row.int(0),
@@ -333,6 +337,7 @@ class BackupRepository(
                 isBigThree = row.bool(4) ?: false,
                 isVariable = row.bool(5) ?: false,
                 isFood = row.bool(6) ?: false,
+                manualOrder = row.intOrNull(7) ?: 0,
             )
         }
     }
@@ -390,13 +395,16 @@ class BackupRepository(
 
     /** Food-файлы появились в v8 — в старых копиях их нет, отсутствие = пустые таблицы. */
     private fun parseFoodGroups(content: String?): List<FoodGroupEntity> {
-        val rows = optionalRows(content, FILE_FOOD_GROUP, FOOD_GROUP_HEADER) ?: return emptyList()
+        // Разбор позиционный, прежний заголовок sortOrder (тестовые копии v8 до Ф19)
+        // принимается наравне с manualOrder.
+        val rows = optionalRows(content, FILE_FOOD_GROUP, FOOD_GROUP_HEADER_LEGACY, FOOD_GROUP_HEADER)
+            ?: return emptyList()
         return rows.map { row ->
             FoodGroupEntity(
                 id = row.int(0),
                 name = row.text(1),
                 color = row.int(2),
-                sortOrder = row.int(3),
+                manualOrder = row.int(3),
             )
         }
     }
@@ -626,10 +634,12 @@ class BackupRepository(
         const val FILE_FOOD_PLAN_SLOT = "food_plan_slot.csv"
         val EQUIPMENT_HEADER = listOf("name", "description", "weightGr")
 
-        /** Заголовки копий старых схем и текущей (v8 — с isFood у категории). */
+        /** Заголовки копий старых схем и текущей (v8 — с isFood и manualOrder у категории). */
         val CATEGORY_HEADER_V2 = listOf("id", "name", "description", "color")
         val CATEGORY_HEADER_V7 = CATEGORY_HEADER_V2 + listOf("isBigThree", "isVariable")
-        val CATEGORY_HEADER = CATEGORY_HEADER_V7 + listOf("isFood")
+        // Тестовые копии v8 до Ф19: isFood без manualOrder — принимаются.
+        val CATEGORY_HEADER_V8 = CATEGORY_HEADER_V7 + listOf("isFood")
+        val CATEGORY_HEADER = CATEGORY_HEADER_V8 + listOf("manualOrder")
         val LIST_HEADER_V2 = CATEGORY_HEADER_V2
         val LIST_HEADER_V3 = LIST_HEADER_V2 + listOf("savedAt")
         val LIST_HEADER_V4 = LIST_HEADER_V3 + listOf("targetGr")
@@ -640,7 +650,8 @@ class BackupRepository(
         val ITEM_HEADER_V6 = listOf("id", "categoryId", "weightGr", "name", "description", "img")
         val ITEM_HEADER = ITEM_HEADER_V6.dropLast(1)
 
-        val FOOD_GROUP_HEADER = listOf("id", "name", "color", "sortOrder")
+        val FOOD_GROUP_HEADER_LEGACY = listOf("id", "name", "color", "sortOrder")
+        val FOOD_GROUP_HEADER = listOf("id", "name", "color", "manualOrder")
         val FOOD_PRODUCT_HEADER = listOf(
             "id", "foodGroupId", "name", "measureType", "unitWeightGr", "pieceUnitLabel",
             "notNormalizedPerPerson", "description"

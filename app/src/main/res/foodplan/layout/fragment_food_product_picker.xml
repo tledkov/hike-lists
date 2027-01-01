@@ -24,7 +24,7 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <HorizontalScrollView
+    <io.github.tledkov.hikelists.ui.common.TapThroughHorizontalScrollView
         android:id="@+id/picker_chips_scroll"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -42,9 +42,11 @@
             android:paddingEnd="12dp"
             android:paddingBottom="4dp"
             app:chipSpacingHorizontal="6dp"
-            app:singleLine="true" />
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
 
-    </HorizontalScrollView>
+    </io.github.tledkov.hikelists.ui.common.TapThroughHorizontalScrollView>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/picker_rv"

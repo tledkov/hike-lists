@@ -37,6 +37,9 @@
         <action
             android:id="@+id/action_navigation_settings_to_editCategoriesFragment"
             app:destination="@id/editCategoriesFragment" />
+        <action
+            android:id="@+id/action_navigation_settings_to_foodGroupsFragment"
+            app:destination="@id/foodGroupsFragment" />
     </fragment>
 
     <!-- ==================== «Раскладка питания» (фаза 17) ==================== -->
@@ -60,9 +63,6 @@
         <action
             android:id="@+id/action_navigation_food_to_editFoodProductFragment"
             app:destination="@id/editFoodProductFragment" />
-        <action
-            android:id="@+id/action_navigation_food_to_foodGroupsFragment"
-            app:destination="@id/foodGroupsFragment" />
     </fragment>
 
     <!-- Редактор варианта меню (черновик + Save); productId-арг не нужен —
@@ -104,12 +104,6 @@
             app:argType="integer"
             android:defaultValue="-1" />
     </fragment>
-
-    <!-- Справочник типов продуктов (копия EditCategoriesFragment). -->
-    <fragment
-        android:id="@+id/foodGroupsFragment"
-        android:name="io.github.tledkov.hikelists.ui.food.FoodGroupsFragment"
-        android:label="FoodGroupsFragment" />
 
     <!-- Планировщик раскладки по дням; meta/picker/report — вложенные экраны
          поверх его черновика (общий FoodPlanEditorViewModel). -->
@@ -160,6 +154,13 @@
         android:id="@+id/editCategoriesFragment"
         android:name="io.github.tledkov.hikelists.ui.settings.EditCategoriesFragment"
         android:label="EditCategoriesFragment" />
+
+    <!-- Справочник типов продуктов — тоже из настроек (Ф19: справочники в одном
+         месте); место правки категорий и типов — раздел «Справочники». -->
+    <fragment
+        android:id="@+id/foodGroupsFragment"
+        android:name="io.github.tledkov.hikelists.ui.settings.FoodGroupsFragment"
+        android:label="FoodGroupsFragment" />
 
     <fragment
         android:id="@+id/editItemFragment"

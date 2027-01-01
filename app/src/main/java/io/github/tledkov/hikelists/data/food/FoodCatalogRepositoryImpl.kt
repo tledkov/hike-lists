@@ -25,13 +25,25 @@ class FoodCatalogRepositoryImpl(
     override fun getAllProducts(): Flow<List<FoodProduct>> =
         foodProductDao.getAllProducts().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun upsertGroup(group: FoodGroup): Long =
-        foodGroupDao.upsert(group.toEntity())
+    override suspend fun upsertGroup(group: FoodGroup): Long {
+        val entity = group.toEntity()
+        // Новый тип (id = 0) становится последним в ручной сортировке.
+        val withOrder = if (entity.id != 0) entity
+        else entity.copy(manualOrder = (foodGroupDao.maxManualOrder() ?: -1) + 1)
+        return foodGroupDao.upsert(withOrder)
+    }
 
     override suspend fun deleteGroup(groupId: Int) {
         db.withTransaction {
             foodProductDao.detachGroup(groupId)
             foodGroupDao.deleteById(groupId)
+        }
+    }
+
+    /** Ручной порядок справочника: плоская перенумерация 0..n-1 одной транзакцией. */
+    override suspend fun reorderGroups(ids: List<Int>) {
+        db.withTransaction {
+            ids.forEachIndexed { index, id -> foodGroupDao.updateManualOrder(id, index) }
         }
     }
 

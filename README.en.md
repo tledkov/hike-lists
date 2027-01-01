@@ -61,7 +61,7 @@ The **Inventory** tab is the catalogue of your gear. Each item has a name, a cat
 a weight and optional notes. The colored stripe on the left of a row is the category
 color; items without a category have a gray one.
 
-- Swipe through the tabs above the list to browse categories. **All items** shows
+- Swipe through the tabs above the list to browse categories. **All** shows
   everything, including items without a category.
 - The magnifier searches items by name; the arrows button sorts by name or by weight.
 - **+** adds an item. Tap an item to edit or delete it. The weight is entered in the
@@ -208,8 +208,8 @@ The **Food** tab plans trail food: how many grams of each product to pack and wh
 to cook on each day. Three tabs: **Plans**, **Meals** and **Products**.
 
 **Products** is the food catalog. Every product has a group (for colored stripes and
-the shopping summary — "Cereals", "Meat" and so on; the group list is editable) and
-a measure type:
+the shopping summary — "Cereals", "Meat" and so on; the group list is edited in
+[Settings](#settings)) and a measure type:
 
 - **Bulk (g)** — meals are entered in grams (buckwheat, dried meat);
 - **Pieces** — meals are entered as a number of units with the weight of one unit
@@ -291,13 +291,17 @@ The statistics screen has its own **Share** — see [List statistics](#list-stat
 - **Weight units** — metric (g, kg) or imperial (oz, lb). The default is picked from
   your device locale. Items are shown and entered in g or oz, list totals in kg or lb.
   The weight itself is always stored in grams, so switching the units never loses data.
-- **Edit categories** — add, rename, recolor and delete categories. When a category is
-  deleted, its items stay in the inventory under **All items** without a category —
-  open an item to assign it to another one. Three flags drive the
-  [list statistics](#list-statistics) and the food planner: **Big three** (tent,
+- **Edit categories** — add, rename, recolor and delete categories; drag rows to
+  reorder them (the same order drives the inventory tabs and the dropdown lists).
+  When a category is deleted, its items stay in the inventory under **All**
+  without a category — open an item to assign it to another one. Three flags drive
+  the [list statistics](#list-statistics) and the food planner: **Big three** (tent,
   sleeping bag, backpack), **Variable weight** (consumables such as food or fuel —
   reported separately) and **Food** — the category for "Food plan: …" entries added
   from the [meal planner](#food-planning).
+- **Edit product types** — the group catalog for the Food tab (name, color, drag to
+  reorder). The same order drives the filter chips on the Products tab and the
+  list in the product editor.
 
 ### Backup, restore and import
 

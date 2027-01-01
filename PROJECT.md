@@ -118,7 +118,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
 - `Weight(weightGr)` + `WeightUnit { GRAM, OUNCE, POUND }` (`gramsPerUnit` — единый
   источник коэффициентов пересчёта): `value(unit)` — целые единицы, `inUnit(unit)` —
   дробное значение, `from(Int, unit)` и `fromFractional(Double, unit)` → граммы.
-- `Category(id, name, description, color, isBigThree = false, isVariable = false)` — `toString()`
+- `Category(id, name, description, color, isBigThree = false, isVariable = false,
+  isFood = false, manualOrder = 0)` — `toString()`
   = name (для spinner/dropdown). Флаги гонят статистику списка: «большая тройка»
   (палатка, спальник, рюкзак) и «переменный вес» (еда, топливо).
 - `InventoryList(id, name, description, items: List<UsedItem>, color, savedAt = 0,
@@ -155,7 +156,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   импортов `android.*` (юнит-тесты падают на заглушке android.jar).
 
 ### data/
-- Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isVariable`),
+- Entities: `ItemEntity`, `CategoryEntity` (`isBigThree`, `isVariable`,
+  `isFood`, `manualOrder`), `FoodGroupEntity` (`manualOrder`),
   `ItemsListEntity` (`savedAt`, `targetGr`, `path`, `manualOrder`),
   `RelationItemToItemsListEntity`
   (все color: Int; в entity-файлах НЕ удалять импорт `...Companion.TABLE_NAME` — Room/KSP падает).
@@ -188,8 +190,11 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   meal_option_ingredient/food_plan/food_plan_extra/food_plan_slot.csv`);
   restore = полная замена в
   транзакции с валидацией ссылок + `sanitizePaths` (битые цепочки предков → корни);
-  заголовки `category.csv` и `items_list.csv` принимаются старых версий (4/5/6/7/8
-  колонок → флаги/время/лимит/path по умолчанию) и новые; заголовок `item.csv`
+  заголовки `category.csv` и `items_list.csv` принимаются старых версий (category:
+  4/6/7 колонок и v8-до-Ф19 с isFood без manualOrder → флаги/порядок по умолчанию;
+  items_list: 4–7 колонок → время/лимит/path/порядок по умолчанию) и новые;
+  `food_group.csv` — `manualOrder` (заголовок v8-до-Ф19 `sortOrder` принимается);
+  заголовок `item.csv`
   с `img` (копии до v6) принимается, колонка отбрасывается; food-файлы в копиях
   до v8 отсутствуют — допустимо (таблицы остаются пустыми); `importEquipment` — CSV
   с обязательным заголовком `name,description,weightGr`, строки ДОБАВЛЯЮТСЯ (без
@@ -291,11 +296,18 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   `CatalogFilter` (чистая фильтрация/сортировка), `SortMode`, `InventoryMenus`.
 - `ui/picker/`: `ItemPickerFragment` + `ItemPickerViewModel` (выбор предметов в список;
   применяется кнопкой Save, back — отмена).
-- `ui/settings/`: `SettingsFragment` (единицы веса, категории, Backup/Restore/Import,
-  секция About: версия + ссылка на GitHub), `SettingsViewModel`, `EditCategoriesFragment`
+- `ui/settings/`: `SettingsFragment` (единицы веса, справочники — категории и
+  типы продуктов, Backup/Restore/Import, секция About: версия + ссылка на GitHub),
+  `SettingsViewModel`, `EditCategoriesFragment`
   (меню «+» в тулбаре вместо FAB; диалог категории: имя, палитра, «ромашка»,
-  чекбоксы «большая тройка»/«переменный вес» с подписями-пояснениями)
-  + `EditCategoriesViewModel` + `CategoriesAdapter` (метки нестандартных флагов).
+  чекбоксы «большая тройка»/«переменный вес»/«еда» с подписями-пояснениями;
+  drag-порядок), `FoodGroupsFragment` (типы продуктов, Ф19 — из настроек, VM
+  общий `ui.food.FoodViewModel`; диалог тот же по устройству)
+  + `EditCategoriesViewModel` + `CategoriesAdapter` (метки нестандартных флагов)
+  + `FoodGroupsAdapter` + `DictionaryDragHelper` (общий drag справочников:
+  ITH UP|DOWN, старт с любого места строки — RV-слушатель до ITH, запись
+  порядка на отпускании) + `ui/common/ColorDotDropdownAdapter` (кружок цвета
+  в дропдаунах: категория предмета, тип продукта, «без …» — серый).
 - `ui/common/`: `CategoryStripeBinder` (полоска цвета категории слева в строках
   редактора списка, инвентаря и пикера; без категории — серый), `ListColorPalette`
   (12 пастельных цветов Material 300 + random()), `SwatchRow` (класс: свотчи в
@@ -306,7 +318,9 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   настройкам; `formatWeight` — г до кг / oz до lb без потери мелких значений),
   `WeightInput` (поле ввода веса ⇄ `Weight`: чистый Kotlin, без Android), `Event`
   (одноразовое LiveData-событие), `MenuIcons` (иконки у пунктов overflow/PopupMenu-меню,
-  правило интерфейса «иконка слева от названия»).
+  правило интерфейса «иконка слева от названия»), `TapThroughHorizontalScrollView`
+  (горизонтальный скролл, не съедающий тапы по чипам во время докрутки — грабля 43;
+  полосы чипов раскладки).
 - Навигация: `res/navigation/mobile_navigation.xml`; destinations: navigation_lists,
   navigation_inventory, navigation_settings, editItemFragment, editListFragment (arg
   listId, -1 = новый), itemPickerFragment, checklistFragment (listId),
@@ -553,8 +567,68 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
     ресурсов. Прямые подпапки внутри каталога типа (`common/layout/…`)
     AAPT2 запрещает — только отдельные res-корни (`res.setSrcDirs`
     в `app/build.gradle.kts`).
+42. **`setOnCheckedChangeListener` на отдельном RadioButton подменяет внутренний
+    трекер RadioGroup** (группа вешает его в `addView` при инфляции). Группа
+    при этом всё равно снимает прежнюю кнопку, но УЖЕ ПОСЛЕ чужого слушателя:
+    наш колбэк срабатывает с `piece.isChecked == true` (прежний ещё не снят),
+    «видимость по состоянию группы» ломается молча (поймано на редакторе
+    продукта, 2027-01-01). Правило: состояние радиогруппы слушать на самой
+    группе (`radioGroup.setOnCheckedChangeListener { _, checkedId -> }` —
+    приходит после того, как группа разобрала кнопки), а не на её кнопках.
+43. **HorizontalScrollView во время докрутки съедает тапы по детям.**
+    `onInterceptTouchEvent` при ACTION_DOWN возвращает
+    `mIsBeingDragged = !mScroller.isFinished()` — чип под пальцем не получает
+    DOWN и не кликается; первый тап сразу после флинга «мёртв» (у края полосы
+    докрутка + overscroll-пружина живут дольше всего — «чипы в конце не
+    реагируют», поймано на пикере продуктов, 2027-01-02). Фикс: общий виджет
+    `ui/common/TapThroughHorizontalScrollView` — тап (быстро, без сдвига
+    больше touchSlop), пойманный самим HS, доставляется ребёнку
+    `performClick()`; подключён во все три полосы чипов раскладки.
+44. **Выбор CAB ведёт ОДИН источник — фрагмент/VM, не адаптер.** Если
+    адаптер хранит свою копию множества выбора и тап в режиме выбора
+    меняет её (а лонг-тап — множество фрагмента), счётчик CAB и действия
+    работают по фрагментному множеству: подсвечено 3 строки — удалилась
+    одна (поймано на ингредиентах варианта меню, 2027-01-02). Правило:
+    адаптер только рендерит `setSelectedIndices(...)`; любые изменения
+    выбора — колбэком наружу (`onToggleSelect`), как у инвентаря
+    (`InventoryViewModel.selectedIdsLd`).
 
-## Состояние (2027-01-01)
+## Состояние (2027-01-02)
+
+- **Багфиксы раскладки (2027-01-02, НЕ закоммичено; ветка `feature/food`).**
+  Чипы-полосы не реагировали на первый тап сразу после прокрутки (HS съедал
+  касание во время докрутки, грабля 43) — `TapThroughHorizontalScrollView`
+  в `ui/common`, подключён в `fragment_food_product_picker`,
+  `fragment_food_meals`, `fragment_food_products`. CAB редактора варианта
+  меню удалял по тапу-выбору только один продукт (адаптер хранил свою копию
+  множества, грабля 44) — выбор ведёт фрагмент через `toggleSelection`/
+  `onToggleSelect`. Проверено на эмуляторе (флинг+тап в пикере и на табе
+  «Продукты», «Выбрано: 3» → удаление всех трёх, toggle-off, БД не менялась
+  после выхода без Save), 133 юнит-теста + lint — зелёные.
+
+- **Фаза 19: унификация справочников (2027-01-01, НЕ закоммичено; ветка
+  `feature/food`).** Типы продуктов переехали в настройки (строка «Типы
+  продуктов» рядом с категориями; иконка с таба «Продукты» удалена;
+  `FoodGroupsFragment`/адаптер/ресурсы → `ui.settings`/`res/settings`,
+  VM остался общий `FoodViewModel`). Обе таблицы получили `manualOrder`
+  (v8 правлена на месте: `category` — ALTER+инициализация плоским индексом
+  id-порядка, `food_group` — переименование `sortOrder`→`manualOrder` в
+  CREATE TABLE; debug-БД сносятся). Кружки цвета везде (квадраты типов —
+  был баг `setBackgroundColor`, теперь `backgroundTintList`; у имени
+  категории появился явный textColorPrimary — грабля 32). Drag в обоих
+  справочниках (`DictionaryDragHelper`: ITH UP|DOWN, старт с любого места
+  строки, запись порядка сразу, DiffUtil не сравнивает manualOrder — без
+  перебиндов после drag). Вставка — max+1 (репозитории, одной транзакцией,
+  `CategoryRepositoryImpl(db)` теперь принимает БД). Порядок потребляется
+  табами/чипами/дропдаунами/CAB-диалогом; отчёты остались по весу desc.
+  Дропдауны с кружками (`ColorDotDropdownAdapter`: категория в редакторе
+  предмета, тип в редакторе продукта, «без типа» — серый; закрывает
+  отложенный пункт про ExposedDropdownMenu). Бэкап: `category.csv` +1
+  колонка (принимаются заголовки 4/6/7/7-с-isFood), `food_group.csv` —
+  `manualOrder` (старый `sortOrder`-заголовок принимается). Тесты: 133
+  (+2 бэкапа). Проверено на эмуляторе: сид, кружки (пиксельно), drag ×2
+  (sqlite3: плоская перенумерация), табы/чипы следуют порядку, дропдауны,
+  тёмная тема, новая запись = max+1; скриншоты settings.png ×2 пересняты.
 
 - **Фаза 18: реорганизация res-каталогов (2027-01-01, НЕ закоммичено; ветка
   `feature/food`).** Ресурсы разложены по фичам через несколько res-корней
@@ -583,11 +657,24 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   Демо-сид (только fresh-install): 6 типов + 16 продуктов + 5 меню + раскладка
   Енисея (как в прототипе). Бэкап v8 (+7 CSV, приём копий ≤7). Пойманы и
   закрыты грабли 38 (Upsert −1), 39 (Dark-оверлей → белый popup), 40 (dump
-  закрывает popup). Скриншоты: `docs/screenshots{,/ru}/food-{plans,planner,
+  закрывает popup), 42 (RadioButton-слушатель подменяет трекер RadioGroup).
+  Скриншоты: `docs/screenshots{,/ru}/food-{plans,planner,
   report}.png` (светлая, метрика). Сборка, 131 юнит-тест, lint — зелёные.
   food_strings.xml — en+ru (остальные локали — en-фолбэк, паттерн
   demo_data; полный перевод перед релизом). Не проверено: поворот экрана,
   connectedDebugAndroidTest, путь обновления через RuStore.
+
+- **Правки UI раскладки по замечаниям (2027-01-01, НЕ закоммичено; ветка
+  `feature/food`).** Пикер слота — только варианты типа приёма слота (было:
+  все с приоритетом подходящего); «+ приём пищи» скрыт для дней с полным
+  набором типов; редактор продукта — слушатель учёта перенесён на RadioGroup
+  (грабля 42), при «Вес» кусочные поля пишутся в БД нулями/пусто (проверено
+  sqlite3). Чипы-фильтры (меню/продукты/пикер продуктов) — `singleSelection`
+  + `selectionRequired`: тап по выбранному чипу больше не снимает его,
+  пустой выбор «Все»-фильтра невозможен. Таб инвентаря «Все предметы»
+  переименован в «Все» (`category_all_items`, ×7 локалей; README ×2, карточка,
+  inventory.png ×2 пересняты). Детали — в PLAN.md, раздел
+  «Правки UI раскладки».
 
 - **Фазы 14–16 — закоммичены** (PR #12 `47d2c18`, `8d4fb66`; записи ниже
   устарели в части «НЕ закоммичено»).
@@ -932,9 +1019,8 @@ github.com/tledkov/hike-lists (лицензия MIT). Разрешений в м
   (видно на скриншотах README, решение за пользователем): заголовок «Lists» и
   стрелка «назад» в редакторе/пикере тёмные на фиолетовом тулбаре, тогда как
   иконки меню заданы белыми (`app:iconTint`).
-- Отложенные мелочи: кружок цвета категории в ExposedDropdownMenu,
-  `editingItem`/tabs-by-position в инвентаре (хрупко — переделать при ревизии
-  inventory).
+- Отложенные мелочи: `editingItem`/tabs-by-position в инвентаре (хрупко —
+  переделать при ревизии inventory).
 
 ## Демо-данные (кратко)
 

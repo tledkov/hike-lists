@@ -4,8 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -17,6 +17,7 @@ import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
 import io.github.tledkov.hikelists.databinding.FragmentEditFoodProductBinding
 import io.github.tledkov.hikelists.domain.food.FoodProduct
+import io.github.tledkov.hikelists.ui.common.ColorDotDropdownAdapter
 
 /**
  * Редактор продукта справочника «Раскладки»: форма (имя, тип, Навес/Штуки,
@@ -91,11 +92,11 @@ class EditFoodProductFragment : Fragment() {
         fillForm()
         setupGroupDropdown()
 
-        binding.editProductMeasureWeight.setOnCheckedChangeListener { _, checked ->
-            if (checked) updateMeasureVisibility()
-        }
-        binding.editProductMeasurePiece.setOnCheckedChangeListener { _, checked ->
-            if (checked) updateMeasureVisibility()
+        // Слушатель — на RadioGroup, не на кнопки: свой слушатель кнопки подменяет
+        // внутренний трекер группы, и при смене выбора наш колбэк срабатывает ДО
+        // того, как группа снимет прежнюю кнопку (piece.isChecked ещё true).
+        binding.editProductMeasureGroup.setOnCheckedChangeListener { _, _ ->
+            updateMeasureVisibility()
         }
 
         rerender.observe(viewLifecycleOwner) { refreshGroupSelection() }
@@ -132,13 +133,17 @@ class EditFoodProductFragment : Fragment() {
     }
 
     private fun refreshGroupSelection() {
-        val labels = listOf(getString(R.string.food_product_group_none)) +
-            foodVm.groups.map { it.name }
+        // Кружок цвета типа в раскрытом списке; «без типа» — серый (как строки
+        // продуктов без типа — R.color.stripe_uncategorized).
+        val rows = listOf(
+            ColorDotDropdownAdapter.Row(
+                getString(R.string.food_product_group_none),
+                ContextCompat.getColor(requireContext(), R.color.stripe_uncategorized),
+            )
+        ) + foodVm.groups.map { ColorDotDropdownAdapter.Row(it.name, it.color) }
         val current = selectedGroupId?.let { id -> foodVm.groupsById[id]?.name }
             ?: getString(R.string.food_product_group_none)
-        binding.editProductGroupInput.setAdapter(
-            ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, labels)
-        )
+        binding.editProductGroupInput.setAdapter(ColorDotDropdownAdapter(requireContext(), rows))
         if (binding.editProductGroupInput.text.toString() != current) {
             binding.editProductGroupInput.setText(current, false)
         }
@@ -159,13 +164,18 @@ class EditFoodProductFragment : Fragment() {
         val name = binding.editProductNameInput.text.toString().trim()
         if (name.isBlank()) return
         val piece = binding.editProductMeasurePiece.isChecked
+        // При учёте «Вес» кусочные поля скрыты и в БД не пишутся (0/пусто).
         val product = FoodProduct(
             id = original?.id ?: 0,
             foodGroupId = selectedGroupId,
             name = name,
             measureType = if (piece) FoodProduct.MeasureType.PIECE else FoodProduct.MeasureType.WEIGHT,
-            unitWeightGr = binding.editProductUnitWeightInput.text.toString().trim().toIntOrNull() ?: 0,
-            pieceUnitLabel = binding.editProductUnitLabelInput.text.toString().trim(),
+            unitWeightGr = if (piece) {
+                binding.editProductUnitWeightInput.text.toString().trim().toIntOrNull() ?: 0
+            } else {
+                0
+            },
+            pieceUnitLabel = if (piece) binding.editProductUnitLabelInput.text.toString().trim() else "",
             notNormalizedPerPerson = binding.editProductNotNormalizedCheck.isChecked,
             description = binding.editProductDescInput.text.toString().trim(),
         )

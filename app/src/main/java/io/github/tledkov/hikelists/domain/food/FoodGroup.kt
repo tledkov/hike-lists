@@ -10,5 +10,6 @@ data class FoodGroup(
     val name: String,
     /** ARGB int */
     val color: Int,
-    val sortOrder: Int = 0,
+    /** Ручной порядок в справочнике (drag); тай-брейк — id. */
+    val manualOrder: Int = 0,
 )

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "1302389bb1b773dc917d60543d0953a4",
+    "identityHash": "da4d153749c9c900cc9d31e4a8b0cd1f",
     "entities": [
       {
         "tableName": "item",
@@ -47,7 +47,7 @@
       },
       {
         "tableName": "category",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `color` INTEGER NOT NULL, `isBigThree` INTEGER NOT NULL DEFAULT 0, `isVariable` INTEGER NOT NULL DEFAULT 0, `isFood` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `color` INTEGER NOT NULL, `isBigThree` INTEGER NOT NULL DEFAULT 0, `isVariable` INTEGER NOT NULL DEFAULT 0, `isFood` INTEGER NOT NULL DEFAULT 0, `manualOrder` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -90,6 +90,13 @@
           {
             "fieldPath": "isFood",
             "columnName": "isFood",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "manualOrder",
+            "columnName": "manualOrder",
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
@@ -208,7 +215,7 @@
       },
       {
         "tableName": "food_group",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `manualOrder` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -229,8 +236,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "sortOrder",
-            "columnName": "sortOrder",
+            "fieldPath": "manualOrder",
+            "columnName": "manualOrder",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -536,7 +543,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1302389bb1b773dc917d60543d0953a4')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'da4d153749c9c900cc9d31e4a8b0cd1f')"
     ]
   }
 }

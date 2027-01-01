@@ -19,6 +19,9 @@ interface FoodCatalogRepository {
      */
     suspend fun deleteGroup(groupId: Int)
 
+    /** Ручной порядок справочника после drag: id в новом порядке, перенумерация — в impl. */
+    suspend fun reorderGroups(ids: List<Int>)
+
     suspend fun upsertProduct(product: FoodProduct): Long
 
     /**
