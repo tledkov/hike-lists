@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Отчёт раскладки: 2 таба (Закупка и сводка | Таблица по дням) + экспорт в AppBar. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="io.github.tledkov.hikelists.MainActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/report_app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/report_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:menu="@menu/menu_food_plan_report"
+            app:navigationIcon="@drawable/baseline_arrow_back_24"
+            app:title="@string/food_report_title" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/report_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:tabGravity="fill"
+            app:tabIndicatorHeight="3dp"
+            app:tabMode="fixed" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Таб 1: закупка и сводка -->
+    <ScrollView
+        android:id="@+id/report_shop_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/report_app_bar">
+
+        <include
+            android:id="@+id/report_content"
+            layout="@layout/food_report_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </ScrollView>
+
+    <!-- Таб 2: матрица «Дни × Приёмы пищи» с горизонтальным скроллом -->
+    <HorizontalScrollView
+        android:id="@+id/report_matrix_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/report_app_bar">
+
+        <TableLayout
+            android:id="@+id/report_matrix_table"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="14dp" />
+    </HorizontalScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

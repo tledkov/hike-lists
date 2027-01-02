@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Demo seed (HikeListsDatabase.onOpen): item and list names are seeded
+         into the DB with the device locale resources at first launch; locales
+         without a translation fall back to English. -->
+    <string name="demo_list_yenisei">Yenisei trip</string>
+    <string name="demo_list_yenisei_desc">Summer trip, 7 days</string>
+    <string name="demo_list_luggage">Luggage</string>
+    <string name="demo_list_carryon">Carry-on</string>
+    <string name="demo_list_day_hike">Day hike</string>
+    <string name="demo_list_day_hike_desc">One-day hike checklist</string>
+    <!-- Items: Backpack -->
+    <string name="demo_item_backpack_60l">Hiking backpack 60 L</string>
+    <string name="demo_item_backpack_60l_desc">Frameless, with a hip belt</string>
+    <string name="demo_item_rain_cover">Backpack rain cover</string>
+    <string name="demo_item_daypack">Daypack 20 L</string>
+    <string name="demo_item_daypack_desc">For summit days and carry-on</string>
+    <string name="demo_item_dry_bag">Dry bag 10 L</string>
+    <string name="demo_item_bladder">Hydration bladder 2 L</string>
+    <!-- Items: To Sleep -->
+    <string name="demo_item_tent">Tent 2 person</string>
+    <string name="demo_item_tent_desc">Double wall, two poles</string>
+    <string name="demo_item_footprint">Tent footprint</string>
+    <string name="demo_item_sleeping_bag">Sleeping bag comfort 0 °C</string>
+    <string name="demo_item_sleeping_bag_desc">Down fill, mummy shape</string>
+    <string name="demo_item_sleeping_mat">Sleeping mat inflatable</string>
+    <string name="demo_item_pillow">Inflatable pillow</string>
+    <string name="demo_item_emergency_blanket">Emergency blanket</string>
+    <!-- Items: Primary -->
+    <string name="demo_item_headlamp">Headlamp</string>
+    <string name="demo_item_headlamp_desc">With a spare set of batteries</string>
+    <string name="demo_item_first_aid">First aid kit</string>
+    <string name="demo_item_multitool">Multitool knife</string>
+    <string name="demo_item_power_bank">Power bank 10000 mAh</string>
+    <string name="demo_item_power_bank_desc">Charges a phone twice</string>
+    <string name="demo_item_map_compass">Map and compass</string>
+    <string name="demo_item_fire_starter">Fire starter</string>
+    <string name="demo_item_documents">Documents and cash</string>
+    <string name="demo_item_documents_desc">Passport, tickets, insurance — in a zip bag</string>
+    <string name="demo_item_repellent">Mosquito repellent</string>
+    <!-- Items: Secondary -->
+    <string name="demo_item_stove">Gas stove</string>
+    <string name="demo_item_stove_desc">Screw-on canister stove</string>
+    <string name="demo_item_pot">Titanium pot 0.9 L</string>
+    <string name="demo_item_spork">Spork</string>
+    <string name="demo_item_water_filter">Water filter</string>
+    <string name="demo_item_mug">Mug 450 ml</string>
+    <string name="demo_item_repair_tape">Repair tape</string>
+    <!-- Items: Clothing -->
+    <string name="demo_item_rain_jacket">Rain jacket</string>
+    <string name="demo_item_rain_jacket_desc">Breathable membrane, 2.5 layers</string>
+    <string name="demo_item_rain_pants">Rain pants</string>
+    <string name="demo_item_fleece">Fleece jacket</string>
+    <string name="demo_item_base_layer">Merino base layer</string>
+    <string name="demo_item_socks">Hiking socks pair</string>
+    <string name="demo_item_warm_hat">Warm hat</string>
+    <string name="demo_item_warm_hat_desc">Fleece, under the hood</string>
+    <string name="demo_item_sun_cap">Sun cap</string>
+    <!-- Items: Food and fuel -->
+    <string name="demo_item_gas_canister">Gas canister 230 g</string>
+    <string name="demo_item_gas_canister_desc">Butane-propane mix</string>
+    <string name="demo_item_trail_food">Trail food, 1 day</string>
+    <string name="demo_item_trail_food_desc">Lunch, snacks and dinner</string>
+
+    <!-- ==================== «Раскладка»: демо-справочники и раскладка ==================== -->
+    <string name="demo_food_group_cereals">Cereals &amp; pasta</string>
+    <string name="demo_food_group_protein">Meat &amp; protein</string>
+    <string name="demo_food_group_veggies">Veggies &amp; dried fruit</string>
+    <string name="demo_food_group_sweets">Sweets &amp; snacks</string>
+    <string name="demo_food_group_drinks">Drinks</string>
+    <string name="demo_food_group_fats">Oil &amp; spices</string>
+
+    <string name="demo_food_p_buckwheat">Buckwheat</string>
+    <string name="demo_food_p_oats">Oat flakes</string>
+    <string name="demo_food_p_couscous">Couscous</string>
+    <string name="demo_food_p_dried_meat">Dried meat</string>
+    <string name="demo_food_p_chicken">Freeze-dried chicken</string>
+    <string name="demo_food_p_cheese">Hard cheese</string>
+    <string name="demo_food_p_veggies">Dried veggies</string>
+    <string name="demo_food_p_raisins">Raisins / berries</string>
+    <string name="demo_food_p_candy">Candy A</string>
+    <string name="demo_food_p_nuts">Roasted nuts</string>
+    <string name="demo_food_p_bar">Chocolate bar</string>
+    <string name="demo_food_p_tea">Tea</string>
+    <string name="demo_food_p_coffee">Coffee 3-in-1</string>
+    <string name="demo_food_p_milk">Milk powder</string>
+    <string name="demo_food_p_ghee">Ghee butter</string>
+    <string name="demo_food_p_salt">Salt &amp; spices</string>
+
+    <string name="demo_food_m_dinner1">Dinner 1: Buckwheat with meat</string>
+    <string name="demo_food_m_dinner1_desc">Boil 15 min, add dried meat 5 min before done</string>
+    <string name="demo_food_m_dinner2">Dinner 2: Couscous with chicken</string>
+    <string name="demo_food_m_dinner2_desc">Pour boiling water 1:2, rest 7 min</string>
+    <string name="demo_food_m_breakfast1">Breakfast 1: Oatmeal with raisins</string>
+    <string name="demo_food_m_breakfast1_desc">Pour boiling water, add milk powder and raisins</string>
+    <string name="demo_food_m_snack1">Snack 1: Pocket set</string>
+    <string name="demo_food_m_snack1_desc">On the move, eat every 1.5–2 hours</string>
+    <string name="demo_food_m_lunch1">Lunch 1: Cheese and meat</string>
+    <string name="demo_food_m_lunch1_desc">No cooking, with tea at the long break</string>
+
+    <string name="demo_food_unit_pc">pc</string>
+    <string name="demo_food_unit_pack">pack</string>
+
+    <string name="demo_food_plan_yenisei">Yenisei trip — food</string>
+    <string name="demo_food_plan_yenisei_desc">7 days, food for 1 person</string>
+</resources>

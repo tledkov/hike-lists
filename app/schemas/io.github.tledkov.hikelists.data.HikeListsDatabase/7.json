@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "af7f45a39da90fc969d5b410a541df4a",
+    "identityHash": "bcdf75020feb9947a30f9cbb66178729",
     "entities": [
       {
         "tableName": "item",
@@ -47,7 +47,7 @@
       },
       {
         "tableName": "category",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `color` INTEGER NOT NULL, `isBigThree` INTEGER NOT NULL DEFAULT 0, `isVariable` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `color` INTEGER NOT NULL, `isBigThree` INTEGER NOT NULL DEFAULT 0, `isVariable` INTEGER NOT NULL DEFAULT 0, `isFood` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -83,6 +83,13 @@
           {
             "fieldPath": "isVariable",
             "columnName": "isVariable",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "isFood",
+            "columnName": "isFood",
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
@@ -202,7 +209,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'af7f45a39da90fc969d5b410a541df4a')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bcdf75020feb9947a30f9cbb66178729')"
     ]
   }
 }

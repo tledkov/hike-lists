@@ -9,8 +9,15 @@ import io.github.tledkov.hikelists.data.CategoryRepositoryImpl
 import io.github.tledkov.hikelists.data.HikeListsDatabase
 import io.github.tledkov.hikelists.data.InventoryItemRepositoryImpl
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
+import io.github.tledkov.hikelists.data.entity.FoodGroupEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanExtraEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanSlotEntity
+import io.github.tledkov.hikelists.data.entity.FoodProductEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionIngredientEntity
 import io.github.tledkov.hikelists.data.entity.RelationItemToItemsListEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -56,7 +63,7 @@ class BackupRepositoryTest {
     private suspend fun seedDemo() {
         db.withTransaction {
             db.categoryDao().upsert(
-                CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isVariable = true)
+                CategoryEntity(1, "Cat", "", 0xFF112233.toInt(), isBigThree = true, isVariable = true, isFood = true)
             )
             db.itemDao().upsert(ItemEntity(1, 1, 500, "Item, with comma", ""))
             db.itemDao().upsert(ItemEntity(2, null, 40, "Second \"item\"", ""))
@@ -73,6 +80,43 @@ class BackupRepositoryTest {
                 .upsert(RelationItemToItemsListEntity(0, 2, 1, 1, false))
             db.relationItemToItemListsDao()
                 .upsert(RelationItemToItemsListEntity(0, 1, 2, 1, false))
+        }
+    }
+
+    /** Демо-данные «Раскладки»: тип, продукт, вариант меню с ингредиентом, план со слотом и extras. */
+    private suspend fun seedFood() {
+        db.withTransaction {
+            db.foodGroupDao().upsert(FoodGroupEntity(1, "Крупы", 0xFFFFB74D.toInt(), 0))
+            db.foodProductDao().upsert(
+                FoodProductEntity(1, 1, "Греча", "WEIGHT", notNormalizedPerPerson = true, description = "ядро")
+            )
+            db.foodProductDao().upsert(
+                FoodProductEntity(2, null, "Чай", "PIECE", unitWeightGr = 2, pieceUnitLabel = "пак.")
+            )
+            db.mealOptionDao().upsert(MealOptionEntity(1, "Ужин 1", "DINNER", "варить 15 мин", savedAt = 123L))
+            db.mealOptionDao().upsertIngredient(MealOptionIngredientEntity(0, 1, 1, 90, 0))
+            db.foodPlanDao().upsert(
+                FoodPlanEntity(1, "Питание Енисея", "", 0xFF4DB6AC.toInt(), 7, 4, startDate = 20_000L, savedAt = 456L)
+            )
+            db.foodPlanDao().upsertSlots(
+                listOf(FoodPlanSlotEntity(1, 1, 1, "DINNER", 1, 0))
+            )
+            db.foodPlanDao().upsertExtras(
+                listOf(FoodPlanExtraEntity(1, 1, 2, 70, 0))
+            )
+        }
+    }
+
+    /** Полная очистка food-таблиц (то же делает restore перед вставкой). */
+    private suspend fun wipeFood() {
+        db.withTransaction {
+            db.foodPlanDao().deleteAllSlots()
+            db.foodPlanDao().deleteAllExtras()
+            db.foodPlanDao().deleteAll()
+            db.mealOptionDao().deleteAllIngredients()
+            db.mealOptionDao().deleteAll()
+            db.foodProductDao().deleteAll()
+            db.foodGroupDao().deleteAll()
         }
     }
 
@@ -167,7 +211,7 @@ class BackupRepositoryTest {
         val itemRepo = InventoryItemRepositoryImpl(
             db,
             db.itemDao(),
-            CategoryRepositoryImpl(db.categoryDao()),
+            CategoryRepositoryImpl(db),
             db.relationItemToItemListsDao(),
         )
 
@@ -228,18 +272,176 @@ class BackupRepositoryTest {
     @Test
     fun `export writes schema version and new columns`() = runBlocking {
         seedDemo()
+        seedFood()
         val file = newBackupFile()
         repo.backup(Uri.fromFile(file))
         ZipFile(file).use { zip ->
             fun text(name: String) = zip.getInputStream(zip.getEntry(name)).readBytes().toString(Charsets.UTF_8)
-            assertTrue(text("manifest.txt").contains("schemaVersion=7"))
-            assertTrue(text("category.csv").lineSequence().first() == "id,name,description,color,isBigThree,isVariable")
+            assertTrue(text("manifest.txt").contains("schemaVersion=8"))
+            assertTrue(
+                text("category.csv").lineSequence().first() ==
+                    "id,name,description,color,isBigThree,isVariable,isFood,manualOrder"
+            )
             assertTrue(text("item.csv").lineSequence().first() == "id,categoryId,weightGr,name,description")
             assertTrue(
                 text("items_list.csv").lineSequence().first() ==
                     "id,name,description,color,savedAt,targetGr,path,manualOrder"
             )
+            assertTrue(text("food_group.csv").lineSequence().first() == "id,name,color,manualOrder")
+            assertTrue(
+                text("food_product.csv").lineSequence().first() ==
+                    "id,foodGroupId,name,measureType,unitWeightGr,pieceUnitLabel,notNormalizedPerPerson,description"
+            )
+            assertTrue(text("meal_option.csv").lineSequence().first() == "id,name,mealType,description,savedAt")
+            assertTrue(
+                text("meal_option_ingredient.csv").lineSequence().first() ==
+                    "id,mealOptionId,foodProductId,quantity,sortOrder"
+            )
+            assertTrue(
+                text("food_plan.csv").lineSequence().first() ==
+                    "id,name,description,color,daysCount,participantsCount,startDate,savedAt"
+            )
+            assertTrue(
+                text("food_plan_slot.csv").lineSequence().first() == "id,foodPlanId,dayNumber,mealType,mealOptionId,sortOrder"
+            )
+            assertTrue(
+                text("food_plan_extra.csv").lineSequence().first() == "id,foodPlanId,foodProductId,quantity,sortOrder"
+            )
         }
+    }
+
+    @Test
+    fun `food data roundtrips through backup`() = runBlocking {
+        seedDemo()
+        seedFood()
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        wipe()
+        wipeFood()
+        assertEquals(0, db.foodGroupDao().getAllSnapshot().size)
+
+        repo.restore(Uri.fromFile(file))
+
+        val groups = db.foodGroupDao().getAllSnapshot()
+        assertEquals(1, groups.size)
+        assertEquals("Крупы", groups[0].name)
+        val products = db.foodProductDao().getAllSnapshot()
+        assertEquals(2, products.size)
+        assertEquals("WEIGHT", products.first { it.id == 1 }.measureType)
+        assertTrue(products.first { it.id == 1 }.notNormalizedPerPerson)
+        assertEquals("пак.", products.first { it.id == 2 }.pieceUnitLabel)
+        assertNull(products.first { it.id == 2 }.foodGroupId)
+        val options = db.mealOptionDao().getAllSnapshot()
+        assertEquals(1, options.size)
+        assertEquals("DINNER", options[0].mealType)
+        assertEquals(123L, options[0].savedAt)
+        val ingredients = db.mealOptionDao().getAllIngredientsSnapshot()
+        assertEquals(1, ingredients.size)
+        assertEquals(90, ingredients[0].quantity)
+        val plans = db.foodPlanDao().getAllSnapshot()
+        assertEquals(1, plans.size)
+        assertEquals(4, plans[0].participantsCount)
+        assertEquals(20_000L, plans[0].startDate)
+        assertEquals(1, db.foodPlanDao().getSlotsOf(1).size)
+        assertEquals(1, db.foodPlanDao().getExtrasOf(1).size)
+    }
+
+    /** Удалённый продукт → сироты-ингредиент/extras не попадают в бэкап (restore не падает). */
+    @Test
+    fun `backup stays restorable after a food product was deleted`() = runBlocking {
+        seedFood()
+        db.foodProductDao().deleteByIds(listOf(2)) // чай использован в extras плана 1
+
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        wipeFood()
+        repo.restore(Uri.fromFile(file)) // не должен упасть с BackupFormatException
+
+        assertEquals(1, db.foodProductDao().getAllSnapshot().size)
+        assertEquals(0, db.foodPlanDao().getExtrasOf(1).size) // сирота отфильтрована
+        assertEquals(1, db.foodPlanDao().getSlotsOf(1).size)  // слот не про продукт — цел
+    }
+
+    /** Копия до v8 (без food-файлов и isFood): food-таблицы пусты, флаг — false. */
+    @Test
+    fun `restore of a schema 7 backup leaves food tables empty`() = runBlocking {
+        seedFood()
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put("category.csv", "id,name,description,color,isBigThree,isVariable\n1,Cat,,${0xFF112233.toInt()},false,false\n")
+            put("item.csv", "id,categoryId,weightGr,name,description\n1,1,500,Item,\n")
+            put("items_list.csv", "id,name,description,color,savedAt,targetGr,path,manualOrder\n1,List,,${0xFF445566.toInt()},5,20000,,0\n")
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=7\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        assertFalse(db.categoryDao().getAllSnapshot().single().isFood)
+        assertTrue(db.foodGroupDao().getAllSnapshot().isEmpty())
+        assertTrue(db.foodProductDao().getAllSnapshot().isEmpty())
+        assertTrue(db.mealOptionDao().getAllSnapshot().isEmpty())
+        assertTrue(db.foodPlanDao().getAllSnapshot().isEmpty())
+        assertEquals("List", db.itemListsDao().getAllSnapshot().single().name)
+    }
+
+    /** Ручной порядок справочника переживает бэкап; экспорт — в порядке отображения. */
+    @Test
+    fun `category manual order roundtrips through backup`() = runBlocking {
+        db.withTransaction {
+            db.categoryDao().upsert(CategoryEntity(1, "A", "", 0xFF112233.toInt(), manualOrder = 1))
+            db.categoryDao().upsert(CategoryEntity(2, "B", "", 0xFF445566.toInt(), manualOrder = 0))
+        }
+        val file = newBackupFile()
+        repo.backup(Uri.fromFile(file))
+        wipe()
+        repo.restore(Uri.fromFile(file))
+
+        // getAllSnapshot отсортирован по manualOrder: B (0) раньше A (1).
+        val restored = db.categoryDao().getAllSnapshot()
+        assertEquals(listOf(2, 1), restored.map { it.id })
+        assertEquals(0, restored[0].manualOrder)
+        assertEquals(1, restored[1].manualOrder)
+    }
+
+    /** Копия v8 до Ф19: category без manualOrder, food_group с заголовком sortOrder — принимаются. */
+    @Test
+    fun `restore of a pre-reorder schema 8 backup accepts old headers`() = runBlocking {
+        seedFood()
+        val file = newBackupFile()
+        ZipOutputStream(file.outputStream().buffered()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            put(
+                "category.csv",
+                "id,name,description,color,isBigThree,isVariable,isFood\n1,Cat,,${0xFF112233.toInt()},false,false,true\n"
+            )
+            put("item.csv", "id,categoryId,weightGr,name,description\n1,1,500,Item,\n")
+            put(
+                "items_list.csv",
+                "id,name,description,color,savedAt,targetGr,path,manualOrder\n1,List,,${0xFF445566.toInt()},5,20000,,0\n"
+            )
+            put("relation_item_to_items_list.csv", "id,itemId,listId,count,checked\n")
+            put("food_group.csv", "id,name,color,sortOrder\n1,Крупы,${0xFFFFB74D.toInt()},3\n")
+            put("manifest.txt", "HikeLists backup\nschemaVersion=8\n")
+        }
+
+        repo.restore(Uri.fromFile(file))
+
+        val category = db.categoryDao().getAllSnapshot().single()
+        assertTrue(category.isFood)
+        assertEquals(0, category.manualOrder)
+        val group = db.foodGroupDao().getAllSnapshot().single()
+        assertEquals("Крупы", group.name)
+        assertEquals(3, group.manualOrder)
     }
 
     /** Копия версии 4 (без иерархии): заголовок принимается, списки — корни. */

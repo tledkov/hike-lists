@@ -16,7 +16,8 @@ interface CategoryDao {
     @Upsert
     suspend fun upsert(categoryEntity: CategoryEntity): Long
 
-    @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME}")
+    /** Ручной порядок справочника (drag); тай-брейк — id. */
+    @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME} ORDER BY manualOrder ASC, ${CategoryEntity.ID} ASC")
     fun getAllCategories(): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME} WHERE ${CategoryEntity.ID} = :id")
@@ -25,7 +26,7 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM ${CategoryEntity.TABLE_NAME}")
     suspend fun count(): Int
 
-    @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME}")
+    @Query("SELECT * FROM ${CategoryEntity.TABLE_NAME} ORDER BY manualOrder ASC, ${CategoryEntity.ID} ASC")
     suspend fun getAllSnapshot(): List<CategoryEntity>
 
     @Query("DELETE FROM ${CategoryEntity.TABLE_NAME}")
@@ -33,4 +34,12 @@ interface CategoryDao {
 
     @Query("DELETE FROM ${CategoryEntity.TABLE_NAME} WHERE ${CategoryEntity.ID} = :id")
     suspend fun deleteById(id: Int)
+
+    /** Ручная сортировка справочника; перенумерацию плоским индексом делает репозиторий. */
+    @Query("UPDATE ${CategoryEntity.TABLE_NAME} SET manualOrder = :manualOrder WHERE ${CategoryEntity.ID} = :id")
+    suspend fun updateManualOrder(id: Int, manualOrder: Int)
+
+    /** Максимальный ручной порядок — новая вставка получает max+1 (последней). */
+    @Query("SELECT MAX(manualOrder) FROM ${CategoryEntity.TABLE_NAME}")
+    suspend fun maxManualOrder(): Int?
 }

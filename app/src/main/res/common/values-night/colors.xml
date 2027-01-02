@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмная тема: зелёный для светлой темы на тёмном фоне слишком тёмный -->
+    <color name="stats_done_text">#81C784</color>
+
+    <color name="stripe_uncategorized">#757575</color>
+    <color name="row_selected_overlay">#336200EE</color>
+    <color name="checklist_done_text">#99FFFFFF</color>
+    <color name="stats_over_target">#EF9A9A</color>
+
+    <!-- Фон строки-заголовка; основной цвет текста в тёмной теме и так белый -->
+    <color name="subtle_row_bg">#FF1E1E1E</color>
+    <color name="text_primary">#FFFFFFFF</color>
+
+    <!-- «Раскладка»: бейджи типов приёмов пищи (тёмные подложки, светлый текст) -->
+    <color name="meal_badge_breakfast_bg">#3E2723</color>
+    <color name="meal_badge_breakfast_text">#FFB74D</color>
+    <color name="meal_badge_snack_bg">#311B3F</color>
+    <color name="meal_badge_snack_text">#CE93D8</color>
+    <color name="meal_badge_lunch_bg">#1B3822</color>
+    <color name="meal_badge_lunch_text">#A5D6A7</color>
+    <color name="meal_badge_dinner_bg">#172E45</color>
+    <color name="meal_badge_dinner_text">#90CAF9</color>
+    <color name="food_divider">#2C2C2C</color>
+</resources>

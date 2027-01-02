@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
             when (destination.id) {
                 R.id.navigation_lists -> binding.navView.visibility = View.VISIBLE
                 R.id.navigation_inventory -> binding.navView.visibility = View.VISIBLE
+                R.id.navigation_food -> binding.navView.visibility = View.VISIBLE
                 R.id.navigation_settings -> binding.navView.visibility = View.VISIBLE
                 else -> binding.navView.visibility = View.GONE
             }

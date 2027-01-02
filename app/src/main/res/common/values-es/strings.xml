@@ -1,0 +1,176 @@
+<resources>
+    <string name="app_name">HikeLists</string>
+
+    <!-- Menu -->
+    <string name="menu_lists">Listas</string>
+    <string name="menu_inventory">Inventario</string>
+    <string name="menu_settings">Ajustes</string>
+
+    <!-- Weight units -->
+    <string name="weight_gram">%1$d g</string>
+    <string name="weight_oz">%1$.1f oz</string>
+    <string name="weight_lb">%1$.1f lb</string>
+    <string name="weight_kg">%1$.1f kg</string>
+    <!-- Unidad en el campo de peso del editor de artículos -->
+    <string name="weight_unit_gram">g</string>
+    <string name="weight_unit_ounce">oz</string>
+    <string name="weight_unit_pound">lb</string>
+    <string name="weight_unit_kilogram">kg</string>
+
+    <!-- Predefined categories -->
+    <string name="category_backpack">Mochila</string>
+    <string name="category_primary">Esencial</string>
+    <string name="category_secondary">Auxiliar</string>
+    <string name="category_to_sleep">Para dormir</string>
+    <string name="category_clothing">Ropa</string>
+    <string name="category_all_items">Todos</string>
+
+    <string name="edit_item_title_edit">Editar artículo</string>
+    <string name="edit_item_title_new">Nuevo artículo</string>
+
+    <string name="edit_item_item_name">Nombre del artículo:</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="saved">Guardado</string>
+    <string name="delete">Eliminar</string>
+    <string name="edit_item_category">Categoría:</string>
+    <string name="edit_item_weight">Peso:</string>
+    <string name="edit_item_notes">Notas:</string>
+
+    <string name="error_item_name_required">Se requiere el nombre</string>
+    <string name="error_weight_invalid">Introduce un peso válido</string>
+    <string name="error_category_required">Selecciona una categoría</string>
+
+    <string name="list_main_list_name">Nombre de la lista:</string>
+    <string name="list_color">Color de la lista</string>
+    <string name="list_name_hint">Introduce el nombre de la lista</string>
+    <string name="edit_list_title">Editar lista</string>
+    <string name="add_item">Añadir artículo</string>
+    <string name="remove_item">Eliminar artículo</string>
+
+    <!-- Item picker -->
+    <string name="picker_title">Seleccionar artículos</string>
+
+    <!-- Count editor / toggle checked -->
+    <string name="toggle_checked">Cambiar marcados</string>
+    <string name="count_increase">Aumentar cantidad</string>
+    <string name="count_decrease">Reducir cantidad</string>
+    <string name="count_editor">Cantidad del artículo</string>
+
+    <!-- Settings -->
+    <string name="settings_weight_units">Unidades de peso</string>
+    <string name="settings_unit_metric">Métrico (g, kg)</string>
+    <string name="settings_unit_imperial">Imperial (oz, lb)</string>
+    <string name="settings_references">Datos de referencia</string>
+    <string name="settings_edit_categories">Editar categorías</string>
+    <string name="settings_edit_food_groups">Editar tipos de productos</string>
+    <string name="settings_data">Datos</string>
+    <string name="settings_backup">Copia de seguridad (ZIP)</string>
+    <string name="settings_restore">Restaurar copia (ZIP)</string>
+    <string name="settings_import_equipment">Importar equipo (CSV)</string>
+    <string name="restore_confirm_title">Restaurar copia</string>
+    <string name="restore_confirm_message">Todos los datos actuales serán reemplazados por el contenido de la copia. ¿Continuar?</string>
+    <string name="restore_data">Restaurar</string>
+    <string name="backup_saved">Copia guardada</string>
+    <string name="data_restored">Datos restaurados</string>
+    <string name="equipment_imported">Artículos importados: %1$d</string>
+    <string name="backup_error_prefix">Error de copia: %1$s</string>
+
+    <!-- Share list -->
+    <string name="share">Compartir</string>
+    <string name="share_via">Compartir la lista mediante</string>
+    <string name="share_total">Total: %1$s</string>
+
+    <!-- Inventory search / sort -->
+    <string name="search">Buscar</string>
+    <string name="search_hint">Buscar artículos</string>
+    <string name="sort">Ordenar</string>
+    <string name="sort_name_asc">Por nombre (A–Z)</string>
+    <string name="sort_name_desc">Por nombre (Z–A)</string>
+    <string name="sort_weight_asc">Por peso (ligeros primero)</string>
+    <string name="sort_weight_desc">Por peso (pesados primero)</string>
+
+    <!-- Lists tab sorting -->
+    <string name="sort_lists_date_asc">Por fecha (antiguas primero)</string>
+    <string name="sort_lists_date_desc">Por fecha (recientes primero)</string>
+    <string name="sort_lists_manual">Manual</string>
+
+    <string name="inventory_empty">No se encontraron artículos</string>
+
+    <!-- Selección múltiple en el inventario (operaciones en masa) -->
+    <string name="selection_count">Seleccionados: %1$d</string>
+    <string name="change_category">Cambiar categoría</string>
+    <string name="delete_items_confirm">¿Eliminar los artículos seleccionados?</string>
+
+
+    <!-- Categories editor -->
+    <string name="categories_title">Categorías</string>
+    <string name="category_new">Nueva categoría</string>
+    <string name="category_edit">Editar categoría</string>
+    <string name="category_name_hint">Nombre de la categoría</string>
+    <string name="category_color">Color de la categoría</string>
+    <string name="delete_category_title">Eliminar categoría</string>
+    <string name="delete_category_message">La categoría «%1$s» se eliminará. Sus artículos quedarán en el inventario sin categoría.</string>
+
+    <!-- Plurals -->
+    <plurals name="items_count_plural">
+        <item quantity="one">%1$d artículo</item>
+        <item quantity="many">%1$d artículos</item>
+        <item quantity="other">%1$d artículos</item>
+    </plurals>
+
+    <string name="copy">Copiar</string>
+    <string name="duplicate_list">Duplicar lista</string>
+    <string name="list_copy_name">%1$s (copia)</string>
+
+    <string name="settings_about">Acerca de</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_github">Proyecto en GitHub</string>
+
+    <!-- List editor: summary row above the items -->
+    <string name="list_stats_total_weight">Total: %1$s</string>
+    <string name="list_stats_checked_progress">%1$d/%2$d</string>
+    <string name="list_stats_checked_progress_a11y">Marcados %1$d de %2$d</string>
+
+    <!-- Color picker: custom color button -->
+    <string name="color_custom">Color personalizado</string>
+    <string name="color_hue">Tono</string>
+    <string name="color_saturation">Saturación</string>
+    <string name="color_value">Brillo</string>
+
+    <!-- Checklist screen -->
+    <string name="checklist">Lista de verificación</string>
+    <string name="checklist_empty">Esta lista aún no tiene artículos</string>
+
+    <!-- Category flags and list statistics -->
+    <string name="category_big_three">Los tres grandes</string>
+    <string name="category_big_three_hint">Tienda (refugio), saco de dormir, mochila</string>
+    <string name="category_variable">Peso variable</string>
+    <string name="category_food">Comida</string>
+    <string name="category_food_hint">Categoría destino para los artículos «Plan de comida: …» añadidos desde el planificador</string>
+
+    <string name="category_variable_hint">La comida, el combustible y otros consumibles se cuentan aparte</string>
+    <string name="category_food_fuel">Comida y combustible</string>
+    <string name="stats_title">Estadísticas de la lista</string>
+    <string name="stats_base">Equipo base</string>
+    <string name="stats_variable">Variable (comida, combustible…)</string>
+    <string name="stats_variable_short">Variable</string>
+    <string name="stats_no_category">Sin categoría</string>
+    <string name="stats_open_a11y">Estadísticas detalladas</string>
+    <string name="stats_share_via">Compartir estadísticas mediante</string>
+    <string name="menu_edit">Editar</string>
+    <string name="move_item">Mover</string>
+    <string name="move_item_to">Mover a…</string>
+    <string name="move_list">Mover lista</string>
+    <string name="move_list_to_root">Nivel superior</string>
+    <string name="stats_sublists">Sublistas</string>
+    <string name="stats_weight_share">%1$s · %2$s</string>
+    <string name="edit_list_meta">Edición</string>
+    <string name="list_description_label">Descripción</string>
+    <string name="target_weight_title">Peso objetivo</string>
+    <string name="target_weight_hint">Vacío — sin límite</string>
+    <string name="list_stats_total_with_target">Total: %1$s / %2$s</string>
+    <string name="stats_target">Peso objetivo: %1$s</string>
+    <string name="stats_target_exceeded">Peso objetivo: %1$s — exceso de %2$s</string>
+
+</resources>

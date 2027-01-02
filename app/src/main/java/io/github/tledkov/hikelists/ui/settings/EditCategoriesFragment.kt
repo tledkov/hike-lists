@@ -66,6 +66,13 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
             layoutManager = LinearLayoutManager(requireContext())
             adapter = this@EditCategoriesFragment.adapter
         }
+        // Порядок категорий — ручной (drag, как у списков и типов продуктов);
+        // пишется сразу, без черновика.
+        DictionaryDragHelper.attach(
+            binding.editCategoriesList,
+            moveRow = adapter::moveRow,
+            onDrop = { vm.reorder(adapter.currentIds()) },
+        )
 
         vm.categoriesLd.observe(viewLifecycleOwner) { categories ->
             adapter.setCategories(categories)
@@ -121,6 +128,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
         dialogBinding.editCategoryNameInput.setText(category?.name.orEmpty())
         dialogBinding.editCategoryBigThreeCheck.isChecked = category?.isBigThree ?: false
         dialogBinding.editCategoryVariableCheck.isChecked = category?.isVariable ?: false
+        dialogBinding.editCategoryFoodCheck.isChecked = category?.isFood ?: false
 
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(
@@ -153,6 +161,7 @@ class EditCategoriesFragment : Fragment(), CategoriesAdapter.OnCategoryClickList
                         color = selectedColor,
                         isBigThree = dialogBinding.editCategoryBigThreeCheck.isChecked,
                         isVariable = dialogBinding.editCategoryVariableCheck.isChecked,
+                        isFood = dialogBinding.editCategoryFoodCheck.isChecked,
                     )
                 )
                 dialog.dismiss()

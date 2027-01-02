@@ -1,37 +1,50 @@
 package io.github.tledkov.hikelists.data
 
+import androidx.room.withTransaction
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
 import io.github.tledkov.hikelists.domain.Category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class CategoryRepositoryImpl(
-    private val categoryDao: CategoryDao
+    private val db: HikeListsDatabase
 ) : CategoryRepository {
 
     override suspend fun insert(category: Category): Long {
-        return categoryDao.insert(convert(category))
+        return db.categoryDao().insert(convert(withAutoOrder(category)))
     }
 
     override suspend fun upsert(category: Category): Long {
-        return categoryDao.upsert(convert(category))
+        return db.categoryDao().upsert(convert(withAutoOrder(category)))
     }
 
     override suspend fun delete(category: Category) {
-        categoryDao.deleteById(category.id)
+        db.categoryDao().deleteById(category.id)
     }
 
     override suspend fun deleteById(id: Int) {
-        categoryDao.deleteById(id)
+        db.categoryDao().deleteById(id)
     }
 
     override suspend fun getById(id: Int): Category? {
-        return categoryDao.getById(id)?.let { convert(it) }
+        return db.categoryDao().getById(id)?.let { convert(it) }
     }
 
     override fun getAllCategories(): Flow<List<Category>> {
-        return categoryDao.getAllCategories().map { it.map { convert(it) } }
+        return db.categoryDao().getAllCategories().map { it.map { convert(it) } }
     }
+
+    /** Ручной порядок справочника: плоская перенумерация 0..n-1 одной транзакцией. */
+    override suspend fun reorder(ids: List<Int>) {
+        db.withTransaction {
+            ids.forEachIndexed { index, id -> db.categoryDao().updateManualOrder(id, index) }
+        }
+    }
+
+    /** Новая категория (id = 0) становится последней в ручной сортировке. */
+    private suspend fun withAutoOrder(category: Category): Category =
+        if (category.id != 0) category
+        else category.copy(manualOrder = (db.categoryDao().maxManualOrder() ?: -1) + 1)
 
     private fun convert(cat: CategoryEntity): Category =
         Category(
@@ -41,6 +54,8 @@ class CategoryRepositoryImpl(
             cat.color,
             cat.isBigThree,
             cat.isVariable,
+            cat.isFood,
+            cat.manualOrder,
         )
 
     private fun convert(cat: Category): CategoryEntity =
@@ -51,5 +66,7 @@ class CategoryRepositoryImpl(
             cat.color,
             cat.isBigThree,
             cat.isVariable,
+            cat.isFood,
+            cat.manualOrder,
         )
 }

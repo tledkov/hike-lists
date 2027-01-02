@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Демо-сид (HikeListsDatabase.onOpen): имена предметов и списков сеются
+         в БД ресурсами локали устройства при первом запуске; локали без
+         перевода показывают английские имена. -->
+    <string name="demo_list_yenisei">Поход на Енисей</string>
+    <string name="demo_list_yenisei_desc">Летний поход, 7 дней</string>
+    <string name="demo_list_luggage">Багаж</string>
+    <string name="demo_list_carryon">Ручная кладь</string>
+    <string name="demo_list_day_hike">Однодневный поход</string>
+    <string name="demo_list_day_hike_desc">Чеклист однодневного выхода</string>
+    <!-- Категория «Рюкзак» -->
+    <string name="demo_item_backpack_60l">Походный рюкзак 60 л</string>
+    <string name="demo_item_backpack_60l_desc">Безрамный, с поясным ремнём</string>
+    <string name="demo_item_rain_cover">Накидка на рюкзак</string>
+    <string name="demo_item_daypack">Рюкзак дневной 20 л</string>
+    <string name="demo_item_daypack_desc">Для штурмовых выходов и ручной клади</string>
+    <string name="demo_item_dry_bag">Гермомешок 10 л</string>
+    <string name="demo_item_bladder">Питьевая система 2 л</string>
+    <!-- Категория «Для сна» -->
+    <string name="demo_item_tent">Палатка 2-местная</string>
+    <string name="demo_item_tent_desc">Двухслойная, две дуги</string>
+    <string name="demo_item_footprint">Подкладка под дно палатки</string>
+    <string name="demo_item_sleeping_bag">Спальник, комфорт 0 °C</string>
+    <string name="demo_item_sleeping_bag_desc">Пуховый, кокон</string>
+    <string name="demo_item_sleeping_mat">Надувной коврик</string>
+    <string name="demo_item_pillow">Надувная подушка</string>
+    <string name="demo_item_emergency_blanket">Спасательное покрывало</string>
+    <!-- Категория «Основное» -->
+    <string name="demo_item_headlamp">Налобный фонарик</string>
+    <string name="demo_item_headlamp_desc">С запасным комплектом батареек</string>
+    <string name="demo_item_first_aid">Аптечка</string>
+    <string name="demo_item_multitool">Мультитул</string>
+    <string name="demo_item_power_bank">Повербанк 10000 мА·ч</string>
+    <string name="demo_item_power_bank_desc">Заряжает телефон дважды</string>
+    <string name="demo_item_map_compass">Карта и компас</string>
+    <string name="demo_item_fire_starter">Огниво</string>
+    <string name="demo_item_documents">Документы и наличные</string>
+    <string name="demo_item_documents_desc">Паспорт, билеты, страховка — в зип-пакете</string>
+    <string name="demo_item_repellent">Репеллент от комаров</string>
+    <!-- Категория «Второстепенное» -->
+    <string name="demo_item_stove">Газовая горелка</string>
+    <string name="demo_item_stove_desc">Под резьбовой баллон</string>
+    <string name="demo_item_pot">Титановый котелок 0,9 л</string>
+    <string name="demo_item_spork">Ложка-вилка</string>
+    <string name="demo_item_water_filter">Фильтр для воды</string>
+    <string name="demo_item_mug">Кружка 450 мл</string>
+    <string name="demo_item_repair_tape">Ремонтная лента</string>
+    <!-- Категория «Одежда» -->
+    <string name="demo_item_rain_jacket">Дождевик (куртка)</string>
+    <string name="demo_item_rain_jacket_desc">Дышащая мембрана, 2,5 слоя</string>
+    <string name="demo_item_rain_pants">Дождевик (штаны)</string>
+    <string name="demo_item_fleece">Флисовая кофта</string>
+    <string name="demo_item_base_layer">Термобельё из мериноса</string>
+    <string name="demo_item_socks">Пара походных носков</string>
+    <string name="demo_item_warm_hat">Тёплая шапка</string>
+    <string name="demo_item_warm_hat_desc">Флисовая, под капюшон</string>
+    <string name="demo_item_sun_cap">Кепка от солнца</string>
+    <!-- Категория «Еда и топливо» -->
+    <string name="demo_item_gas_canister">Газовый баллон 230 г</string>
+    <string name="demo_item_gas_canister_desc">Смесь бутана и пропана</string>
+    <string name="demo_item_trail_food">Еда на 1 день</string>
+    <string name="demo_item_trail_food_desc">Обед, перекусы и ужин</string>
+
+    <!-- ==================== «Раскладка»: демо-справочники и раскладка ==================== -->
+    <string name="demo_food_group_cereals">Крупы и макароны</string>
+    <string name="demo_food_group_protein">Мясо и белок</string>
+    <string name="demo_food_group_veggies">Овощи и сухофрукты</string>
+    <string name="demo_food_group_sweets">Сладости и перекус</string>
+    <string name="demo_food_group_drinks">Напитки</string>
+    <string name="demo_food_group_fats">Масло и специи</string>
+
+    <string name="demo_food_p_buckwheat">Греча</string>
+    <string name="demo_food_p_oats">Овсяные хлопья</string>
+    <string name="demo_food_p_couscous">Кускус</string>
+    <string name="demo_food_p_dried_meat">Сушёное мясо</string>
+    <string name="demo_food_p_chicken">Сублим. курица</string>
+    <string name="demo_food_p_cheese">Сыр твёрдый</string>
+    <string name="demo_food_p_veggies">Сушёные овощи</string>
+    <string name="demo_food_p_raisins">Изюм / ягоды</string>
+    <string name="demo_food_p_candy">Конфеты А</string>
+    <string name="demo_food_p_nuts">Орехи жареные</string>
+    <string name="demo_food_p_bar">Шоколадный батончик</string>
+    <string name="demo_food_p_tea">Чай</string>
+    <string name="demo_food_p_coffee">Кофе 3-в-1</string>
+    <string name="demo_food_p_milk">Молоко сухое</string>
+    <string name="demo_food_p_ghee">Масло топлёное</string>
+    <string name="demo_food_p_salt">Соль и специи</string>
+
+    <string name="demo_food_m_dinner1">Ужин 1: Греча с мясом</string>
+    <string name="demo_food_m_dinner1_desc">Варить 15 мин, сушёное мясо за 5 мин до готовности</string>
+    <string name="demo_food_m_dinner2">Ужин 2: Кускус с курицей</string>
+    <string name="demo_food_m_dinner2_desc">Залить кипятком, 7 мин в термо-упаковке</string>
+    <string name="demo_food_m_breakfast1">Завтрак 1: Овсянка с изюмом</string>
+    <string name="demo_food_m_breakfast1_desc">Залить кипятком, добавить сухое молоко и изюм</string>
+    <string name="demo_food_m_snack1">Перекус 1: Карманный набор</string>
+    <string name="demo_food_m_snack1_desc">На переходе, каждые 1,5–2 часа</string>
+    <string name="demo_food_m_lunch1">Обед 1: Сыр и мясо на привале</string>
+    <string name="demo_food_m_lunch1_desc">Без готовки, с чаем на большом привале</string>
+
+    <string name="demo_food_unit_pc">шт</string>
+    <string name="demo_food_unit_pack">пак.</string>
+
+    <string name="demo_food_plan_yenisei">Поход на Енисей — питание</string>
+    <string name="demo_food_plan_yenisei_desc">7 дней, еда на 1 человека</string>
+</resources>

@@ -5,8 +5,15 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.tledkov.hikelists.data.entity.CategoryEntity
+import io.github.tledkov.hikelists.data.entity.FoodGroupEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanExtraEntity
+import io.github.tledkov.hikelists.data.entity.FoodPlanSlotEntity
+import io.github.tledkov.hikelists.data.entity.FoodProductEntity
 import io.github.tledkov.hikelists.data.entity.ItemEntity
 import io.github.tledkov.hikelists.data.entity.ItemsListEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionEntity
+import io.github.tledkov.hikelists.data.entity.MealOptionIngredientEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -48,7 +55,7 @@ class MigrationTest {
         createV2Database()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
@@ -68,7 +75,7 @@ class MigrationTest {
             assertTrue(relation.checked)
             assertEquals(2, relation.count)
 
-            assertEquals(7, db.openHelper.readableDatabase.version)
+            assertEquals(8, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -78,18 +85,18 @@ class MigrationTest {
     fun `second open of a migrated database does not run the migration again`() = runBlocking {
         createV2Database()
         Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
             .close()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
             assertEquals(1, db.categoryDao().count())
-            assertEquals(7, db.openHelper.readableDatabase.version)
+            assertEquals(8, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -100,7 +107,7 @@ class MigrationTest {
         createV3Database()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
@@ -108,7 +115,7 @@ class MigrationTest {
             assertEquals("List", list.name)
             assertEquals(1_700_000_000_000L, list.savedAt)
             assertNull(list.targetGr)
-            assertEquals(7, db.openHelper.readableDatabase.version)
+            assertEquals(8, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -119,7 +126,7 @@ class MigrationTest {
         createV4Database()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
@@ -137,7 +144,7 @@ class MigrationTest {
         createV5Database()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
@@ -159,7 +166,7 @@ class MigrationTest {
         createV6Database()
 
         val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
-            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7)
+            .addMigrations(HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4, HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6, HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {
@@ -180,6 +187,105 @@ class MigrationTest {
             assertFalse(columns.contains("img"))
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun `migration 7 to 8 creates food tables and isFood flag`() = runBlocking {
+        createV7Database()
+
+        val db = Room.databaseBuilder(context, HikeListsDatabase::class.java, dbName)
+            .addMigrations(
+                HikeListsDatabase.MIGRATION_2_3, HikeListsDatabase.MIGRATION_3_4,
+                HikeListsDatabase.MIGRATION_4_5, HikeListsDatabase.MIGRATION_5_6,
+                HikeListsDatabase.MIGRATION_6_7, HikeListsDatabase.MIGRATION_7_8,
+            )
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(8, db.openHelper.readableDatabase.version)
+
+            // Существующие данные целы; новые флаг/порядок категории — дефолт и
+            // плоский индекс прежнего id-порядка (drag ничего не переставляет сразу).
+            val category = db.categoryDao().getById(1)!!
+            assertEquals("Cat", category.name)
+            assertFalse(category.isFood)
+            assertEquals(0, category.manualOrder)
+            val second = db.categoryDao().getById(5)!!
+            assertEquals("Cat2", second.name)
+            assertEquals(1, second.manualOrder)
+
+            // Новые таблицы пусты, но пригодны для записи (схему Room уже
+            // провалидировал при открытии — несовпадение бросило бы исключение).
+            assertTrue(db.foodGroupDao().getAllSnapshot().isEmpty())
+            db.foodGroupDao().upsert(FoodGroupEntity(id = 1, name = "Крупы", color = 1, manualOrder = 0))
+            db.foodProductDao().upsert(
+                FoodProductEntity(id = 1, foodGroupId = 1, name = "Греча", measureType = "WEIGHT")
+            )
+            db.mealOptionDao().upsert(MealOptionEntity(id = 1, name = "Ужин 1", mealType = "DINNER"))
+            db.mealOptionDao().upsertIngredient(
+                MealOptionIngredientEntity(id = 0, mealOptionId = 1, foodProductId = 1, quantity = 90)
+            )
+            db.foodPlanDao().upsert(
+                FoodPlanEntity(id = 1, name = "Питание", color = 2, daysCount = 7, participantsCount = 4)
+            )
+            db.foodPlanDao().upsertSlots(
+                listOf(FoodPlanSlotEntity(id = 0, foodPlanId = 1, dayNumber = 1, mealType = "DINNER", mealOptionId = 1))
+            )
+            db.foodPlanDao().upsertExtras(
+                listOf(FoodPlanExtraEntity(id = 0, foodPlanId = 1, foodProductId = 1, quantity = 70))
+            )
+            assertEquals(1, db.mealOptionDao().getAllSnapshot().size)
+            assertEquals(1, db.foodPlanDao().getSlotsOf(1).size)
+            assertEquals(1, db.foodPlanDao().getExtrasOf(1).size)
+            // Существующее снаряжение не тронуто.
+            assertEquals("Item", db.itemDao().getAllSnapshot().single().name)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** База версии 7 — как её оставила MIGRATION_6_7 (item без img). */
+    private fun createV7Database() {
+        context.getDatabasePath(dbName).parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(dbName), null).use { sq ->
+            sq.execSQL(
+                "CREATE TABLE category (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "isBigThree INTEGER NOT NULL DEFAULT 0, isVariable INTEGER NOT NULL DEFAULT 0)"
+            )
+            sq.execSQL(
+                "CREATE TABLE item (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryId INTEGER, " +
+                    "weightGr INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL)"
+            )
+            sq.execSQL(
+                "CREATE TABLE items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, description TEXT NOT NULL, color INTEGER NOT NULL, " +
+                    "savedAt INTEGER NOT NULL DEFAULT 0, targetGr INTEGER, " +
+                    "path TEXT NOT NULL DEFAULT '', manualOrder INTEGER NOT NULL DEFAULT 0)"
+            )
+            sq.execSQL(
+                "CREATE TABLE relation_item_to_items_list (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "itemId INTEGER NOT NULL, listId INTEGER NOT NULL, count INTEGER NOT NULL, checked INTEGER NOT NULL)"
+            )
+            sq.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            sq.execSQL("INSERT INTO room_master_table (id, identity_hash) VALUES (42, 'v7-test-hash')")
+            sq.execSQL(
+                "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
+                    "VALUES (1, 'Cat', '', ${0xFF112233.toInt()}, 1, 0)"
+            )
+            // Вторая категория с «дыркой» в id — для проверки инициализации manualOrder.
+            sq.execSQL(
+                "INSERT INTO category (id, name, description, color, isBigThree, isVariable) " +
+                    "VALUES (5, 'Cat2', '', ${0xFF445566.toInt()}, 0, 0)"
+            )
+            sq.execSQL("INSERT INTO item (id, categoryId, weightGr, name, description) VALUES (1, 1, 500, 'Item', 'desc')")
+            sq.execSQL(
+                "INSERT INTO items_list (id, name, description, color, savedAt, targetGr, path, manualOrder) " +
+                    "VALUES (1, 'List', 'desc', ${0xFF445566.toInt()}, 100, 20000, '', 0)"
+            )
+            sq.execSQL("INSERT INTO relation_item_to_items_list (id, itemId, listId, count, checked) VALUES (1, 1, 1, 2, 1)")
+            sq.version = 7
         }
     }
 

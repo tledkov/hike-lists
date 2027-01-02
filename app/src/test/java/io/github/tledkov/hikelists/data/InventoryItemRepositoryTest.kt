@@ -37,7 +37,7 @@ class InventoryItemRepositoryTest {
         repo = InventoryItemRepositoryImpl(
             db,
             db.itemDao(),
-            CategoryRepositoryImpl(db.categoryDao()),
+            CategoryRepositoryImpl(db),
             db.relationItemToItemListsDao(),
         )
     }
