@@ -204,14 +204,15 @@ light, in both app themes, so it stays readable in any messenger.
 
 ### Food planning
 
-The **Food** tab plans trail food: how many grams of each product to pack and what
+The **Food** tab plans trail food: how much of each product to pack and what
 to cook on each day. Three tabs: **Plans**, **Meals** and **Products**.
 
 **Products** is the food catalog. Every product has a group (for colored stripes and
 the shopping summary — "Cereals", "Meat" and so on; the group list is edited in
 [Settings](#settings)) and a measure type:
 
-- **Bulk (g)** — meals are entered in grams (buckwheat, dried meat);
+- **Bulk** — meals are entered as a weight, in the units selected in the settings
+  (buckwheat, dried meat);
 - **Pieces** — meals are entered as a number of units with the weight of one unit
   and its label (tea — 2 packs × 2 g, candy — 2 pcs × 15 g).
 
@@ -236,7 +237,7 @@ spices) and day sections with meal slots:
 
 Tapping the "Total" row opens the **food plan report**: the total weight for the group
 and per person, the average weight per day with the day spread, a chart by product
-group, the shopping summary (pieces and grams) and the "Days × Meals" table. The
+group, the shopping summary (pieces and weight) and the "Days × Meals" table. The
 **Share** button exports offline:
 
 - the shopping table or the day schedule to the clipboard (TSV — paste into cell A1
@@ -250,8 +251,9 @@ updates that weight when invoked again. The entry goes to the category with the
 **"Food"** flag (see [Settings](#settings)); the flag can be enabled on any category —
 where to put the plan is up to you.
 
-Food weights are always shown in metric (g, kg) — the weight-units setting does not
-affect the food screens. The sample "Yenisei trip — food" plan (7 days) is filled in
+Food follows the weight-units setting: display and input in g/kg or oz/lb,
+storage is always in grams, and exported tables (TSV/CSV/Markdown) are always
+in grams. The sample "Yenisei trip — food" plan (7 days) is filled in
 on the first launch.
 
 ### Item picker
@@ -351,8 +353,10 @@ Found a bug or have an idea? Please
   a GitHub Release with `hikelists-<version>.apk` and `hikelists-<version>.aab`. Signing
   keys are kept in GitHub Secrets and are never committed.
 - **Project documentation** (in Russian): [AGENTS.md](AGENTS.md) — rules and the entry
-  point for AI agents and contributors; [PROJECT.md](PROJECT.md) — architecture,
-  conventions and known pitfalls; [PLAN.md](PLAN.md) — roadmap. The Russian README is
+  point for AI agents and contributors; [PROJECT.md](PROJECT.md) — stack/build and
+  current state; [docs/agent/architecture.md](docs/agent/architecture.md) — architecture
+  and conventions; [docs/agent/gotchas.md](docs/agent/gotchas.md) — known pitfalls;
+  [PLAN.md](PLAN.md) — roadmap. The Russian README is
   [README.md](README.md).
 
 ## License

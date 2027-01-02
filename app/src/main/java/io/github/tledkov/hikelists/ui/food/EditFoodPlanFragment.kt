@@ -22,6 +22,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.DialogFoodTemplateBinding
 import io.github.tledkov.hikelists.databinding.FragmentEditFoodPlanBinding
 import io.github.tledkov.hikelists.domain.food.FoodMath
@@ -236,11 +237,6 @@ class EditFoodPlanFragment : Fragment() {
         val draft = planVm.draftLd.value ?: return
         var value = draft.participantsCount
         val label = { v: Int -> getString(R.string.food_plan_participants, v) }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.food_plan_participants_hint)
-            .setItems(arrayOf<String>()) { _, _ -> }
-            .show()
-            .let { }
         // Простой ввод через кастомный степпер на AlertDialog с setView:
         val container = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
@@ -253,17 +249,20 @@ class EditFoodPlanFragment : Fragment() {
             setPadding(24.dp(), 0, 24.dp(), 0)
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
         }
-        fun minusBtn(): android.widget.ImageButton =
+        // Кружки-кнопки как в XML-степперах: жёсткий размер 32dp, иначе
+        // овал-фон вытягивается в «пилюлю» на wrap-content.
+        fun stepperBtn(iconRes: Int, bgRes: Int): android.widget.ImageButton =
             android.widget.ImageButton(requireContext()).apply {
-                setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.baseline_remove_24))
-                setBackgroundResource(R.drawable.bg_count_minus)
+                layoutParams = android.widget.LinearLayout.LayoutParams(32.dp(), 32.dp())
+                setImageDrawable(AppCompatResources.getDrawable(context, iconRes))
+                setBackgroundResource(bgRes)
+                imageTintList = android.content.res.ColorStateList.valueOf(
+                    MaterialColors.getColor(this, android.R.attr.textColorPrimary)
+                )
             }
 
-        val minus = minusBtn()
-        val plus = android.widget.ImageButton(requireContext()).apply {
-            setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.baseline_add_24))
-            setBackgroundResource(R.drawable.bg_count_plus)
-        }
+        val minus = stepperBtn(R.drawable.baseline_remove_24, R.drawable.bg_count_minus)
+        val plus = stepperBtn(R.drawable.baseline_add_24, R.drawable.bg_count_plus)
         minus.setOnClickListener {
             if (value > 1) {
                 value--
@@ -299,7 +298,7 @@ class EditFoodPlanFragment : Fragment() {
 
         binding.editPlanSummaryTotal.text = listOf(
             getString(R.string.food_plan_total, FoodText.weight(context, stats.perPersonGr)),
-            getString(R.string.food_plan_per_day, stats.avgPerDayPerPerson),
+            getString(R.string.food_plan_per_day, FoodText.weight(context, stats.avgPerDayPerPerson)),
         ).joinToString(" · ")
 
         val dates = if (draft.startDateEpochDay != null) {
@@ -457,9 +456,8 @@ class EditFoodPlanFragment : Fragment() {
         val draft = planVm.draftLd.value ?: return
         val extra = draft.extras.getOrNull(index) ?: return
         val product = foodVm.productsById[extra.foodProductId]
-        val step = if (product?.measureType == io.github.tledkov.hikelists.domain.food.FoodProduct.MeasureType.WEIGHT) 5 else 1
-        val min = step
-        planVm.setExtraQuantity(index, (extra.quantity + delta).coerceAtLeast(min))
+        val floor = FoodQuantity.floor(product, SettingsRepository.weightUnit, extra.quantity)
+        planVm.setExtraQuantity(index, (extra.quantity + delta).coerceAtLeast(floor))
     }
 
     private fun showExtraMenu(index: Int, anchor: View) {

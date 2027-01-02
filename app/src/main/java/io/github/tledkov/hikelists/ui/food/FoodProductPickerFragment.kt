@@ -180,12 +180,7 @@ class FoodProductPickerFragment : Fragment() {
         binding.pickerEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun measureInfo(product: FoodProduct): String =
-        if (product.measureType == FoodProduct.MeasureType.PIECE) {
-            getString(R.string.food_product_info_piece, product.pieceUnitLabel, product.unitWeightGr)
-        } else {
-            getString(R.string.food_product_info_weight)
-        }
+    private fun measureInfo(product: FoodProduct): String = FoodText.productInfo(requireContext(), product)
 }
 
 /** Строки пикера: как у продуктов, но с подсветкой выбранных. */

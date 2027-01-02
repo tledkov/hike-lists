@@ -65,7 +65,8 @@ class FoodPlansAdapter(
             binding.foodPlanCardColor.setBackgroundColor(plan.color)
             binding.foodPlanCardName.text = plan.name
             binding.foodPlanCardMeta.text = binding.root.context.getString(
-                R.string.food_plan_meta, plan.daysCount, plan.participantsCount, row.avgPerDayPerPerson
+                R.string.food_plan_meta, plan.daysCount, plan.participantsCount,
+                FoodText.weight(binding.root.context, row.avgPerDayPerPerson),
             )
             binding.foodPlanCardWeight.text = FoodText.weight(binding.root.context, row.perPersonGr)
             if (plan.savedAt != 0L) {

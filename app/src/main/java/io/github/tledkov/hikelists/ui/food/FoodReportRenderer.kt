@@ -48,10 +48,10 @@ object FoodReportRenderer {
         } else {
             context.getString(R.string.food_report_total_sub_extras, FoodText.weight(context, stats.extrasGr))
         }
-        binding.reportKpiAvgValue.text =
-            context.getString(R.string.food_unit_g, stats.avgPerDayPerPerson)
-        binding.reportKpiAvgSub.text =
-            context.getString(R.string.food_report_avg_sub, stats.minDayGr, stats.maxDayGr)
+        binding.reportKpiAvgValue.text = FoodText.weight(context, stats.avgPerDayPerPerson)
+        binding.reportKpiAvgSub.text = context.getString(
+            R.string.food_report_avg_sub, FoodText.weightRange(context, stats.minDayGr, stats.maxDayGr),
+        )
 
         // Донат + легенда (в центре — только вес; подпись рисуется рядом в легенде)
         binding.reportDonut.setData(
@@ -107,12 +107,7 @@ object FoodReportRenderer {
                     group.group?.color ?: ContextCompat.getColor(context, R.color.stripe_uncategorized)
                 )
                 rowBinding.reportRowName.text = item.product.name
-                rowBinding.reportRowSub.text =
-                    if (item.product.measureType == FoodProduct.MeasureType.PIECE) {
-                        context.getString(R.string.food_product_info_piece, item.product.pieceUnitLabel, item.product.unitWeightGr)
-                    } else {
-                        context.getString(R.string.food_product_info_weight)
-                    }
+                rowBinding.reportRowSub.text = FoodText.productInfo(context, item.product)
                 rowBinding.reportRowWeight.text = FoodText.weight(context, item.totalGr)
                 rowBinding.reportRowQty.text =
                     if (item.product.measureType == FoodProduct.MeasureType.PIECE) {

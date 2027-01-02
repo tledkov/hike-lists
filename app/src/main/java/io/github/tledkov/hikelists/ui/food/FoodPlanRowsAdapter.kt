@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.ItemFoodPlanAddDayBinding
 import io.github.tledkov.hikelists.databinding.ItemFoodPlanAddMealBinding
 import io.github.tledkov.hikelists.databinding.ItemFoodPlanDayHeaderBinding
@@ -16,6 +17,7 @@ import io.github.tledkov.hikelists.domain.food.FoodGroup
 import io.github.tledkov.hikelists.domain.food.FoodProduct
 import io.github.tledkov.hikelists.domain.food.MealType
 import io.github.tledkov.hikelists.domain.food.PlanExtra
+import java.util.Locale
 
 /**
  * Строки планировщика: заголовок «Общего на поход», его продукты, заголовки
@@ -190,7 +192,9 @@ class FoodPlanRowsAdapter(
                 binding.foodExtraQtyStatic.visibility = if (editing) View.GONE else View.VISIBLE
                 binding.foodExtraCluster.visibility = if (editing) View.VISIBLE else View.GONE
                 binding.foodExtraQtyStatic.text = row.qtyText
-                binding.foodExtraQtyValue.text = row.extra.quantity.toString()
+                binding.foodExtraQtyValue.text = FoodQuantity.text(
+                    row.extra.quantity, row.product, SettingsRepository.weightUnit, Locale.getDefault(),
+                )
 
                 binding.root.setOnClickListener {
                     if (isEditingIndex(row.index)) {
@@ -204,15 +208,12 @@ class FoodPlanRowsAdapter(
                     true
                 }
                 binding.foodExtraMinus.setOnClickListener {
-                    onExtraQuantityChange(row.index, -quantityStep(row.product))
+                    onExtraQuantityChange(row.index, -FoodQuantity.step(row.product, SettingsRepository.weightUnit))
                 }
                 binding.foodExtraPlus.setOnClickListener {
-                    onExtraQuantityChange(row.index, quantityStep(row.product))
+                    onExtraQuantityChange(row.index, FoodQuantity.step(row.product, SettingsRepository.weightUnit))
                 }
             }
-
-            private fun quantityStep(product: FoodProduct?): Int =
-                if (product?.measureType == FoodProduct.MeasureType.WEIGHT) 5 else 1
         }
 
         class DayHeader(

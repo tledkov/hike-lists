@@ -18,6 +18,7 @@ import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.FragmentEditMealOptionBinding
 import io.github.tledkov.hikelists.domain.food.FoodMath
 import io.github.tledkov.hikelists.domain.food.MealType
@@ -170,8 +171,8 @@ class EditMealOptionFragment : Fragment() {
         val draft = mealVm.draftLd.value ?: return
         val ingredient = draft.ingredients.getOrNull(index) ?: return
         val product = foodVm.productsById[ingredient.foodProductId]
-        val min = MealIngredientsAdapter.minQuantity(product)
-        mealVm.setIngredientQuantity(index, (ingredient.quantity + delta).coerceAtLeast(min))
+        val floor = FoodQuantity.floor(product, SettingsRepository.weightUnit, ingredient.quantity)
+        mealVm.setIngredientQuantity(index, (ingredient.quantity + delta).coerceAtLeast(floor))
     }
 
     private fun refreshActionsEnabled() {

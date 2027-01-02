@@ -16,12 +16,13 @@
     <string name="food_meals_empty">Вариантов меню пока нет</string>
     <string name="food_products_empty">Продуктов пока нет</string>
 
-    <!-- Еда всегда в метрике (г/кг), настройка единиц веса на food-экраны не влияет -->
+    <!-- Единицы веса еды — по настройке приложения (хранение и экспорт — всегда
+         граммы, Ф20): метрика — г/кг, имперская — oz/lb -->
     <string name="food_unit_g">%1$d г</string>
     <string name="food_unit_kg">кг</string>
 
     <!-- Карточка раскладки -->
-    <string name="food_plan_meta">%1$d дн. · %2$d чел. · ~%3$d г/день</string>
+    <string name="food_plan_meta">%1$d дн. · %2$d чел. · ~%3$s/день</string>
     <string name="food_plan_menu_report">Отчёт</string>
 
     <!-- Типы приёмов пищи -->
@@ -47,17 +48,17 @@
     <string name="food_pick_create">Создать продукт</string>
 
     <!-- Продукты -->
-    <string name="food_product_info_weight">Вес (вводится в г)</string>
-    <string name="food_product_info_piece">1 %1$s = %2$d г</string>
+    <string name="food_product_info_weight">Вес (вводится в %1$s)</string>
+    <string name="food_product_info_piece">1 %1$s = %2$s</string>
     <string name="food_product_editor_new">Новый продукт</string>
     <string name="food_product_editor_edit">Редактор продукта</string>
     <string name="food_product_name_hint">Название продукта</string>
     <string name="food_product_group_hint">Тип продуктов</string>
     <string name="food_product_group_none">Без типа</string>
     <string name="food_product_measure_hint">Учёт</string>
-    <string name="food_measure_weight">Вес (г)</string>
+    <string name="food_measure_weight">Вес (%1$s)</string>
     <string name="food_measure_piece">Штуки</string>
-    <string name="food_product_unit_weight_hint">Вес 1 единицы, г</string>
+    <string name="food_product_unit_weight_hint">Вес 1 единицы, %1$s</string>
     <string name="food_product_unit_label_hint">Подпись единицы (шт, пак. …)</string>
     <string name="food_product_not_normalized">Не нормируется на человека</string>
     <string name="food_product_not_normalized_hint">Количество берётся на весь поход (например, банки консервов на всю группу)</string>
@@ -73,7 +74,7 @@
     <string name="food_plan_params_days">%1$d дн.</string>
     <string name="food_plan_participants">%1$d чел.</string>
     <string name="food_plan_total">Итого: %1$s</string>
-    <string name="food_plan_per_day">~%1$d г/день</string>
+    <string name="food_plan_per_day">~%1$s/день</string>
     <string name="food_plan_extras">Общее на поход</string>
     <string name="food_plan_extras_hint">масло, соль, специи</string>
     <string name="food_day_label">День %1$d</string>
@@ -109,7 +110,7 @@
     <string name="food_report_total_sub_per_person">%1$s на 1 чел.</string>
     <string name="food_report_total_sub_extras">вкл. общее %1$s</string>
     <string name="food_report_avg">Средний вес в день</string>
-    <string name="food_report_avg_sub">на 1 чел. · дни: %1$d–%2$d г</string>
+    <string name="food_report_avg_sub">на 1 чел. · дни: %1$s</string>
     <string name="food_report_donut_center">в закупке</string>
     <string name="food_report_matrix_total">ИТОГО</string>
     <string name="food_report_matrix_extras">Общие продукты на поход</string>

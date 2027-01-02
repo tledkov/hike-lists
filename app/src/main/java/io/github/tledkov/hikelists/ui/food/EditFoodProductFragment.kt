@@ -1,6 +1,8 @@
 package io.github.tledkov.hikelists.ui.food
 
 import android.os.Bundle
+import android.text.InputType
+import android.text.method.DigitsKeyListener
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,9 +17,14 @@ import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.tledkov.hikelists.App
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.FragmentEditFoodProductBinding
+import io.github.tledkov.hikelists.domain.Weight
+import io.github.tledkov.hikelists.domain.WeightUnit
 import io.github.tledkov.hikelists.domain.food.FoodProduct
 import io.github.tledkov.hikelists.ui.common.ColorDotDropdownAdapter
+import io.github.tledkov.hikelists.ui.common.WeightInput
+import java.util.Locale
 
 /**
  * Редактор продукта справочника «Раскладки»: форма (имя, тип, Навес/Штуки,
@@ -42,6 +49,9 @@ class EditFoodProductFragment : Fragment() {
     private var selectedGroupId: Int? = null
 
     private val rerender = MutableLiveData<Unit>(null)
+
+    /** Локаль приложения (для форматирования/парсинга веса — как в EditItemFragment). */
+    private val appLocale get() = binding.root.resources.configuration.locales[0]
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -91,6 +101,11 @@ class EditFoodProductFragment : Fragment() {
 
         fillForm()
         setupGroupDropdown()
+        setupUnitWeightField()
+        // Подпись учёта и подсказка поля зависят от настройки единиц («Вес (г)» / «Вес (oz)»).
+        val unitShort = FoodText.quantityUnitShort(requireContext())
+        binding.editProductMeasureWeight.text = getString(R.string.food_measure_weight, unitShort)
+        binding.editProductUnitWeightLayout.hint = getString(R.string.food_product_unit_weight_hint, unitShort)
 
         // Слушатель — на RadioGroup, не на кнопки: свой слушатель кнопки подменяет
         // внутренний трекер группы, и при смене выбора наш колбэк срабатывает ДО
@@ -114,7 +129,9 @@ class EditFoodProductFragment : Fragment() {
         selectedGroupId = product.foodGroupId
         if (product.measureType == FoodProduct.MeasureType.PIECE) {
             binding.editProductMeasurePiece.isChecked = true
-            binding.editProductUnitWeightInput.setText(product.unitWeightGr.toString())
+            binding.editProductUnitWeightInput.setText(
+                WeightInput.format(Weight(product.unitWeightGr), SettingsRepository.weightUnit, appLocale)
+            )
             binding.editProductUnitLabelInput.setText(product.pieceUnitLabel)
         } else {
             binding.editProductMeasureWeight.isChecked = true
@@ -149,6 +166,29 @@ class EditFoodProductFragment : Fragment() {
         }
     }
 
+    /**
+     * Поле «вес 1 шт» — в единицах настройки (как вес предмета в EditItemFragment,
+     * грабля 17): суффикс g/oz, локальный разделитель, клавиатура с дробью при
+     * имперской системе. Хранение — граммы.
+     */
+    private fun setupUnitWeightField() {
+        val unit = SettingsRepository.weightUnit
+        binding.editProductUnitWeightLayout.suffixText = getString(
+            when (unit) {
+                WeightUnit.GRAM -> R.string.weight_unit_gram
+                WeightUnit.OUNCE -> R.string.weight_unit_ounce
+                WeightUnit.POUND -> R.string.weight_unit_pound
+            }
+        )
+        val decimal = WeightInput.isDecimal(unit)
+        binding.editProductUnitWeightInput.keyListener =
+            DigitsKeyListener.getInstance(appLocale, false, decimal)
+        binding.editProductUnitWeightInput.setRawInputType(
+            InputType.TYPE_CLASS_NUMBER or
+                if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0
+        )
+    }
+
     private fun updateMeasureVisibility() {
         val piece = binding.editProductMeasurePiece.isChecked
         binding.editProductUnitWeightLayout.visibility = if (piece) View.VISIBLE else View.GONE
@@ -158,6 +198,23 @@ class EditFoodProductFragment : Fragment() {
     private fun refreshActionsEnabled() {
         binding.editProductToolbar.menu.findItem(R.id.action_product_save).isEnabled =
             !binding.editProductNameInput.text.isNullOrBlank()
+    }
+
+    /**
+     * «Вес 1 шт» из поля → граммы. Текст, который пользователь не менял, не
+     * пересчитывается обратно (0.1 oz ≈ 2.83 г — обратный пересчёт молча сдвигал
+     * бы вес, правило EditItemFragment.readWeight).
+     */
+    private fun readUnitWeightGr(): Int {
+        val text = binding.editProductUnitWeightInput.text.toString().trim()
+        val unit = SettingsRepository.weightUnit
+        val originalProduct = original
+        if (originalProduct != null &&
+            text == WeightInput.format(Weight(originalProduct.unitWeightGr), unit, appLocale)
+        ) {
+            return originalProduct.unitWeightGr
+        }
+        return WeightInput.parse(text, unit)?.weightGr ?: 0
     }
 
     private fun save() {
@@ -170,11 +227,7 @@ class EditFoodProductFragment : Fragment() {
             foodGroupId = selectedGroupId,
             name = name,
             measureType = if (piece) FoodProduct.MeasureType.PIECE else FoodProduct.MeasureType.WEIGHT,
-            unitWeightGr = if (piece) {
-                binding.editProductUnitWeightInput.text.toString().trim().toIntOrNull() ?: 0
-            } else {
-                0
-            },
+            unitWeightGr = if (piece) readUnitWeightGr() else 0,
             pieceUnitLabel = if (piece) binding.editProductUnitLabelInput.text.toString().trim() else "",
             notNormalizedPerPerson = binding.editProductNotNormalizedCheck.isChecked,
             description = binding.editProductDescInput.text.toString().trim(),

@@ -6,10 +6,12 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import io.github.tledkov.hikelists.R
+import io.github.tledkov.hikelists.data.SettingsRepository
 import io.github.tledkov.hikelists.databinding.ItemMealIngredientBinding
 import io.github.tledkov.hikelists.domain.food.FoodGroup
 import io.github.tledkov.hikelists.domain.food.FoodProduct
 import io.github.tledkov.hikelists.domain.food.MealIngredient
+import java.util.Locale
 
 /**
  * Строки ингредиентов редактора меню. Локальное состояние editingIndex — какой
@@ -93,7 +95,9 @@ class MealIngredientsAdapter(
             binding.foodIngQtyStatic.visibility = if (editing) View.GONE else View.VISIBLE
             binding.foodIngCluster.visibility = if (editing) View.VISIBLE else View.GONE
             binding.foodIngQtyStatic.text = row.qtyText
-            binding.foodIngQtyValue.text = row.ingredient.quantity.toString()
+            binding.foodIngQtyValue.text = FoodQuantity.text(
+                row.ingredient.quantity, row.product, SettingsRepository.weightUnit, Locale.getDefault(),
+            )
 
             binding.root.setBackgroundResource(if (selected) R.drawable.bg_row_selected else 0)
 
@@ -116,20 +120,11 @@ class MealIngredientsAdapter(
                 }
             }
             binding.foodIngMinus.setOnClickListener {
-                onQuantityChange(row.index, -quantityStep(row.product))
+                onQuantityChange(row.index, -FoodQuantity.step(row.product, SettingsRepository.weightUnit))
             }
             binding.foodIngPlus.setOnClickListener {
-                onQuantityChange(row.index, quantityStep(row.product))
+                onQuantityChange(row.index, FoodQuantity.step(row.product, SettingsRepository.weightUnit))
             }
         }
-    }
-
-    companion object {
-        /** Шаг кластера: граммы — ±5, штуки — ±1; минимум тот же. */
-        fun quantityStep(product: FoodProduct?): Int =
-            if (product?.measureType == FoodProduct.MeasureType.WEIGHT) 5 else 1
-
-        fun minQuantity(product: FoodProduct?): Int =
-            if (product?.measureType == FoodProduct.MeasureType.WEIGHT) 5 else 1
     }
 }

@@ -168,7 +168,8 @@ class FoodPlanReportFragment : Fragment() {
             product = getString(R.string.food_product_name_hint),
             weightGr = getString(R.string.food_report_total, 1).split("(").first().trim(),
             quantity = getString(R.string.food_meal_count, 0).split(" ").first().trim(),
-            unitWeightGr = getString(R.string.food_product_unit_weight_hint),
+            // Экспорт всегда в метрике (данные для таблиц) — колонка с «г».
+            unitWeightGr = getString(R.string.food_product_unit_weight_hint, getString(R.string.weight_unit_gram)),
             bought = getString(R.string.checklist),
         )
         val scheduleColumns = FoodPlanExport.ScheduleColumns(
